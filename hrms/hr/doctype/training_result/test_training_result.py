@@ -2,8 +2,12 @@
 # See license.txt
 
 import frappe
+<<<<<<< HEAD
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests.utils import FrappeTestCase
+=======
+from frappe.email.doctype.notification.notification import get_context
+>>>>>>> 37b1689 (fix: render training feedback notification as html)
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -61,5 +65,18 @@ class TestTrainingResult(FrappeTestCase):
 					duplicate.docstatus = 0
 					self.assertRaises(frappe.UniqueValidationError, duplicate.insert)
 
+<<<<<<< HEAD
 	def tearDown(self):
 		frappe.db.rollback()
+=======
+	def test_training_feedback_notification(self):
+		frappe.reload_doc("hr", "notification", "training_feedback", force=True)
+		notification = frappe.get_doc("Notification", "Training Feedback")
+		result = frappe.get_doc({"doctype": "Training Result", "training_event": "Test Training Event"})
+		context = get_context(result)
+		notification.load_standard_properties(context)
+
+		message = frappe.render_template(notification.message, context, restrict_globals=True)
+		self.assertIn("Test Training Event", message)
+		self.assertIn("Please share your feedback", message)
+>>>>>>> 37b1689 (fix: render training feedback notification as html)
