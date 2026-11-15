@@ -1288,18 +1288,6 @@ def add_default_hr_permissions():
 				update_permission_property(doctype, role, permlevel=0, ptype=ptype, value=value)
 
 
-def show_employee_name_in_links():
-	"""Show the employee's name instead of the ID wherever an Employee is linked."""
-	make_property_setter(
-		"Employee",
-		None,
-		"show_title_field_in_link",
-		1,
-		"Check",
-		for_doctype=True,
-	)
-
-
 def setup_repost_defaults():
 	accounts_settings = frappe.get_doc("Accounts Settings")
 	for x in frappe.get_hooks("repost_allowed_doctypes"):
