@@ -10,4 +10,5 @@ import "./utils/print_utils";
 import "./utils/appointment_letter_email";
 import "./utils/employee_quick_entry";
 import "./utils/telemetry.js";
+import "./utils/schedule_interview";
 import "./salary_slip_deductions_report_filters.js";
