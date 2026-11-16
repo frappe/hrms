@@ -9,9 +9,10 @@ from frappe.utils import flt, fmt_money, formatdate, get_link_to_form, getdate
 
 from hrms.hr.utils import get_formatted_value, update_employee_work_history, validate_active_employee
 from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
+	PERIODS_PER_YEAR,
 	get_promotion_assignments,
 )
-from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, solve_base_for_ctc
+from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, get_breakup_rows, solve_base_for_ctc
 
 
 class EmployeePromotion(Document):
@@ -26,9 +27,11 @@ class EmployeePromotion(Document):
 		from hrms.hr.doctype.employee_property_history.employee_property_history import (
 			EmployeePropertyHistory,
 		)
+		from hrms.hr.doctype.job_offer_component.job_offer_component import JobOfferComponent
 
 		amended_from: DF.Link | None
 		company: DF.Link | None
+		ctc_breakup: DF.Table[JobOfferComponent]
 		current_base: DF.Currency
 		current_ctc: DF.Currency
 		current_salary_structure: DF.Link | None
@@ -59,22 +62,21 @@ class EmployeePromotion(Document):
 			self.salary_structure = salary.salary_structure
 
 	def set_revised_salary(self):
+		self.set("ctc_breakup", [])
 		if not self.salary_structure:
 			return
 
 		if self.revised_base_follows_ctc():
-			target_ctc = flt(self.revised_ctc)
-			self.revised_base, self.revised_ctc = self.solve_revised_base()
-			if abs(self.revised_ctc - target_ctc) > CTC_SOLVER_TOLERANCE:
-				frappe.msgprint(
-					_("Revised CTC set to {0}, the closest this salary structure can produce.").format(
-						fmt_money(self.revised_ctc, currency=self.salary_currency)
-					),
-					alert=True,
-					indicator="orange",
-				)
-		elif self.revised_base:
-			self.revised_ctc = self.get_revised_ctc()
+			self.solve_revised_base_on_save()
+
+		assignment = self.get_revised_assignment()
+		if not assignment:
+			return
+
+		self.revised_ctc = assignment.ctc
+		frequency = frappe.get_cached_value("Salary Structure", self.salary_structure, "payroll_frequency")
+		periods = PERIODS_PER_YEAR.get(frequency, 12)
+		self.set("ctc_breakup", get_breakup_rows(assignment, periods, assignment.ctc))
 
 	def revised_base_follows_ctc(self) -> bool:
 		if not self.revised_ctc:
@@ -84,19 +86,35 @@ class EmployeePromotion(Document):
 		# both are new on a first save, so the base wins
 		return self.has_value_changed("revised_ctc") and not self.has_value_changed("revised_base")
 
-	def get_revised_ctc(self) -> float:
-		if not (self.salary_structure and self.revised_base):
-			return 0.0
+	def solve_revised_base_on_save(self):
+		target_ctc = flt(self.revised_ctc)
+		self.revised_base, self.revised_ctc = self.solve_revised_base()
+		if abs(self.revised_ctc - target_ctc) > CTC_SOLVER_TOLERANCE:
+			frappe.msgprint(
+				_("Revised CTC set to {0}, the closest this salary structure can produce.").format(
+					fmt_money(self.revised_ctc, currency=self.salary_currency)
+				),
+				alert=True,
+				indicator="orange",
+			)
 
+	def get_revised_ctc(self) -> float:
 		assignment = self.get_revised_assignment()
-		assignment.base = self.revised_base
-		assignment.calculate_ctc_and_gross()
-		return assignment.ctc
+		return assignment.ctc if assignment else 0.0
 
 	def solve_revised_base(self) -> tuple[float, float]:
-		return solve_base_for_ctc(self.get_revised_assignment(), self.revised_ctc)
+		return solve_base_for_ctc(self.new_revised_assignment(), self.revised_ctc)
 
-	def get_revised_assignment(self) -> Document:
+	def get_revised_assignment(self) -> Document | None:
+		if not (self.salary_structure and self.revised_base):
+			return None
+
+		assignment = self.new_revised_assignment()
+		assignment.base = self.revised_base
+		assignment.calculate_ctc_and_gross()
+		return assignment
+
+	def new_revised_assignment(self) -> Document:
 		assignment = frappe.new_doc("Salary Structure Assignment")
 		assignment.employee = self.get_promoted_employee()
 		assignment.salary_structure = self.salary_structure
