@@ -20,6 +20,14 @@
   "current_ctc",
   "column_break_12",
   "revised_ctc",
+<<<<<<< HEAD
+=======
+  "column_break_revised_salary",
+  "revised_salary_structure_assignment",
+  "salary_structure",
+  "ctc_breakup_section",
+  "ctc_breakup",
+>>>>>>> 55f77e6 (feat(promotion): show the revised CTC break-up)
   "amended_from"
  ],
  "fields": [
@@ -117,6 +125,74 @@
    "label": "Revised CTC",
    "non_negative": 1,
    "options": "salary_currency"
+<<<<<<< HEAD
+=======
+  },
+  {
+   "depends_on": "eval:(doc.ctc_breakup || []).length",
+   "fieldname": "ctc_breakup_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "ctc_breakup",
+   "fieldtype": "Table",
+   "label": "Revised CTC Break-up",
+   "options": "Job Offer Component",
+   "read_only": 1
+  },
+  {
+   "fieldname": "current_salary_structure_assignment",
+   "fieldtype": "Link",
+   "label": "Current Salary Structure Assignment",
+   "options": "Salary Structure Assignment",
+   "read_only": 1
+  },
+  {
+   "depends_on": "current_salary_structure_assignment",
+   "fieldname": "current_salary_structure",
+   "fieldtype": "Link",
+   "label": "Current Salary Structure",
+   "options": "Salary Structure",
+   "read_only": 1
+  },
+  {
+   "depends_on": "current_salary_structure_assignment",
+   "fieldname": "current_base",
+   "fieldtype": "Currency",
+   "label": "Current Base",
+   "non_negative": 1,
+   "options": "salary_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "salary_structure",
+   "fieldtype": "Link",
+   "label": "Salary Structure",
+   "mandatory_depends_on": "revised_base",
+   "options": "Salary Structure"
+  },
+  {
+   "fieldname": "revised_base",
+   "fieldtype": "Currency",
+   "label": "Revised Base",
+   "non_negative": 1,
+   "options": "salary_currency"
+  },
+  {
+   "fieldname": "revised_salary_section",
+   "fieldtype": "Section Break",
+   "label": "Revised Salary"
+  },
+  {
+   "fieldname": "column_break_revised_salary",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.docstatus==1",
+   "fieldname": "revised_salary_structure_assignment",
+   "fieldtype": "HTML",
+   "label": "Revised Salary Structure Assignment"
+>>>>>>> 55f77e6 (feat(promotion): show the revised CTC break-up)
   }
  ],
  "icon": "trending-up",
