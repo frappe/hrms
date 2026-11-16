@@ -28,6 +28,8 @@
   "column_break_revised_salary",
   "revised_salary_structure_assignment",
   "salary_structure",
+  "ctc_breakup_section",
+  "ctc_breakup",
   "amended_from"
  ],
  "fields": [
@@ -124,6 +126,18 @@
    "label": "Revised CTC",
    "non_negative": 1,
    "options": "salary_currency"
+  },
+  {
+   "depends_on": "eval:(doc.ctc_breakup || []).length",
+   "fieldname": "ctc_breakup_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "ctc_breakup",
+   "fieldtype": "Table",
+   "label": "Revised CTC Break-up",
+   "options": "Job Offer Component",
+   "read_only": 1
   },
   {
    "fieldname": "current_salary_structure_assignment",
