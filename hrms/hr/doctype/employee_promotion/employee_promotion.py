@@ -9,10 +9,14 @@ from frappe.utils import flt, fmt_money, formatdate, get_link_to_form, getdate
 
 from hrms.hr.utils import get_formatted_value, update_employee_work_history, validate_active_employee
 from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
-	PERIODS_PER_YEAR,
 	get_promotion_assignments,
 )
-from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, get_breakup_rows, solve_base_for_ctc
+from hrms.payroll.utils import (
+	CTC_SOLVER_TOLERANCE,
+	get_breakup_rows,
+	get_periods_per_year,
+	solve_base_for_ctc,
+)
 
 
 class EmployeePromotion(Document):
@@ -74,8 +78,7 @@ class EmployeePromotion(Document):
 			return
 
 		self.revised_ctc = assignment.ctc
-		frequency = frappe.get_cached_value("Salary Structure", self.salary_structure, "payroll_frequency")
-		periods = PERIODS_PER_YEAR.get(frequency, 12)
+		periods = get_periods_per_year(self.salary_structure)
 		self.set("ctc_breakup", get_breakup_rows(assignment, periods, assignment.ctc))
 
 	def revised_base_follows_ctc(self) -> bool:
