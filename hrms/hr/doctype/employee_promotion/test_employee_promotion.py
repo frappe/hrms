@@ -7,7 +7,7 @@ from frappe.utils import add_days, add_months, get_first_day, getdate
 
 from hrms.hr.doctype.employee_promotion.employee_promotion import (
 	calculate_revised_base,
-	calculate_revised_ctc,
+	get_revised_salary_details,
 	get_salary_on,
 	make_salary_structure_assignment,
 )
@@ -123,7 +123,26 @@ class TestEmployeePromotion(HRMSTestSuite):
 		promotion = make_promotion(employee, revised_base=60000, revised_ctc=1)
 
 		self.assertEqual(promotion.revised_ctc, 1226400)
-		self.assertEqual(calculate_revised_ctc(promotion.as_dict()), 1226400)
+
+		details = get_revised_salary_details(promotion.as_dict())
+		self.assertEqual(details.ctc, 1226400)
+		self.assertEqual(
+			[row["fixed_components"] for row in details.components],
+			[row.fixed_components for row in promotion.ctc_breakup],
+		)
+
+	def test_revised_salary_details_follow_unsaved_inputs(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_live@example.com")
+		promotion = make_promotion(employee, revised_base=60000)
+
+		unsaved = promotion.as_dict()
+		unsaved["revised_base"] = 70000
+		details = get_revised_salary_details(unsaved)
+
+		# Basic 70,000 + HRA 35,000 + Special 5,000 + Employer PF 8,400 = 1,18,400 a month
+		self.assertEqual(details.ctc, 1420800)
+		self.assertEqual(details.components[0]["per_cycle"], 70000)
+		self.assertEqual(frappe.db.get_value("Employee Promotion", promotion.name, "revised_base"), 60000)
 
 	def test_revised_base_is_solved_from_revised_ctc(self):
 		employee, _assignment = setup_employee_with_assignment("promotion_ctc_first@example.com")
@@ -132,8 +151,11 @@ class TestEmployeePromotion(HRMSTestSuite):
 
 		self.assertEqual(promotion.revised_base, 60000)
 		self.assertEqual(promotion.revised_ctc, 1226400)
+		result = calculate_revised_base(promotion.as_dict())
+		self.assertEqual((result.base, result.ctc, result.adjusted), (60000, 1226400, False))
 		self.assertEqual(
-			calculate_revised_base(promotion.as_dict()), {"base": 60000, "ctc": 1226400, "adjusted": False}
+			[row["fixed_components"] for row in result.components],
+			[row.fixed_components for row in promotion.ctc_breakup],
 		)
 
 	def test_last_edited_revised_field_wins(self):
@@ -159,7 +181,7 @@ class TestEmployeePromotion(HRMSTestSuite):
 		self.assertTrue(result.adjusted)
 		self.assertGreaterEqual(result.ctc, 60000)
 		self.assertEqual(
-			calculate_revised_ctc({**promotion.as_dict(), "revised_base": result.base}), result.ctc
+			get_revised_salary_details({**promotion.as_dict(), "revised_base": result.base}).ctc, result.ctc
 		)
 
 		promotion.save()
@@ -219,16 +241,19 @@ class TestEmployeePromotion(HRMSTestSuite):
 		self.assertEqual({r.currency for r in promotion.ctc_breakup}, {"INR"})
 
 	def test_ctc_breakup_is_empty_without_revised_base(self):
-		employee, _assignment = setup_employee_with_assignment("promotion_no_breakup@example.com")
+		# with a salary structure, a CTC alone gets a solved base, so start without one
+		employee = make_employee("promotion_no_breakup@example.com", company="_Test Company")
 
 		promotion = make_promotion(employee, revised_ctc=1500000)
+		self.assertFalse(promotion.revised_base)
 		self.assertEqual(promotion.ctc_breakup, [])
 
+		promotion.salary_structure = make_promotion_structure("EP Test Structure").name
 		promotion.revised_base = 60000
 		promotion.save()
 		self.assertTrue(promotion.ctc_breakup)
 
-		promotion.revised_base = 0
+		promotion.salary_structure = None
 		promotion.save()
 		self.assertEqual(promotion.ctc_breakup, [])
 

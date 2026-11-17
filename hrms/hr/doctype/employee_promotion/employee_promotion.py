@@ -7,6 +7,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, fmt_money, formatdate, get_link_to_form, getdate
 
+from hrms.hr.doctype.job_offer.job_offer import get_components_left_out_of_offer
 from hrms.hr.utils import get_formatted_value, update_employee_work_history, validate_active_employee
 from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
 	get_promotion_assignments,
@@ -66,20 +67,14 @@ class EmployeePromotion(Document):
 			self.salary_structure = salary.salary_structure
 
 	def set_revised_salary(self):
-		self.set("ctc_breakup", [])
-		if not self.salary_structure:
-			return
-
-		if self.revised_base_follows_ctc():
+		if self.salary_structure and self.revised_base_follows_ctc():
 			self.solve_revised_base_on_save()
 
-		assignment = self.get_revised_assignment()
-		if not assignment:
-			return
-
-		self.revised_ctc = assignment.ctc
-		periods = get_periods_per_year(self.salary_structure)
-		self.set("ctc_breakup", get_breakup_rows(assignment, periods, assignment.ctc))
+		salary = self.get_revised_salary()
+		self.set("ctc_breakup", salary.components)
+		# a CTC typed by hand, without a salary structure, is kept
+		if salary.calculated:
+			self.revised_ctc = salary.ctc
 
 	def revised_base_follows_ctc(self) -> bool:
 		if not self.revised_ctc:
@@ -101,9 +96,19 @@ class EmployeePromotion(Document):
 				indicator="orange",
 			)
 
-	def get_revised_ctc(self) -> float:
+	def get_revised_salary(self) -> frappe._dict:
 		assignment = self.get_revised_assignment()
-		return assignment.ctc if assignment else 0.0
+		if not assignment:
+			return frappe._dict(calculated=False, ctc=0.0, components=[])
+
+		periods = get_periods_per_year(self.salary_structure)
+		return frappe._dict(
+			calculated=True,
+			ctc=assignment.ctc,
+			components=get_breakup_rows(
+				assignment, periods, assignment.ctc, left_out=get_components_left_out_of_offer()
+			),
+		)
 
 	def solve_revised_base(self) -> tuple[float, float]:
 		return solve_base_for_ctc(self.new_revised_assignment(), self.revised_ctc)
@@ -269,18 +274,25 @@ def get_current_salary(employee: str, on_date: str) -> frappe._dict:
 
 
 @frappe.whitelist()
-def calculate_revised_ctc(promotion: str | dict) -> float:
-	return get_promotion_to_calculate(promotion).get_revised_ctc()
+def get_revised_salary_details(promotion: str | dict) -> frappe._dict:
+	return get_promotion_to_calculate(promotion).get_revised_salary()
 
 
 @frappe.whitelist()
 def calculate_revised_base(promotion: str | dict) -> frappe._dict:
 	doc = get_promotion_to_calculate(promotion)
 	if not (doc.salary_structure and doc.revised_ctc):
-		return frappe._dict(base=0.0, ctc=0.0, adjusted=False)
+		return frappe._dict(base=0.0, ctc=0.0, components=[], adjusted=False)
 
-	base, ctc = doc.solve_revised_base()
-	return frappe._dict(base=base, ctc=ctc, adjusted=abs(ctc - flt(doc.revised_ctc)) > CTC_SOLVER_TOLERANCE)
+	target_ctc = flt(doc.revised_ctc)
+	doc.revised_base = doc.solve_revised_base()[0]
+	salary = doc.get_revised_salary()
+	return frappe._dict(
+		base=doc.revised_base,
+		ctc=salary.ctc,
+		components=salary.components,
+		adjusted=abs(salary.ctc - target_ctc) > CTC_SOLVER_TOLERANCE,
+	)
 
 
 def get_promotion_to_calculate(promotion: str | dict) -> EmployeePromotion:
