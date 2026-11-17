@@ -18,11 +18,13 @@ from hrms.payroll.utils import (
 	get_periods_per_year,
 	solve_base_for_ctc,
 )
+from hrms.utils import get_employee_email
 
 
 class EmployeePromotion(Document):
 	def validate(self):
 		validate_active_employee(self.employee)
+		self.employee_email = get_employee_email(self.employee)
 		self.set_current_salary()
 		self.set_revised_salary()
 

@@ -9,6 +9,7 @@
  "field_order": [
   "employee",
   "employee_name",
+  "employee_email",
   "department",
   "salary_currency",
   "column_break_3",
@@ -57,6 +58,14 @@
    "fieldname": "employee_name",
    "fieldtype": "Data",
    "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employee_email",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Employee Email",
+   "options": "Email",
    "read_only": 1
   },
   {
