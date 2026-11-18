@@ -636,12 +636,6 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		names = [row.name for row in onboarding.activities]
 		self.assertRaises(frappe.ValidationError, onboarding.reorder_activities, names[::-1])
 		self.assertRaises(
-			frappe.ValidationError,
-			onboarding.assign_activity,
-			row.name,
-			get_test_user("onboarding_frozen@example.com"),
-		)
-		self.assertRaises(
 			frappe.ValidationError, onboarding.set_activity_due_date, row.name, str(add_days(getdate(), 5))
 		)
 
@@ -944,6 +938,53 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 
 		self.assertEqual(frappe.db.get_value("ToDo", todo, "status"), "Closed")
 
+	def test_an_assignee_without_hr_roles_works_only_on_their_own_activity(self):
+		onboarding = create_employee_onboarding(submit=False)
+		assignee = get_employee_user("onboarding_it@example.com")
+		own, other = get_row(onboarding, "Assign ID Card"), get_row(onboarding, "Assign a laptop")
+		onboarding.assign_activity(own.name, assignee)
+		onboarding.reload()
+		onboarding.submit()
+
+		frappe.set_user(assignee)
+		self.addCleanup(frappe.set_user, "Administrator")
+		onboarding = frappe.get_doc("Employee Onboarding", onboarding.name, check_permission=True)
+		onboarding.set_activity_progress(own.name, "Stuck")
+		onboarding.complete_activity(own.name)
+
+		self.assertRaises(frappe.PermissionError, onboarding.complete_activity, other.name)
+		self.assertRaises(frappe.PermissionError, onboarding.skip_activity, other.name)
+		self.assertRaises(frappe.PermissionError, onboarding.assign_activity, own.name, None)
+		onboarding.reload()
+		self.assertTrue(get_row(onboarding, "Assign ID Card").completed)
+		self.assertFalse(get_row(onboarding, "Assign a laptop").completed)
+
+	def test_reassigning_a_started_activity_hands_over_its_todo_and_access(self):
+		onboarding = create_employee_onboarding(submit=False)
+		first = get_employee_user("onboarding_from@example.com")
+		second = get_employee_user("onboarding_to@example.com")
+		row = get_row(onboarding, "Assign ID Card")
+		onboarding.assign_activity(row.name, first)
+		onboarding.reload()
+		onboarding.submit()
+		onboarding.reload()
+		first_todo = get_row(onboarding, "Assign ID Card").todo
+		self.assertTrue(onboarding.has_permission("read", user=first))
+
+		onboarding.assign_activity(row.name, second)
+		onboarding.reload()
+
+		second_todo = get_row(onboarding, "Assign ID Card").todo
+		self.assertEqual(frappe.db.get_value("ToDo", first_todo, "status"), "Cancelled")
+		self.assertEqual(
+			frappe.db.get_value("ToDo", second_todo, ["allocated_to", "status"]), (second, "Open")
+		)
+		self.assertFalse(onboarding.has_permission("read", user=first))
+		self.assertTrue(onboarding.has_permission("read", user=second))
+
+		onboarding.complete_activity(row.name)
+		self.assertRaises(frappe.ValidationError, onboarding.assign_activity, row.name, first)
+
 	def test_cancelling_closes_the_todos_and_the_amendment_keeps_the_finished_rows(self):
 		onboarding = create_employee_onboarding(submit=False)
 		row = get_row(onboarding, "Assign ID Card")
@@ -1141,6 +1182,11 @@ def get_test_user(email):
 		frappe.get_doc({"doctype": "User", "email": email, "first_name": email.split("@")[0]}).insert(
 			ignore_permissions=True
 		)
+	return email
+
+
+def get_employee_user(email):
+	frappe.get_doc("User", get_test_user(email)).add_roles("Employee")
 	return email
 
 

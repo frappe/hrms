@@ -55,13 +55,11 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 				? (label) => this.update_row("add_activity", { activity_name: label })
 				: null,
 			onReorder: planning ? (rows) => this.update_row("reorder_activities", { rows }) : null,
-			onAssign: planning
-				? (row, user) => this.update_row("assign_activity", { row, user })
-				: null,
+			onAssign: planning || started ? (row, user) => this.assign(row, user) : null,
 			onDueDateChange: planning
 				? (row, due_date) => this.update_row("set_activity_due_date", { row, due_date })
 				: null,
-			onStatusChange: started
+			onStatusChange: (this.frm.doc.activities || []).some((row) => this.can_work_on(row))
 				? (row, status) =>
 						this.update_row("set_activity_progress", {
 							row,
@@ -96,6 +94,8 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 			locked: this.get_lock_reason(row),
 			skippable: saved && this.frm.doc.docstatus < 2 && this.frm.has_perm("write"),
 			removable: saved && Boolean(row.added_on_onboarding) && this.is_planning(),
+			assignable: this.is_planning() || (this.is_started() && state === "open"),
+			status_editable: this.can_work_on(row),
 			actions: this.get_actions(handler, row, state).map(({ onclick, ...action }) => ({
 				...action,
 				onClick: () => this.run_once(onclick),
@@ -139,9 +139,23 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		return this.frm.doc.docstatus === 1 && this.frm.has_perm("write");
 	}
 
+	assign(row, user) {
+		if (this.is_planning()) return this.update_row("assign_activity", { row, user });
+		return this.call("assign_activity", { row, user });
+	}
+
+	can_work_on(row) {
+		return this.is_started() || this.is_own_row(row);
+	}
+
+	is_own_row(row) {
+		return this.frm.doc.docstatus === 1 && row.user === frappe.session.user;
+	}
+
 	get_actions(handler, row, state) {
 		const actions = handler.get_actions(this, row, state);
-		if (this.is_started()) return actions.map((action) => ({ ...action, variant: "solid" }));
+		if (this.is_started() || (this.is_own_row(row) && row.action === "Manual"))
+			return actions.map((action) => ({ ...action, variant: "solid" }));
 		if (state === "done" || row.reference_name) return actions;
 		if (!this.is_planning()) return [];
 		return actions.map((action) => ({

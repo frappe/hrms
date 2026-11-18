@@ -81,7 +81,7 @@ const ACTION_HANDLERS = {
 						onclick: () => list.call("complete_activity", { row: row.name }),
 					},
 				];
-			if (state === "done" && list.is_started())
+			if (state === "done" && list.can_work_on(row))
 				return [
 					{
 						label: __("Undo"),

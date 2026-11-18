@@ -4,6 +4,7 @@
 from pypika.terms import ExistsCriterion
 
 import frappe
+import frappe.share
 from frappe import _
 from frappe.desk.form.assign_to import notify_assignment
 from frappe.permissions import AUTOMATIC_ROLES
@@ -245,6 +246,35 @@ class OnboardingActivities:
 				row.db_set("todo", None)
 			elif row.user and not row.todo and not is_finished(row):
 				row.db_set("todo", self.make_todo(row))
+				self.share_with_assignee(row.user)
+
+	def hand_over_activity(self, activity, user: str | None) -> None:
+		if user == activity.user:
+			return
+
+		previous = activity.user
+		if activity.todo:
+			self.close_todo(activity.todo, "Cancelled")
+			activity.db_set("todo", None)
+		activity.db_set("user", user)
+		self.unshare_with_former_assignee(previous)
+		self.save_activity_states()
+
+	def share_with_assignee(self, user: str) -> None:
+		if not self.has_permission("read", user=user):
+			frappe.share.add_docshare(self.doctype, self.name, user, flags={"ignore_share_permission": True})
+
+	def unshare_with_former_assignee(self, user: str | None) -> None:
+		if not user or any(row.user == user for row in self.activities):
+			return
+
+		share = frappe.db.get_value(
+			"DocShare", {"share_doctype": self.doctype, "share_name": self.name, "user": user}
+		)
+		if share:
+			frappe.delete_doc(
+				"DocShare", share, ignore_permissions=True, flags={"ignore_share_permission": True}
+			)
 
 	def make_todo(self, row) -> str:
 		todo = frappe.get_doc(
@@ -273,9 +303,16 @@ class OnboardingActivities:
 	@frappe.whitelist(methods=["POST"])
 	def assign_activity(self, row: str, user: str | None = None) -> None:
 		self.check_permission("write")
-		self.validate_draft()
-		self.get_activity(row).db_set("user", user or None)
-		self.publish_change()
+		self.validate_not_cancelled()
+		activity = self.get_activity(row)
+		if self.docstatus == 0:
+			activity.db_set("user", user or None)
+			self.publish_change()
+			return
+
+		if is_finished(activity):
+			frappe.throw(_("{0} is already finished").format(activity.activity_name))
+		self.hand_over_activity(activity, user or None)
 
 	@frappe.whitelist(methods=["POST"])
 	def set_activity_due_date(self, row: str, due_date: str | None = None) -> None:
@@ -345,24 +382,27 @@ class OnboardingActivities:
 				title=_("Document submission required"),
 			)
 
+	def check_activity_permission(self, activity) -> None:
+		self.check_permission("read" if activity.user == frappe.session.user else "write")
+
 	def validate_not_cancelled(self):
 		if self.docstatus == 2:
 			frappe.throw(_("The onboarding is cancelled"))
 
 	@frappe.whitelist(methods=["POST"])
 	def complete_activity(self, row: str) -> None:
-		self.check_permission("write")
-		self.validate_started()
 		activity = self.get_activity(row)
+		self.check_activity_permission(activity)
+		self.validate_started()
 		if activity.action != "Manual":
 			frappe.throw(_("{0} is completed by its own record").format(activity.activity_name))
 		self.finish_activity(activity, completed=1)
 
 	@frappe.whitelist(methods=["POST"])
 	def reopen_activity(self, row: str) -> None:
-		self.check_permission("write")
-		self.validate_started()
 		activity = self.get_activity(row)
+		self.check_activity_permission(activity)
+		self.validate_started()
 		if activity.action != "Manual":
 			frappe.throw(_("{0} is completed by its own record").format(activity.activity_name))
 		activity.db_set("completed", 0)
@@ -383,9 +423,9 @@ class OnboardingActivities:
 
 	@frappe.whitelist(methods=["POST"])
 	def set_activity_progress(self, row: str, status: str | None = None) -> None:
-		self.check_permission("write")
-		self.validate_started()
 		activity = self.get_activity(row)
+		self.check_activity_permission(activity)
+		self.validate_started()
 		if status and status not in PROGRESS_STATUSES:
 			frappe.throw(_("Status must be In Progress or Stuck"))
 		if is_finished(activity):
