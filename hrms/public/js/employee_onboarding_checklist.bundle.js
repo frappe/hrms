@@ -185,10 +185,10 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		}
 	}
 
-	call(method, args = {}, freeze_message) {
+	call(method, args = {}, { freeze = true, freeze_message } = {}) {
 		return this.enqueue(async () => {
 			await this.save_if_dirty();
-			await this.run(method, args, { freeze: true, freeze_message });
+			await this.run(method, args, { freeze, freeze_message });
 			await this.frm.reload_doc();
 		});
 	}

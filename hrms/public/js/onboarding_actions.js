@@ -125,6 +125,7 @@ function open_user_dialog(list) {
 	const frm = list.frm;
 	const dialog = new frappe.ui.Dialog({
 		title: __("Create User Login"),
+		static: true,
 		fields: [
 			{
 				fieldname: "personal_email",
@@ -156,7 +157,12 @@ function open_user_dialog(list) {
 			const employee_user =
 				employee &&
 				(await frappe.db.get_value("Employee", employee, "user_id")).message?.user_id;
-			await list.call("create_user", values, __("Creating the user"));
+			const cancel_btn = dialog.get_secondary_btn().prop("disabled", true);
+			try {
+				await list.call("create_user", values, { freeze: false });
+			} finally {
+				cancel_btn.prop("disabled", false);
+			}
 			dialog.hide();
 			if (employee_user) {
 				show_user_adopted(list.frm.doc.user);
@@ -169,6 +175,8 @@ function open_user_dialog(list) {
 				Boolean(employee),
 			);
 		},
+		secondary_action_label: __("Cancel"),
+		secondary_action: () => dialog.hide(),
 	});
 	dialog.show();
 }
@@ -274,12 +282,12 @@ async function open_roles_dialog(list) {
 				modules: Boolean(access.modules),
 			});
 			if (!args) return;
-			await list.call("set_user_roles", args, __("Setting roles"));
+			await list.call("set_user_roles", args, { freeze_message: __("Setting roles") });
 			dialog.hide();
 		},
 		secondary_action_label: __("Keep Current Roles"),
 		secondary_action: async () => {
-			await list.call("set_user_roles", {}, __("Setting roles"));
+			await list.call("set_user_roles", {}, { freeze_message: __("Setting roles") });
 			dialog.hide();
 		},
 	});
