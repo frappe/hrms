@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Frappe HR VERSION\n"
 "Report-Msgid-Bugs-To: contact@frappe.io\n"
-"POT-Creation-Date: 2026-11-22 09:34+0000\n"
-"PO-Revision-Date: 2026-11-22 09:34+0000\n"
+"POT-Creation-Date: 2026-11-29 09:33+0000\n"
+"PO-Revision-Date: 2026-11-29 09:33+0000\n"
 "Last-Translator: contact@frappe.io\n"
 "Language-Team: contact@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -576,7 +576,7 @@ msgstr ""
 msgid "Add your employees"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1795
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1810
 msgid "Added tax components from the Salary Component master as the salary structure didn't have any tax component."
 msgstr ""
 
@@ -1204,10 +1204,13 @@ msgstr ""
 msgid "Appraisal Linking"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Name of a report
 #. Label of a Sidebar Item
 #. Label of a chart in the Performance Workspace
 #. Label of a Workspace Sidebar Item
+#: hrms/hr/dashboard_chart/appraisal_overview/appraisal_overview.json:2
+#: hrms/hr/dashboard_chart/appraisal_overview/appraisal_overview.json:20
 #: hrms/hr/report/appraisal_overview/appraisal_overview.json:20
 #: hrms/performance/sidebar/performance/performance.json:97
 #: hrms/performance/workspace/performance/performance.json:6
@@ -1304,14 +1307,6 @@ msgstr ""
 #. Description of the Onboarding Step 'Plan a work trip'
 #: hrms/expenses/onboarding_step/create_travel_request/create_travel_request.json:5
 msgid "Approval and funding for a work trip before it happens. See [Travel Request](https://docs.frappe.io/hr/travel-request)."
-msgstr ""
-
-#: frontend/src/components/RequestActionSheet.vue:108
-#: hrms/hr/doctype/shift_assignment_tool/shift_assignment_tool.js:119
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:501
-#: hrms/hr/page/employee_profile/components/BankSection.vue:254
-#: hrms/hr/page/employee_profile/components/BankSection.vue:432
-msgid "Approve"
 msgstr ""
 
 #. Title of an Onboarding Step
@@ -1638,7 +1633,9 @@ msgstr ""
 msgid "Attendance Calendar"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Shift & Attendance Workspace
+#: hrms/hr/dashboard_chart/attendance_count/attendance_count.json:2
 #: hrms/shift_and_attendance/workspace/shift_&_attendance/shift_&_attendance.json:6
 msgid "Attendance Count"
 msgstr ""
@@ -1973,7 +1970,9 @@ msgstr ""
 msgid "Benefit Claim"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Tax & Benefits Workspace
+#: hrms/payroll/dashboard_chart/benefit_claims/benefit_claims.json:3
 #: hrms/tax_and_benefits/workspace/tax_&_benefits/tax_&_benefits.json:6
 msgid "Benefit Claims"
 msgstr ""
@@ -2283,15 +2282,15 @@ msgstr ""
 msgid "Cannot cancel Shift Assignment: {0} as it is linked to Employee Checkin: {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:375
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:390
 msgid "Cannot create Salary Slip for Employee joining after Payroll Period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:378
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:393
 msgid "Cannot create Salary Slip for Employee who has left before Payroll Period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2780
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2795
 #, python-brace-format
 msgid "Cannot create Salary Slip: no active Salary Structure is assigned to employee {0}."
 msgstr ""
@@ -2559,6 +2558,11 @@ msgstr ""
 
 #: hrms/public/js/erpnext/employee_overview.js:594
 msgid "Claims Awaiting Approval"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/claims_by_type/claims_by_type.json:3
+msgid "Claims by Type"
 msgstr ""
 
 #: hrms/public/js/erpnext/employee_overview.js:602
@@ -3358,9 +3362,31 @@ msgstr ""
 msgid "Department Approver"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the HR Setup Workspace
+#: hrms/hr/dashboard_chart/department_wise_employee_count/department_wise_employee_count.json:2
 #: hrms/hr_setup/workspace/hr_setup/hr_setup.json:6
 msgid "Department Wise Employee Count"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/department_wise_openings/department_wise_openings.json:3
+msgid "Department Wise Openings"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/payroll/dashboard_chart/department_wise_salary(last_month)/department_wise_salary(last_month).json:3
+msgid "Department Wise Salary(Last Month)"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/department_wise_expense_claims/department_wise_expense_claims.json:3
+msgid "Department wise Expense Claims"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/department_wise_timesheet_hours/department_wise_timesheet_hours.json:4
+msgid "Department wise Timesheet Hours"
 msgstr ""
 
 #: hrms/hr/doctype/expense_claim/expense_claim.py:203
@@ -3405,6 +3431,21 @@ msgstr ""
 #. Name of a DocType
 #: hrms/hr/doctype/designation_skill/designation_skill.json:24
 msgid "Designation Skill"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/designation_wise_employee_count/designation_wise_employee_count.json:2
+msgid "Designation Wise Employee Count"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/designation_wise_openings/designation_wise_openings.json:3
+msgid "Designation Wise Openings"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/payroll/dashboard_chart/designation_wise_salary(last_month)/designation_wise_salary(last_month).json:3
+msgid "Designation Wise Salary(Last Month)"
 msgstr ""
 
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:288
@@ -3728,6 +3769,11 @@ msgstr ""
 
 #: frontend/src/views/expense_claim/Dashboard.vue:35
 msgid "Employee Advance Balance"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/employee_advance_status/employee_advance_status.json:3
+msgid "Employee Advance Status"
 msgstr ""
 
 #. Name of a report
@@ -4376,7 +4422,7 @@ msgstr ""
 msgid "Employee {0} on Half day on {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:769
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:784
 #, python-brace-format
 msgid "Employee {0} relieved on {1} must be set as 'Left'"
 msgstr ""
@@ -4411,6 +4457,26 @@ msgstr ""
 #: hrms/leaves/sidebar/leaves/leaves.json:301
 #: hrms/workspace_sidebar/leaves.json:122
 msgid "Employees Working on a Holiday"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/employees_by_age/employees_by_age.json:3
+msgid "Employees by Age"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/employees_by_branch/employees_by_branch.json:2
+msgid "Employees by Branch"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/employees_by_grade/employees_by_grade.json:2
+msgid "Employees by Grade"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/employees_by_type/employees_by_type.json:2
+msgid "Employees by Type"
 msgstr ""
 
 #. Description of the Onboarding Step 'Look at your workforce'
@@ -4656,7 +4722,7 @@ msgstr ""
 msgid "Error in calculating project profitability"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1502
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1517
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:482
 msgid "Error in formula or condition"
 msgstr ""
@@ -5009,8 +5075,10 @@ msgid "Expense Claim {0} already exists for the Vehicle Log"
 msgstr ""
 
 #. Label of a chart in the Expenses Workspace
+#. Name of a Dashboard Chart
 #: frontend/src/views/expense_claim/Dashboard.vue:2
 #: hrms/expenses/workspace/expenses/expenses.json:6
+#: hrms/hr/dashboard_chart/expense_claims/expense_claims.json:3
 #: hrms/overrides/company.py:140 hrms/overrides/company.py:159
 msgid "Expense Claims"
 msgstr ""
@@ -5603,6 +5671,11 @@ msgstr ""
 msgid "Gain Loss Account"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/gender_diversity_ratio/gender_diversity_ratio.json:2
+msgid "Gender Diversity Ratio"
+msgstr ""
+
 #: hrms/hr/doctype/employee_checkin/employee_checkin_list.js:142
 #: hrms/public/js/utils/index.js:236
 msgid "Geolocation Error"
@@ -5807,10 +5880,12 @@ msgstr ""
 msgid "Grievance Details"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of the grievance_type (Link) field in DocType 'Employee Grievance'
 #. Name of a DocType
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
+#: hrms/hr/dashboard_chart/grievance_type/grievance_type.json:3
 #: hrms/hr/doctype/employee_grievance/employee_grievance.json:42
 #: hrms/hr/doctype/grievance_type/grievance_type.json:31
 #: hrms/tenure/sidebar/tenure/tenure.json:142
@@ -6042,10 +6117,6 @@ msgstr ""
 msgid "Health Insurance Provider"
 msgstr ""
 
-#: hrms/hr/notification/training_feedback/training_feedback.html:1
-msgid "Hello"
-msgstr ""
-
 #: hrms/controllers/employee_reminders.py:74
 #, python-brace-format
 msgid "Hey {}! This email is to remind you about the upcoming holidays."
@@ -6099,7 +6170,9 @@ msgstr ""
 msgid "Hiring Settings"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Tenure Workspace
+#: hrms/hr/dashboard_chart/hiring_vs_attrition_count/hiring_vs_attrition_count.json:3
 #: hrms/tenure/workspace/tenure/tenure.json:6
 msgid "Hiring vs Attrition Count"
 msgstr ""
@@ -6514,12 +6587,12 @@ msgstr ""
 msgid "Income Tax Slab is mandatory since the Salary Structure {0} has a tax component {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2091
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2106
 #, python-brace-format
 msgid "Income Tax Slab must be effective on or before Payroll Period Start Date: {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2079
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2094
 #, python-brace-format
 msgid "Income Tax Slab not set in Salary Structure Assignment: {0}"
 msgstr ""
@@ -6528,7 +6601,7 @@ msgstr ""
 msgid "Income Tax Slab: "
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2087
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2102
 #, python-brace-format
 msgid "Income Tax Slab: {0} is disabled"
 msgstr ""
@@ -6665,6 +6738,8 @@ msgstr ""
 msgid "Interview Scheduled Date"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/interview_status/interview_status.json:3
 #: hrms/hr/report/employee_exits/employee_exits.js:72
 #: hrms/hr/report/employee_exits/employee_exits.py:46
 msgid "Interview Status"
@@ -6775,7 +6850,7 @@ msgstr ""
 msgid "Invalid Dates"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2845
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2860
 msgid "Invalid LWP Days Reversed"
 msgstr ""
 
@@ -6959,12 +7034,16 @@ msgstr ""
 msgid "Job Applicant"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Recruitment Workspace
+#: hrms/hr/dashboard_chart/job_applicant_pipeline/job_applicant_pipeline.json:3
 #: hrms/recruitment/workspace/recruitment/recruitment.json:6
 msgid "Job Applicant Pipeline"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Name of a DocType
+#: hrms/hr/dashboard_chart/job_applicant_source/job_applicant_source.json:3
 #: hrms/hr/doctype/job_applicant_source/job_applicant_source.json:34
 msgid "Job Applicant Source"
 msgstr ""
@@ -6979,9 +7058,24 @@ msgstr ""
 msgid "Job Applicants are not allowed to appear twice for the same Interview Type. Interview {0} already scheduled for Job Applicant {1}"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/job_applicants_by_country/job_applicants_by_country.json:3
+msgid "Job Applicants by Country"
+msgstr ""
+
 #. Title of the job-application Web Form
 #: hrms/hr/web_form/job_application/job_application.json:37
 msgid "Job Application"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/job_application_frequency/job_application_frequency.json:3
+msgid "Job Application Frequency"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/job_application_status/job_application_status.json:2
+msgid "Job Application Status"
 msgstr ""
 
 #. Label of the job_description_tab (Tab Break) field in DocType 'Job
@@ -7009,6 +7103,11 @@ msgstr ""
 #. Name of a DocType
 #: hrms/hr/doctype/job_offer_component/job_offer_component.json:64
 msgid "Job Offer Component"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/job_offer_status/job_offer_status.json:3
+msgid "Job Offer Status"
 msgstr ""
 
 #: hrms/overrides/employee_master.py:67
@@ -7226,7 +7325,7 @@ msgstr ""
 msgid "Key Result Area"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2843
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2858
 #, python-brace-format
 msgid "LWP Days Reversed ({0}) does not match actual Payroll Corrections total ({1}) for employee {2} from {3} to {4}"
 msgstr ""
@@ -7384,7 +7483,9 @@ msgstr ""
 msgid "Leave Application period cannot be across two non-consecutive leave allocations {0} and {1}."
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Leaves Workspace
+#: hrms/hr/dashboard_chart/leave_applications_by_type/leave_applications_by_type.json:2
 #: hrms/leaves/workspace/leaves/leaves.json:6
 msgid "Leave Applications by Type"
 msgstr ""
@@ -7707,7 +7808,7 @@ msgstr ""
 msgid "Leave Without Pay"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:610
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:625
 #, python-brace-format
 msgid "Leave Without Pay does not match with approved {} records"
 msgstr ""
@@ -8342,7 +8443,7 @@ msgstr ""
 msgid "Missing Relieving Date"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2082
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2097
 msgid "Missing Tax Slab"
 msgstr ""
 
@@ -8377,6 +8478,7 @@ msgstr ""
 #. Name of a report
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
+#: hrms/hr/dashboard_chart/attendance_count/attendance_count.json:20
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.json:17
 #: hrms/shift_and_attendance/sidebar/shift_&_attendance/shift_&_attendance.json:391
 #: hrms/workspace_sidebar/shift_&_attendance.json:145
@@ -8444,7 +8546,7 @@ msgid "My team"
 msgstr ""
 
 #: hrms/payroll/doctype/income_tax_slab/income_tax_slab.py:123
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1488
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1503
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:468
 msgid "Name error"
 msgstr ""
@@ -8653,7 +8755,7 @@ msgstr ""
 msgid "No active employees in {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:512
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:527
 #, python-brace-format
 msgid "No active or default Salary Structure found for employee {0} for the given dates"
 msgstr ""
@@ -8898,7 +9000,7 @@ msgstr ""
 msgid "Note: Total allocated leaves {0} shouldn't be less than already approved leaves {1} for the period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2396
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2411
 #, python-brace-format
 msgid "Note: Your salary slip is password protected, the password to unlock the PDF is of the format {0}."
 msgstr ""
@@ -9398,7 +9500,9 @@ msgstr ""
 msgid "Out Time"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Payroll Workspace
+#: hrms/payroll/dashboard_chart/outgoing_salary/outgoing_salary.json:3
 #: hrms/payroll/workspace/payroll/payroll.json:6
 msgid "Outgoing Salary"
 msgstr ""
@@ -10006,7 +10110,7 @@ msgstr ""
 msgid "Please Select Company First"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:978
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:993
 #, python-brace-format
 msgid "Please assign a Salary Structure for Employee {0} applicable from or before {1} first"
 msgstr ""
@@ -10059,7 +10163,7 @@ msgstr ""
 msgid "Please review the letter and confirm your acceptance at the earliest."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2384
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2399
 msgid "Please see attachment"
 msgstr ""
 
@@ -10180,7 +10284,7 @@ msgstr ""
 msgid "Please set Leave Approver for the Employee: {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:591
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:606
 msgid "Please set Payroll based on in Payroll settings"
 msgstr ""
 
@@ -10237,7 +10341,7 @@ msgstr ""
 msgid "Please set the Company"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:371
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:386
 #, python-brace-format
 msgid "Please set the Date Of Joining for employee {0}"
 msgstr ""
@@ -10783,18 +10887,6 @@ msgstr ""
 msgid "Refuelling Details"
 msgstr ""
 
-#: frontend/src/components/RequestActionSheet.vue:96
-#: hrms/hr/doctype/job_applicant/job_applicant.js:74
-#: hrms/hr/doctype/shift_assignment_tool/shift_assignment_tool.js:126
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:491
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:497
-#: hrms/hr/page/employee_profile/components/BankSection.vue:263
-#: hrms/hr/page/employee_profile/components/BankSection.vue:428
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:449
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:456
-msgid "Reject"
-msgstr ""
-
 #: hrms/hr/doctype/employee_referral/employee_referral.js:7
 msgid "Reject Employee Referral"
 msgstr ""
@@ -11150,12 +11242,6 @@ msgstr ""
 msgid "Review {0}"
 msgstr ""
 
-#. Label of the reviewer (Link) field in DocType 'Employee Performance
-#. Feedback'
-#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.json:105
-msgid "Reviewer"
-msgstr ""
-
 #. Label of the reviewer_name (Data) field in DocType 'Employee Performance
 #. Feedback'
 #: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.json:114
@@ -11500,12 +11586,12 @@ msgstr ""
 msgid "Salary Slip not found."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:405
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:420
 #, python-brace-format
 msgid "Salary Slip of employee {0} already created for this period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:411
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:426
 #, python-brace-format
 msgid "Salary Slip of employee {0} already created for time sheet {1}"
 msgstr ""
@@ -11595,7 +11681,7 @@ msgstr ""
 msgid "Salary Structure Assignment not found for employee {0} on date {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:515
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:530
 msgid "Salary Structure Missing"
 msgstr ""
 
@@ -11690,7 +11776,7 @@ msgstr ""
 msgid "Salary moves to the new account"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2868
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2883
 #, python-brace-format
 msgid "Salary slip emails have been enqueued for sending. Check {0} for status."
 msgstr ""
@@ -12196,6 +12282,11 @@ msgstr ""
 msgid "Shift Assignment"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/shift_assignment_breakup/shift_assignment_breakup.json:3
+msgid "Shift Assignment Breakup"
+msgstr ""
+
 #. Label of the shift_assignment_details_section (Section Break) field in
 #. DocType 'Shift Assignment Tool'
 #: hrms/hr/doctype/shift_assignment_tool/shift_assignment_tool.json:182
@@ -12478,11 +12569,6 @@ msgstr ""
 msgid "Show the team of {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:224
-#, python-brace-format
-msgid "Show {0} more"
-msgstr ""
-
 #: hrms/www/jobs/index.html:121
 msgid "Showing"
 msgstr ""
@@ -12627,7 +12713,7 @@ msgstr ""
 msgid "Start an appraisal cycle"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1998
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2013
 #, python-brace-format
 msgid "Start and end dates not in a valid Payroll Period, cannot calculate {0}."
 msgstr ""
@@ -12782,7 +12868,7 @@ msgstr ""
 msgid "Sync {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1495
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1510
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:475
 msgid "Syntax error"
 msgstr ""
@@ -12970,12 +13056,12 @@ msgstr ""
 msgid "Thank you for applying."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2800
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2815
 #, python-brace-format
 msgid "The Assigned Salary Structure {0} for the employee {1} does not have a Salary Component configured for Salary Slip based on Timesheet."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2794
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2809
 #, python-brace-format
 msgid "The Assigned Salary Structure {0} for the employee {1} is not configured for Salary Slip based on Timesheet."
 msgstr ""
@@ -13136,7 +13222,7 @@ msgstr ""
 msgid "Theory"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:588
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:603
 msgid "There are more holidays than working days this month."
 msgstr ""
 
@@ -13193,17 +13279,17 @@ msgstr ""
 msgid "This employee already has a log with the same timestamp.{0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1503
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1518
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:483
 msgid "This error can be due to invalid formula or condition."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1496
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1511
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:476
 msgid "This error can be due to invalid syntax."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1489
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1504
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:469
 msgid "This error can be due to missing or deleted field."
 msgstr ""
@@ -13263,6 +13349,11 @@ msgstr ""
 #. Requisition'
 #: hrms/hr/doctype/job_requisition/job_requisition.json:127
 msgid "Timelines"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/timesheet_activity_breakup/timesheet_activity_breakup.json:4
+msgid "Timesheet Activity Breakup"
 msgstr ""
 
 #. Label of the timesheets_section (Section Break) field in DocType 'Salary
@@ -13882,6 +13973,11 @@ msgstr ""
 msgid "Training Result {0} already exists for Training Event {1}"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/training_type/training_type.json:3
+msgid "Training Type"
+msgstr ""
+
 #. Label of the trainings_section (Section Break) field in DocType 'Employee
 #. Skill Map'
 #. Label of the trainings (Table) field in DocType 'Employee Skill Map'
@@ -14157,14 +14253,6 @@ msgstr ""
 
 #: frontend/src/components/FileUploaderView.vue:11
 msgid "Upload images or documents"
-msgstr ""
-
-#: hrms/hr/page/employee_profile/components/CardEditor.vue:176
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:302
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:176
-#: hrms/hr/page/employee_profile/employee_profile.vue:486
-#, python-brace-format
-msgid "Uploading {0}%"
 msgstr ""
 
 #. Label of the upper_range (Currency) field in DocType 'Job Applicant'
@@ -14564,6 +14652,16 @@ msgstr ""
 msgid "Write an onboarding checklist"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/y_o_y_promotions/y_o_y_promotions.json:3
+msgid "Y-O-Y Promotions"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: hrms/hr/dashboard_chart/y_o_y_transfers/y_o_y_transfers.json:3
+msgid "Y-O-Y Transfers"
+msgstr ""
+
 #. Label of the year_to_date (Currency) field in DocType 'Salary Detail'
 #. Label of the year_to_date (Currency) field in DocType 'Salary Slip'
 #: frontend/src/views/salary_slip/Dashboard.vue:8
@@ -14815,10 +14913,6 @@ msgstr ""
 
 #: frontend/src/components/RequestActionSheet.vue:337
 msgid "cancellation"
-msgstr ""
-
-#: frontend/src/components/RequestActionSheet.vue:328
-msgid "cancelled"
 msgstr ""
 
 #: hrms/public/js/utils/index.js:131
@@ -15323,7 +15417,7 @@ msgstr ""
 msgid "{0}. Check error log for more details."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2418
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2433
 #, python-brace-format
 msgid "{0}: Employee email not found, hence email not sent"
 msgstr ""
