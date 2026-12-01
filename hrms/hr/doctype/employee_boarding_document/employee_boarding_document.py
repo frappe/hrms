@@ -16,7 +16,7 @@ class EmployeeBoardingDocument(Document):
 
 		attachment: DF.Attach | None
 		description: DF.SmallText | None
-		document_name: DF.Data
+		document_type: DF.Link
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data

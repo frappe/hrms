@@ -84,7 +84,7 @@ export default function setup(context) {
 	function getMissingDocuments() {
 		return documents.value
 			.filter((row) => row.required && !row.attachment)
-			.map((row) => row.document_name);
+			.map((row) => row.document_type);
 	}
 
 	function getStatus(index) {

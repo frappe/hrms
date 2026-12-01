@@ -350,11 +350,22 @@ def set_role_profiles(user: Document, role_profiles: list[str]) -> None:
 
 
 def get_required_documents(template: str | None) -> list[dict]:
+	required_everywhere = frappe.get_all("Employee Document Type", {"is_required": 1}, pluck="name")
+	rows = get_template_documents(template)
+	for row in rows:
+		row.required = row.required or row.document_type in required_everywhere
+	listed = {row.document_type for row in rows}
+	return rows + [
+		frappe._dict(document_type=name, required=1) for name in required_everywhere if name not in listed
+	]
+
+
+def get_template_documents(template: str | None) -> list[dict]:
 	if not template:
 		return []
 	return frappe.get_all(
 		"Employee Boarding Document",
-		fields=["document_name", "required", "description"],
+		fields=["document_type", "required", "description"],
 		filters={"parent": template, "parenttype": "Employee Boarding Template"},
 		order_by="idx",
 	)

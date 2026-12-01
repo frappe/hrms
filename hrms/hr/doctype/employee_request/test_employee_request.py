@@ -36,8 +36,23 @@ class TestEmployeeRequest(HRMSTestSuite):
 		self.assertEqual(request.user, CANDIDATE_EMAIL)
 		self.assertEqual(request.first_name, "Test")
 		self.assertEqual(
-			[(row.document_name, row.required) for row in request.documents],
+			[(row.document_type, row.required) for row in request.documents],
 			[("PAN Card", 1), ("Degree Certificate", 0)],
+		)
+		self.assertEqual(
+			[row.description for row in request.documents],
+			["Permanent Account Number card", "Final year marksheet works too"],
+		)
+
+	def test_documents_required_from_every_employee_are_asked_for_too(self):
+		make_document_type("Aadhaar Card", is_required=1)
+		make_document_type("Degree Certificate", is_required=1)
+
+		request = get_request(start_onboarding())
+
+		self.assertEqual(
+			[(row.document_type, row.required) for row in request.documents],
+			[("PAN Card", 1), ("Degree Certificate", 1), ("Aadhaar Card", 1)],
 		)
 
 	def test_a_new_user_gets_one_email_with_the_password_and_preboarding_links(self):
@@ -144,7 +159,7 @@ class TestEmployeeRequest(HRMSTestSuite):
 		self.assertIn("bank_name", details["fields"])
 		self.assertEqual(
 			[(document["label"], document["url"]) for document in details["documents"]],
-			[(row.document_name, None) for row in request.documents],
+			[(row.document_type, None) for row in request.documents],
 		)
 
 	def test_employee_from_the_list_fills_only_blank_fields_and_retires_the_request(self):
@@ -157,23 +172,14 @@ class TestEmployeeRequest(HRMSTestSuite):
 		request.documents[0].attachment = upload_file("pan.txt").file_url
 		request.save()
 
-		employee = frappe.get_doc(
-			{
-				"doctype": "Employee",
-				"first_name": "Asha",
-				"gender": "Female",
-				"date_of_birth": "1995-02-01",
-				"date_of_joining": getdate(),
-				"company": onboarding.company,
-				"job_offer": onboarding.job_offer,
-				"bank_name": "State Bank of India",
-			}
-		).insert()
-		employee.reload()
+		employee = make_employee_from_list(onboarding, bank_name="State Bank of India")
 
 		self.assertEqual(employee.bank_name, "State Bank of India")
 		self.assertEqual(employee.cell_number, "+91-9876543210")
-		self.assertEqual(employee.documents, [])
+		self.assertEqual(
+			[(row.document_type, row.status, row.attachment) for row in employee.documents],
+			[("PAN Card", "Submitted", request.documents[0].attachment)],
+		)
 		self.assertFalse(frappe.db.exists("Employee Request", request.name))
 		self.assertNotIn(PREBOARDING_CANDIDATE_ROLE, frappe.get_roles(CANDIDATE_EMAIL))
 		self.assertEqual(
@@ -183,6 +189,16 @@ class TestEmployeeRequest(HRMSTestSuite):
 				pluck="file_name",
 			),
 			["PAN Card.txt"],
+		)
+
+	def test_an_employee_made_before_the_upload_owes_only_the_required_documents(self):
+		onboarding = start_onboarding()
+
+		employee = make_employee_from_list(onboarding)
+
+		self.assertEqual(
+			[(row.document_type, row.status, row.attachment) for row in employee.documents],
+			[("PAN Card", "Pending", None)],
 		)
 
 	def test_hr_manager_starts_and_retires_the_request(self):
@@ -284,12 +300,18 @@ class TestEmployeeRequest(HRMSTestSuite):
 
 def start_onboarding(as_user=None, email=CANDIDATE_EMAIL, invite_message=PREBOARDING_INVITE_MESSAGE):
 	frappe.db.set_value("Email Template", PREBOARDING_INVITE_TEMPLATE, "response_html", invite_message)
+	make_document_type("PAN Card", description="Permanent Account Number card")
+	make_document_type("Degree Certificate")
 	template = get_test_template()
 	template.set(
 		"required_documents",
 		[
-			{"document_name": "PAN Card", "required": 1},
-			{"document_name": "Degree Certificate", "required": 0},
+			{"document_type": "PAN Card", "required": 1},
+			{
+				"document_type": "Degree Certificate",
+				"required": 0,
+				"description": "Final year marksheet works too",
+			},
 		],
 	)
 	template.save()
@@ -300,6 +322,30 @@ def start_onboarding(as_user=None, email=CANDIDATE_EMAIL, invite_message=PREBOAR
 		onboarding.create_user("Personal Email", personal_email=email)
 	onboarding.reload()
 	return onboarding
+
+
+def make_document_type(name, **values):
+	if frappe.db.exists("Employee Document Type", name):
+		frappe.db.set_value("Employee Document Type", name, values)
+	else:
+		frappe.get_doc({"doctype": "Employee Document Type", "document_type": name, **values}).insert()
+
+
+def make_employee_from_list(onboarding, **values):
+	employee = frappe.get_doc(
+		{
+			"doctype": "Employee",
+			"first_name": "Asha",
+			"gender": "Female",
+			"date_of_birth": "1995-02-01",
+			"date_of_joining": getdate(),
+			"company": onboarding.company,
+			"job_offer": onboarding.job_offer,
+			**values,
+		}
+	).insert()
+	employee.reload()
+	return employee
 
 
 def get_boarding_status(onboarding):

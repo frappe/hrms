@@ -1918,7 +1918,7 @@
                          "componentName": "TextBlock",
                          "componentProps": {
                           "fontSize": "text-base",
-                          "text": "{{ dataItem.document_name }}"
+                          "text": "{{ dataItem.document_type }}"
                          },
                          "componentSlots": {}
                         },

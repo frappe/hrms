@@ -100,7 +100,7 @@ class EmployeeRequest(Document):
 			self.update(dict.fromkeys(PASSPORT_FIELDS))
 
 	def validate_required_documents(self):
-		missing = [row.document_name for row in self.documents if row.required and not row.attachment]
+		missing = [row.document_type for row in self.documents if row.required and not row.attachment]
 		if missing:
 			frappe.throw(
 				_("Upload {0} before submitting").format(", ".join(frappe.bold(name) for name in missing)),
@@ -112,8 +112,8 @@ class EmployeeRequest(Document):
 			return
 
 		before = self.get_doc_before_save()
-		requested = [(row.name, row.document_name, row.required) for row in before.documents]
-		if [(row.name, row.document_name, row.required) for row in self.documents] != requested:
+		requested = [(row.name, row.document_type, row.required) for row in before.documents]
+		if [(row.name, row.document_type, row.required) for row in self.documents] != requested:
 			frappe.throw(_("Only HR can change the requested documents"), frappe.PermissionError)
 
 	def make_attachments_private(self):
@@ -172,7 +172,7 @@ class EmployeeRequest(Document):
 			"documents": [
 				{
 					"row": row.name,
-					"label": row.document_name,
+					"label": row.document_type,
 					"url": row.attachment,
 					"required": row.required,
 					"description": row.description,
@@ -182,8 +182,10 @@ class EmployeeRequest(Document):
 		}
 
 	def apply_to(self, employee: str) -> None:
-		filled = self.fill_blank_fields(frappe.get_doc("Employee", employee))
+		employee_doc = frappe.get_doc("Employee", employee)
+		filled = self.fill_blank_fields(employee_doc)
 		moved = self.move_attachments(employee)
+		self.add_employee_documents(employee_doc)
 		if self.user:
 			user = frappe.get_doc("User", self.user)
 			user.flags.ignore_permissions = True
@@ -207,8 +209,22 @@ class EmployeeRequest(Document):
 					employee.append(fieldname, row).db_insert()
 		return len(blanks)
 
+	def add_employee_documents(self, employee: Document) -> None:
+		on_record = {row.document_type: row for row in employee.documents}
+		for row in self.documents:
+			if not (row.attachment or row.required):
+				continue
+			existing = on_record.get(row.document_type)
+			if existing and (existing.attachment or not row.attachment):
+				continue
+			values = {"attachment": row.attachment, "status": "Submitted" if row.attachment else "Pending"}
+			if existing:
+				existing.db_set(values)
+			else:
+				employee.append("documents", {"document_type": row.document_type, **values}).db_insert()
+
 	def move_attachments(self, employee: str) -> int:
-		document_names = {row.attachment: row.document_name for row in self.documents if row.attachment}
+		document_names = {row.attachment: row.document_type for row in self.documents if row.attachment}
 		in_use = [url for url in (self.image, *document_names) if url]
 		files = frappe.get_all(
 			"File",

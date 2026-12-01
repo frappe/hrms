@@ -7,17 +7,18 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "document_name",
+  "document_type",
   "required",
   "description",
   "attachment"
  ],
  "fields": [
   {
-   "fieldname": "document_name",
-   "fieldtype": "Data",
+   "fieldname": "document_type",
+   "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Document",
+   "label": "Document Type",
+   "options": "Employee Document Type",
    "reqd": 1
   },
   {
@@ -28,6 +29,8 @@
    "label": "Required"
   },
   {
+   "fetch_from": "document_type.description",
+   "fetch_if_empty": 1,
    "fieldname": "description",
    "fieldtype": "Small Text",
    "in_list_view": 1,
@@ -44,7 +47,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-16 11:40:00.000000",
+ "modified": "2026-12-01 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Boarding Document",
