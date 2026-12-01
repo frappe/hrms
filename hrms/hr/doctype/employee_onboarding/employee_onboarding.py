@@ -2,6 +2,8 @@
 # For license information, please see license.txt
 
 
+from typing import Literal
+
 import frappe
 from frappe import _
 from frappe.core.doctype.user.user import get_all_roles
@@ -131,7 +133,7 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 		create_user_for: str = "Company Email",
 		personal_email: str | None = None,
 		company_email: str | None = None,
-	) -> str:
+	) -> Literal["adopted", "welcome", "preboarding"]:
 		self.check_permission("write")
 		self.validate_started()
 		self.set_user_emails(personal_email=personal_email, company_email=company_email)
@@ -143,7 +145,7 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 			self.db_set("user", employee_user)
 			self.grant_employee_self_service()
 			self.save_activity_states()
-			return employee_user
+			return "adopted"
 
 		fieldname = USER_EMAIL_FIELDS.get(create_user_for)
 		email = fieldname and self.get(fieldname)
@@ -155,10 +157,12 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 		self.db_set("user", user)
 		if self.employee:
 			self.link_user_to_employee()
+			outcome = "welcome"
 		else:
 			self.start_employee_request(new_user=not existing)
+			outcome = "preboarding"
 		self.save_activity_states()
-		return user
+		return outcome
 
 	@frappe.whitelist(methods=["POST"])
 	def set_user_roles(

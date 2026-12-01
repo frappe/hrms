@@ -153,27 +153,19 @@ function open_user_dialog(list) {
 		],
 		primary_action_label: __("Create User Login"),
 		primary_action: async (values) => {
-			const employee = list.frm.doc.employee;
-			const employee_user =
-				employee &&
-				(await frappe.db.get_value("Employee", employee, "user_id")).message?.user_id;
 			const cancel_btn = dialog.get_secondary_btn().prop("disabled", true);
+			let outcome;
 			try {
-				await list.call("create_user", values, { freeze: false });
+				outcome = await list.call("create_user", values, { freeze: false });
 			} finally {
 				cancel_btn.prop("disabled", false);
 			}
 			dialog.hide();
-			if (employee_user) {
+			if (outcome === "adopted") {
 				show_user_adopted(list.frm.doc.user);
 				return;
 			}
-			show_invite_sent(
-				values.create_user_for === "Personal Email"
-					? values.personal_email
-					: values.company_email,
-				Boolean(employee),
-			);
+			show_invite_sent(list.frm.doc.user, outcome);
 		},
 		secondary_action_label: __("Cancel"),
 		secondary_action: () => dialog.hide(),
@@ -191,17 +183,18 @@ function show_user_adopted(user) {
 	});
 }
 
-function show_invite_sent(email, had_employee) {
+function show_invite_sent(email, outcome) {
 	const recipient = [`<b>${frappe.utils.escape_html(email)}</b>`];
 	frappe.msgprint({
 		title: __("Welcome email sent"),
 		indicator: "green",
-		message: had_employee
-			? __("We sent a welcome email to {0} to set their password.", recipient)
-			: __(
-					"We sent a welcome email to {0} with a link to the preboarding page where they submit their details and upload required documents.",
-					recipient,
-			  ),
+		message:
+			outcome === "welcome"
+				? __("We sent a welcome email to {0} to set their password.", recipient)
+				: __(
+						"We sent a welcome email to {0} with a link to the preboarding page where they submit their details and upload required documents.",
+						recipient,
+				  ),
 	});
 }
 

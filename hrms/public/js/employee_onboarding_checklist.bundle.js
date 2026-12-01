@@ -202,8 +202,9 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 	call(method, args = {}, { freeze = true, freeze_message } = {}) {
 		return this.enqueue(async () => {
 			await this.save_if_dirty();
-			await this.run(method, args, { freeze, freeze_message });
+			const message = await this.run(method, args, { freeze, freeze_message });
 			await this.frm.reload_doc();
+			return message;
 		});
 	}
 
@@ -224,12 +225,13 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 
 	async run(method, args, opts = {}) {
 		const { doctype, name, __onload } = this.frm.doc;
-		await frappe.call({
+		const { message } = await frappe.call({
 			method: "run_doc_method",
 			args: { dt: doctype, dn: name, method, args },
 			...opts,
 		});
 		this.frm.doc.__onload = { ...__onload, ...this.frm.doc.__onload };
+		return message;
 	}
 
 	async save_if_dirty() {

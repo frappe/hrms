@@ -248,7 +248,8 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		onboarding = create_employee_onboarding(submit=True)
 		onboarding.db_set("company_email", "asha.unlink@example.com")
 		onboarding.reload()
-		user = onboarding.create_user()
+		onboarding.create_user()
+		user = onboarding.user
 		onboarding.reload()
 		self.assertTrue(get_row(onboarding, "Create User Login").completed)
 		blockers = get_linked_docs_to_delete("User", user)["docs"]
@@ -265,7 +266,8 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		onboarding = create_employee_onboarding(submit=True)
 		onboarding.db_set("company_email", "asha.rename@example.com")
 		onboarding.reload()
-		user = onboarding.create_user()
+		onboarding.create_user()
+		user = onboarding.user
 
 		frappe.rename_doc("User", user, "asha.renamed@example.com", force=True)
 
@@ -275,7 +277,8 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 
 	def test_renaming_the_user_keeps_the_employee_request_on_it(self):
 		onboarding = create_employee_onboarding(submit=True)
-		user = onboarding.create_user("Personal Email", personal_email="asha.request@example.com")
+		onboarding.create_user("Personal Email", personal_email="asha.request@example.com")
+		user = onboarding.user
 
 		frappe.rename_doc("User", user, "asha.request.renamed@example.com", force=True)
 
@@ -290,7 +293,9 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		onboarding.db_set("personal_email", "asha.personal@example.com")
 		onboarding.reload()
 
-		user = onboarding.create_user("Personal Email")
+		outcome = onboarding.create_user("Personal Email")
+		user = onboarding.user
+		self.assertEqual(outcome, "preboarding")
 
 		self.assertEqual(user, "asha.personal@example.com")
 		self.assertEqual(onboarding.user, user)
@@ -305,7 +310,8 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 			company_email="not-an-email",
 		)
 
-		user = onboarding.create_user("Personal Email", personal_email=" asha.typed@example.com ")
+		onboarding.create_user("Personal Email", personal_email=" asha.typed@example.com ")
+		user = onboarding.user
 
 		self.assertEqual(user, "asha.typed@example.com")
 		self.assertEqual(frappe.db.get_value("Employee Onboarding", onboarding.name, "personal_email"), user)
@@ -316,7 +322,9 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		onboarding.reload()
 		frappe.db.delete("Email Queue")
 
-		user = onboarding.create_user("Personal Email", personal_email="asha.late@example.com")
+		outcome = onboarding.create_user("Personal Email", personal_email="asha.late@example.com")
+		user = onboarding.user
+		self.assertEqual(outcome, "welcome")
 
 		frappe.clear_cache(user=user)
 		self.assertEqual(frappe.db.get_value("Employee", employee, "user_id"), user)
@@ -332,7 +340,8 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 
 	def test_an_employee_made_from_the_job_offer_after_the_user_is_linked_to_it(self):
 		onboarding = create_employee_onboarding(submit=True)
-		user = onboarding.create_user("Personal Email", personal_email="asha.offer@example.com")
+		onboarding.create_user("Personal Email", personal_email="asha.offer@example.com")
+		user = onboarding.user
 
 		employee = make_employee_from_job_offer(onboarding.job_offer)
 		employee.update({"gender": "Female", "date_of_birth": "1990-05-08", "date_of_joining": getdate()})
@@ -355,7 +364,9 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		onboarding.reload()
 		frappe.db.delete("Email Queue")
 
-		user = onboarding.create_user("Personal Email", personal_email="asha.another@example.com")
+		outcome = onboarding.create_user("Personal Email", personal_email="asha.another@example.com")
+		user = onboarding.user
+		self.assertEqual(outcome, "adopted")
 
 		frappe.clear_cache(user=user)
 		self.assertEqual(user, "asha.existing@example.com")
@@ -368,7 +379,8 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		onboarding = create_employee_onboarding(submit=True)
 		onboarding.db_set("company_email", "asha.ess@example.com")
 
-		user = onboarding.create_user("Company Email")
+		onboarding.create_user("Company Email")
+		user = onboarding.user
 		self.assertNotIn("Employee Self Service", frappe.get_roles(user))
 
 		onboarding.reload()
@@ -1193,7 +1205,8 @@ def get_employee_user(email):
 def start_onboarding_with_employee(email):
 	onboarding = create_employee_onboarding(submit=True)
 	onboarding.db_set("company_email", email)
-	user = onboarding.create_user("Company Email")
+	onboarding.create_user("Company Email")
+	user = onboarding.user
 	create_onboarding_employee(onboarding)
 	onboarding.reload()
 	return onboarding, user
