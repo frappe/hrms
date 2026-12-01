@@ -226,6 +226,7 @@ doc_events = {
 	},
 	"Loan": {"validate": "hrms.hr.utils.validate_loan_repay_from_salary"},
 	"Employee": {
+		"before_validate": "hrms.overrides.employee_master.set_onboarding_user",
 		"validate": "hrms.overrides.employee_master.validate_onboarding_allows_creation",
 		"on_update": [
 			"hrms.overrides.employee_master.link_onboarding",

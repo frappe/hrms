@@ -356,6 +356,54 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		self.assertIn("Employee Self Service", frappe.get_roles(user))
 		self.assertNotIn("Preboarding Candidate", frappe.get_roles(user))
 
+	def test_an_hr_manager_cannot_link_an_admin_user_by_creating_it_before_the_employee(self):
+		admin = get_test_user("asha.admin@example.com")
+		frappe.get_doc("User", admin).add_roles("System Manager")
+		hr_manager = get_test_user("hr.manager.link@example.com")
+		frappe.get_doc("User", hr_manager).add_roles("HR Manager")
+		onboarding = create_employee_onboarding(submit=True)
+
+		frappe.set_user(hr_manager)
+		self.addCleanup(frappe.set_user, "Administrator")
+		onboarding.reload()
+		onboarding.create_user("Personal Email", personal_email=admin)
+		employee = make_employee_from_job_offer(onboarding.job_offer)
+		employee.update({"gender": "Female", "date_of_birth": "1990-05-08", "date_of_joining": getdate()})
+
+		self.assertRaises(frappe.PermissionError, employee.insert)
+
+	def test_a_disabled_login_created_before_the_employee_is_enabled_with_it(self):
+		user = get_test_user("asha.rehire@example.com")
+		frappe.db.set_value("User", user, "enabled", 0)
+		onboarding = create_employee_onboarding(submit=True)
+		onboarding.create_user("Personal Email", personal_email=user)
+
+		employee = make_employee_from_job_offer(onboarding.job_offer)
+		employee.update({"gender": "Female", "date_of_birth": "1990-05-08", "date_of_joining": getdate()})
+		employee.insert()
+
+		self.assertEqual(frappe.db.get_value("Employee", employee.name, "user_id"), user)
+		self.assertTrue(frappe.db.get_value("User", user, "enabled"))
+
+	def test_an_employee_set_to_create_its_own_login_takes_the_candidate_login(self):
+		onboarding = create_employee_onboarding(submit=True)
+		onboarding.create_user("Personal Email", personal_email="asha.candidate.login@example.com")
+
+		employee = make_employee_from_job_offer(onboarding.job_offer)
+		employee.update(
+			{
+				"gender": "Female",
+				"date_of_birth": "1990-05-08",
+				"date_of_joining": getdate(),
+				"company_email": "asha.company.login@example.com",
+				"create_user_automatically": 1,
+			}
+		)
+		employee.insert()
+
+		self.assertEqual(frappe.db.get_value("Employee", employee.name, "user_id"), onboarding.user)
+		self.assertFalse(frappe.db.exists("User", "asha.company.login@example.com"))
+
 	def test_create_user_adopts_the_user_already_on_the_employee(self):
 		onboarding = create_employee_onboarding(submit=True)
 		employee = frappe.get_doc("Employee", create_onboarding_employee(onboarding))

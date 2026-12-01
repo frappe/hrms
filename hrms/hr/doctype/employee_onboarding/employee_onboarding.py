@@ -310,19 +310,10 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 		self.db_set("employee", employee.name)
 		if letter := self.get_appointment_letter():
 			frappe.db.set_value("Appointment Letter", letter, "employee", employee.name)
-		self.link_employee_to_user(employee)
 		self.grant_employee_self_service()
 		if request := self.get_employee_request():
 			request.apply_to(employee.name)
 		self.save_activity_states()
-
-	def link_employee_to_user(self, employee: Document) -> None:
-		if not self.user or employee.user_id:
-			return
-
-		employee.db_set("user_id", self.user)
-		employee.update_user()
-		employee.update_user_permissions()
 
 	def relink_amended_records(self) -> None:
 		for doctype in ("Employee Request", "Appointment Letter"):
