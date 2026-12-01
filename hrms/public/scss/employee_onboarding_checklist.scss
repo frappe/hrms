@@ -56,6 +56,19 @@
 	.settings-dialog-panel-body {
 		padding: 0 0.5rem;
 	}
+
+	.eo-tab-content {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.eo-tab-next {
+		display: flex;
+		justify-content: flex-end;
+		padding: 0.75rem 0.5rem 0 0;
+	}
 }
 
 .eo-record-dialog--single {

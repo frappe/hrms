@@ -10,6 +10,7 @@ export class RecordTabsDialog {
 	async show() {
 		await frappe.model.with_doctype(this.doctype);
 		const tabs = this.make_tabs();
+		this.add_next_buttons(tabs);
 		this.tabs = new frappe.ui.Tabs({
 			vertical: true,
 			tabs,
@@ -23,6 +24,20 @@ export class RecordTabsDialog {
 			.toggleClass("eo-record-dialog--single", tabs.length === 1);
 		this.dialog.$layout.empty().append(this.tabs.el);
 		this.dialog.show();
+	}
+
+	add_next_buttons(tabs) {
+		tabs.slice(0, -1).forEach((tab, index) => {
+			tab.content = $('<div class="eo-tab-content">').append(
+				tab.content,
+				$('<div class="eo-tab-next">').append(
+					frappe.ui.button({
+						label: __("Next: {0}", [tabs[index + 1].label]),
+						onclick: () => this.tabs.set_active(index + 1),
+					}),
+				),
+			);
+		});
 	}
 
 	make_field_tabs(include, { lead = [], arrange = (sections) => sections } = {}) {
