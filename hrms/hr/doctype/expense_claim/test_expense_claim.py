@@ -1421,6 +1421,82 @@ class TestExpenseClaim(HRMSTestSuite):
 		claim = get_advances_for_claim(claim, advance.name)
 		self.assertEqual(claim.advances[0].unclaimed_amount, 1000)
 
+	def test_unreferenced_advance_claim(self):
+		from hrms.hr.doctype.employee_advance.test_employee_advance import (
+			get_advances_for_claim,
+			make_employee_advance,
+			make_payment_entry,
+		)
+
+		payable_account = get_payable_account("_Test Company")
+		claim = make_expense_claim(
+			payable_account, 400, 400, "_Test Company", "Travel Expenses - _TC", do_not_submit=True
+		)
+		advance = make_employee_advance(claim.employee)
+		make_payment_entry(advance)
+		claim = get_advances_for_claim(claim, advance.name, amount=400)
+		claim.save()
+		claim.submit()
+
+		# claims made before v16 have no payment reference
+		frappe.db.set_value(
+			"Expense Claim Advance",
+			claim.advances[0].name,
+			{"reference_type": None, "reference_name": None},
+		)
+
+		new_claim = make_expense_claim(
+			payable_account, 100, 100, "_Test Company", "Travel Expenses - _TC", do_not_submit=True
+		)
+		new_claim.employee = claim.employee
+		new_claim = get_advances_for_claim(new_claim, advance.name)
+		self.assertEqual(new_claim.advances[0].unclaimed_amount, 600)
+		self.assertEqual(new_claim.advances[0].allocated_amount, 600)
+
+	def test_unreferenced_claims_across_payments(self):
+		from hrms.hr.doctype.employee_advance.test_employee_advance import (
+			get_advances_for_claim,
+			make_employee_advance,
+			make_payment_entry,
+		)
+
+		payable_account = get_payable_account("_Test Company")
+		claim = make_expense_claim(
+			payable_account, 700, 700, "_Test Company", "Travel Expenses - _TC", do_not_submit=True
+		)
+		advance = make_employee_advance(claim.employee)
+		make_payment_entry(advance, amount=500)
+		make_payment_entry(advance, amount=500)
+		claim = get_advances_for_claim(claim, advance.name)
+		claim.advances[0].allocated_amount = 400
+		claim.advances[1].allocated_amount = 300
+		claim.save()
+		claim.submit()
+
+		# claims made before v16 have no payment reference
+		for row in claim.advances:
+			frappe.db.set_value(
+				"Expense Claim Advance", row.name, {"reference_type": None, "reference_name": None}
+			)
+
+		referenced_claim = make_expense_claim(
+			payable_account, 100, 100, "_Test Company", "Travel Expenses - _TC", do_not_submit=True
+		)
+		referenced_claim.employee = claim.employee
+		referenced_claim = get_advances_for_claim(referenced_claim, advance.name)
+		referenced_claim.advances[0].allocated_amount = 0
+		referenced_claim.advances[1].allocated_amount = 100
+		referenced_claim.save()
+		referenced_claim.submit()
+
+		new_claim = make_expense_claim(
+			payable_account, 100, 100, "_Test Company", "Travel Expenses - _TC", do_not_submit=True
+		)
+		new_claim.employee = claim.employee
+		new_claim = get_advances_for_claim(new_claim, advance.name)
+		self.assertEqual([row.unclaimed_amount for row in new_claim.advances], [0, 200])
+		self.assertEqual([row.allocated_amount for row in new_claim.advances], [0, 200])
+
 
 def get_payable_account(company):
 	return frappe.get_cached_value("Company", company, "default_payable_account")
