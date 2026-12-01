@@ -373,10 +373,7 @@ def setup_preboarding_candidate() -> None:
 
 PREBOARDING_INVITE_MESSAGE = """<p>Hi {{ employee_name }},</p>
 <p>We are glad you are joining {{ company }} on {{ date_of_joining }}.</p>
-{% if set_password_url %}<p>First, set your password here:</p>
-<p><a href="{{ set_password_url }}">{{ set_password_url }}</a></p>
-<p>Then log in with this email address and share your personal details and documents before your first day:</p>
-{% else %}<p>Log in with this email address and share your personal details and documents before your first day:</p>
-{% endif %}<p><a href="{{ preboarding_url }}">{{ preboarding_url }}</a></p>
+<p>Log in with this email address and share your personal details and documents before your first day:</p>
+<p><a href="{{ preboarding_url }}">{{ preboarding_url }}</a></p>
 <p>If you cannot log in, use <b>Forgot password</b> on the login page.</p>
 """

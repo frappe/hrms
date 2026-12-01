@@ -270,9 +270,12 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 				"company": self.company,
 				"date_of_joining": formatdate(self.date_of_joining),
 				"preboarding_url": get_url(PREBOARDING_ROUTE),
-				"set_password_url": set_password_url,
 			}
 		)
+		if set_password_url:
+			email["message"] += "<p>{0}</p><p><a href='{1}'>{1}</a></p>".format(
+				_("Set your password before you log in:"), set_password_url
+			)
 		frappe.sendmail(
 			recipients=[self.user],
 			subject=email["subject"],

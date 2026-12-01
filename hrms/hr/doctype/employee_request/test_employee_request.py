@@ -52,6 +52,17 @@ class TestEmployeeRequest(HRMSTestSuite):
 		self.assertIn("/update-password?key=", messages[0])
 		self.assertIn("/preboarding", messages[0])
 
+	def test_the_password_link_is_sent_even_when_the_invite_template_leaves_it_out(self):
+		email = "asha.edited.template@example.com"
+		frappe.delete_doc("User", email, force=True, ignore_missing=True)
+		frappe.db.delete("Email Queue")
+
+		start_onboarding(email=email, invite_message="<p>Welcome to {{ company }}</p>")
+
+		messages = get_sent_messages(email)
+		self.assertEqual(len(messages), 1)
+		self.assertIn("/update-password?key=", messages[0])
+
 	def test_an_existing_user_is_invited_without_a_password_link(self):
 		get_test_user(CANDIDATE_EMAIL)
 		frappe.db.delete("Email Queue")
@@ -271,10 +282,8 @@ class TestEmployeeRequest(HRMSTestSuite):
 				self.assertFalse(frappe.db.exists("File", {"file_url": url}))
 
 
-def start_onboarding(as_user=None, email=CANDIDATE_EMAIL):
-	frappe.db.set_value(
-		"Email Template", PREBOARDING_INVITE_TEMPLATE, "response_html", PREBOARDING_INVITE_MESSAGE
-	)
+def start_onboarding(as_user=None, email=CANDIDATE_EMAIL, invite_message=PREBOARDING_INVITE_MESSAGE):
+	frappe.db.set_value("Email Template", PREBOARDING_INVITE_TEMPLATE, "response_html", invite_message)
 	template = get_test_template()
 	template.set(
 		"required_documents",
