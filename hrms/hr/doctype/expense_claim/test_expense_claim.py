@@ -977,6 +977,26 @@ class TestExpenseClaim(HRMSTestSuite):
 
 		self.assertEqual(1, expense_claim.docstatus)
 
+	@HRMSTestSuite.change_settings("HR Settings", {"expense_approver_mandatory_in_expense_claim": 1})
+	def test_expense_approver_mandatory(self):
+		expense_claim = make_expense_claim(
+			get_payable_account("_Test Company"),
+			300,
+			200,
+			"_Test Company",
+			"Travel Expenses - _TC",
+			do_not_submit=True,
+		)
+		expense_claim.expense_approver = None
+		self.assertRaisesRegex(frappe.ValidationError, "Expense Approver is mandatory", expense_claim.save)
+
+		expense_claim.expense_approver = "test@example.com"
+		expense_claim.save()
+
+		with self.change_settings("HR Settings", {"expense_approver_mandatory_in_expense_claim": 0}):
+			expense_claim.expense_approver = None
+			expense_claim.save()
+
 	def test_self_expense_approval_not_allowed(self):
 		frappe.db.set_single_value("HR Settings", "prevent_self_expense_approval", 1)
 
