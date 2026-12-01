@@ -62,8 +62,10 @@ frappe.ui.form.on("Interview", {
 			const button = frm.add_custom_button(__("Submit Feedback"), () => {
 				frm.trigger("submit_feedback");
 			});
-			button.prop("disabled", true);
-			frappe.ui.tooltip(button, { text: __("Only interviewers can submit feedback") });
+			button.prop("disabled", true).wrap("<span>");
+			frappe.ui.tooltip(button.parent(), {
+				text: __("Only interviewers can submit feedback"),
+			});
 		}
 	},
 
