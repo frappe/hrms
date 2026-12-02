@@ -1165,13 +1165,21 @@ class SalarySlip(TransactionBase):
 		return slip
 
 	def add_period_structure_components(self, component_type: str) -> None:
-		"""Set each structure component to the sum of what every period slip pays for it, each
-		weighted by its share of the pay period's working days."""
+		for salary_component, component in self.get_period_components(component_type).items():
+			self.set_period_component_row(component_type, salary_component, component)
+
+		if component_type == "earnings":
+			self.add_period_accrued_benefits()
+
+	def get_period_components(self, component_type: str) -> dict[str, frappe._dict]:
+		"""Return what each period slip pays for each structure component, weighted by its share of
+		the pay period's working days. Call it for earnings before deductions."""
 		structure_earnings = {row.salary_component for slip in self._period_slips for row in slip.earnings}
 		merged = {}
 
 		# latest first, so rows follow the order of the latest salary structure
-		for slip in reversed(self._period_slips):
+		for index in reversed(range(len(self._period_slips))):
+			slip = self._period_slips[index]
 			if not getattr(slip, "_evaluated_components", None):
 				slip.accrued_benefits, slip.benefit_ledger_components = [], []
 				slip._set_evaluated_components()
@@ -1193,26 +1201,25 @@ class SalarySlip(TransactionBase):
 					continue
 
 				component = merged.setdefault(
-					row.salary_component, frappe._dict(row=row, amount=0, default_amount=0)
+					row.salary_component,
+					frappe._dict(row=row, amounts=[0.0] * len(self._period_slips), default_amount=0),
 				)
-				component.amount += flt(row.amount) * share
+				component.amounts[index] = flt(row.amount) * share
 				if is_latest:
 					# future months are paid from the latest assignment
 					component.default_amount = flt(row.default_amount)
 
 		for salary_component, component in merged.items():
-			self.set_period_component_row(component_type, salary_component, component)
+			component.amount = flt(sum(component.amounts), component.row.precision("amount"))
+			if frappe.get_cached_value("Salary Component", salary_component, "round_to_the_nearest_integer"):
+				component.amount = rounded(component.amount)
 
-		if component_type == "earnings":
-			self.add_period_accrued_benefits()
+		return merged
 
 	def set_period_component_row(
 		self, component_type: str, salary_component: str, component: frappe._dict
 	) -> None:
-		amount = flt(component.amount, component.row.precision("amount"))
-		if frappe.get_cached_value("Salary Component", salary_component, "round_to_the_nearest_integer"):
-			amount = rounded(amount)
-
+		amount = component.amount
 		remove_if_zero_valued = frappe.get_cached_value(
 			"Salary Component", salary_component, "remove_if_zero_valued"
 		)
