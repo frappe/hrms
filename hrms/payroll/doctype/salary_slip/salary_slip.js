@@ -244,16 +244,31 @@ frappe.ui.form.on("Salary Slip", {
 	},
 
 	set_salary_revision_headline: function (frm) {
+		frm.salary_revision_headline = null;
 		const salary_revision = frm.doc.__onload?.salary_revision;
 		if (!salary_revision) return;
 
 		const effective_dates = salary_revision.effective_dates.map((date) =>
 			frappe.datetime.str_to_user(date),
 		);
-		frm.dashboard.set_headline(
-			__("Salary revision effective {0}. See the Earnings & Deductions tab.", [
+		frm.salary_revision_headline = frm.dashboard.set_headline(
+			`<div>${__("Salary revision effective {0}. See the {1} tab.", [
 				frappe.utils.comma_and(effective_dates),
-			]),
+				`<a class="salary-revision-tab-link">${__("Earnings & Deductions")}</a>`,
+			])}</div>`,
+		);
+		frm.salary_revision_headline.find(".salary-revision-tab-link").on("click", () => {
+			frm.layout.tabs
+				.find((tab) => tab.df.fieldname === "earnings_and_deductions_tab")
+				?.set_active();
+		});
+		frm.trigger("on_tab_change");
+	},
+
+	on_tab_change: function (frm) {
+		// the salary revision is shown in this tab, so the headline is not needed there
+		frm.salary_revision_headline?.toggle(
+			frm.get_active_tab()?.df.fieldname !== "earnings_and_deductions_tab",
 		);
 	},
 
