@@ -276,13 +276,15 @@ class TestEmployeePromotion(HRMSTestSuite):
 		revised_ctc = fmt_money(1226400)
 		with_breakup = render("Promotion Letter with Salary Break-up")
 		self.assertIn("PROMOTION LETTER", with_breakup)
-		self.assertIn("from <b>Software Developer</b> to <b>Project Manager</b>", with_breakup)
+		self.assertIn("promoted to <b>Project Manager</b>,", with_breakup)
+		self.assertNotIn("Software Developer", with_breakup)
 		self.assertIn(revised_ctc, with_breakup)
 		self.assertIn("EP Test HRA", with_breakup)
 		self.assertIn("ACCEPTANCE", with_breakup)
 
 		plain = render("Promotion Letter")
-		self.assertIn("from <b>Software Developer</b> to <b>Project Manager</b>", plain)
+		self.assertIn("promoted to <b>Project Manager</b>,", plain)
+		self.assertNotIn("Software Developer", plain)
 		self.assertIn(revised_ctc, plain)
 		self.assertIn("monthly take-home", plain)
 		self.assertIn("DECLARATION OF ACCEPTANCE", plain)
@@ -328,6 +330,76 @@ class TestEmployeePromotion(HRMSTestSuite):
 				"Your role will be <b>Software Developer</b> in the <b>EP Platform</b> team.", letter
 			)
 			self.assertNotIn("department will change", letter)
+
+		make_grades("EP Test G1", "EP Test G2")
+		regraded = make_promotion(
+			employee,
+			promotion_details=[
+				{"property": "Grade", "current": "EP Test G1", "new": "EP Test G2", "fieldname": "grade"}
+			],
+		)
+		for print_format in letters:
+			letter = render(regraded, print_format)
+			self.assertIn("promoted to <b>EP Test G2</b>,", letter)
+			self.assertNotIn("EP Test G1", letter)
+			self.assertNotIn("Your role will be", letter)
+			self.assertNotIn("NEW ROLE", letter)
+
+	def test_promotion_letters_name_two_changes_and_list_more(self):
+		analytics = make_department("EP Analytics")
+		platform = make_department("EP Platform")
+		make_grades("EP Test G1", "EP Test G2")
+		if not frappe.db.exists("Branch", "EP Pune"):
+			frappe.get_doc({"doctype": "Branch", "branch": "EP Pune"}).insert()
+		manager = make_employee("promotion_manager@example.com", company="_Test Company")
+		manager_name = frappe.db.get_value("Employee", manager, "employee_name")
+		employee, _assignment = setup_employee_with_assignment("promotion_many@example.com")
+
+		def row(prop, fieldname, current, new):
+			return {"property": prop, "fieldname": fieldname, "current": current, "new": new}
+
+		def letters(promotion):
+			return [
+				frappe.get_print("Employee Promotion", promotion.name, print_format, doc=promotion)
+				for print_format in ("Promotion Letter", "Promotion Letter with Salary Break-up")
+			]
+
+		branch = row("Branch", "branch", "", "EP Pune")
+		reports_to = row("Reports To", "reports_to", "", manager)
+
+		# two changes are named in the opening sentence
+		for letter in letters(make_promotion(employee, promotion_details=[branch, reports_to])):
+			self.assertIn("Your branch will be <b>EP Pune</b>.", letter)
+			self.assertIn(f"You will report to <b>{manager_name}</b>.", letter)
+			self.assertNotIn("NEW ROLE", letter)
+			self.assertNotIn("<li>", letter)
+
+		# more than two are all listed, and the opening sentence names none of them
+		many = make_promotion(
+			employee,
+			promotion_details=[
+				row("Designation", "designation", "Software Developer", "Project Manager"),
+				row("Grade", "grade", "EP Test G1", "EP Test G2"),
+				row("Department", "department", analytics, platform),
+				branch,
+				reports_to,
+			],
+		)
+		plain, breakup = letters(many)
+		self.assertIn("you have been promoted, with effect from", plain)
+		self.assertIn("Your new role details are as follows.", plain)
+		self.assertIn("<li>Designation: <b>Project Manager</b></li>", plain)
+		self.assertIn("<li>Department: <b>EP Platform</b></li>", plain)
+		self.assertIn(f"<li>Reports To: <b>{manager_name}</b></li>", plain)
+
+		self.assertIn("you have been promoted, with effect from", breakup)
+		self.assertIn("NEW ROLE", breakup)
+		for value in ("Project Manager", "EP Test G2", "EP Platform", "EP Pune", manager_name):
+			self.assertIn(f">{value}</td>", breakup)
+		for letter in (plain, breakup):
+			self.assertNotIn(manager, letter)
+			self.assertNotIn(platform, letter)
+			self.assertNotIn("EP Test G1", letter)
 
 	def test_submit_does_not_create_assignment(self):
 		employee, _assignment = setup_employee_with_assignment("promotion_no_auto@example.com")
@@ -519,6 +591,12 @@ def setup_employee_with_assignment(user):
 		base=50000,
 	)
 	return employee, assignment
+
+
+def make_grades(*grades):
+	for grade in grades:
+		if not frappe.db.exists("Employee Grade", grade):
+			frappe.get_doc({"doctype": "Employee Grade", "__newname": grade}).insert()
 
 
 def make_department(department_name):
