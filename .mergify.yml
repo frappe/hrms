@@ -1,3 +1,14 @@
+shared:
+  ci_checks: &ci_checks
+    - base~=^(develop|version-16-hotfix)$
+    - label!=dont-merge
+    - check-success=Frappe Linter
+    - check-success=build
+    - check-success=Patch Test
+    - check-success=Python Unit Tests (1)
+    - check-success=Python Unit Tests (2)
+    - check-success=Python Unit Tests (3)
+
 pull_request_rules:
   - name: Auto-close PRs on stable branch
     conditions:
@@ -85,3 +96,9 @@ pull_request_rules:
           - version-16-hotfix
         assignees:
           - "{{ author }}"
+
+queue_rules:
+  - name: default
+    merge_method: merge
+    queue_conditions: *ci_checks
+    merge_conditions: *ci_checks

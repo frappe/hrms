@@ -87,6 +87,14 @@ frappe.ui.form.on("Job Offer", {
 		render_offer_letter_preview(frm);
 	},
 
+	start_time: function (frm) {
+		set_working_hours(frm);
+	},
+
+	end_time: function (frm) {
+		set_working_hours(frm);
+	},
+
 	refresh: function (frm) {
 		set_per_cycle_label(frm);
 		bind_regional_inputs(frm);
@@ -94,21 +102,49 @@ frappe.ui.form.on("Job Offer", {
 		add_email_button(frm);
 		render_offer_letter_preview(frm);
 
-		if (
-			!frm.doc.__islocal &&
-			frm.doc.status == "Accepted" &&
-			frm.doc.docstatus === 1 &&
-			(!frm.doc.__onload || !frm.doc.__onload.employee)
-		) {
-			frm.add_custom_button(__("Create Employee"), function () {
-				erpnext.job_offer.make_employee(frm);
-			});
+		const onload = frm.doc.__onload || {};
+		const accepted =
+			!frm.doc.__islocal && frm.doc.status == "Accepted" && frm.doc.docstatus === 1;
+
+		if (accepted && !onload.employee_onboarding) {
+			frm.add_custom_button(
+				__("Employee Onboarding"),
+				function () {
+					erpnext.job_offer.make_employee_onboarding(frm);
+				},
+				__("Create"),
+			);
+			frm.page.set_inner_btn_group_as_primary(__("Create"));
 		}
 
-		if (frm.doc.__onload && frm.doc.__onload.employee) {
-			frm.add_custom_button(__("Show Employee"), function () {
-				frappe.set_route("Form", "Employee", frm.doc.__onload.employee);
-			});
+		if (accepted && !onload.employee) {
+			frm.add_custom_button(
+				__("Employee"),
+				function () {
+					erpnext.job_offer.make_employee(frm);
+				},
+				__("Create"),
+			);
+		}
+
+		if (onload.employee_onboarding) {
+			frm.add_custom_button(
+				__("Employee Onboarding"),
+				function () {
+					frappe.set_route("Form", "Employee Onboarding", onload.employee_onboarding);
+				},
+				__("View"),
+			);
+		}
+
+		if (onload.employee) {
+			frm.add_custom_button(
+				__("Employee"),
+				function () {
+					frappe.set_route("Form", "Employee", onload.employee);
+				},
+				__("View"),
+			);
 		}
 	},
 
@@ -203,6 +239,43 @@ erpnext.job_offer.make_employee = function (frm) {
 		method: "hrms.hr.doctype.job_offer.job_offer.make_employee",
 		frm: frm,
 	});
+};
+
+erpnext.job_offer.make_employee_onboarding = function (frm) {
+	const dialog = new frappe.ui.Dialog({
+		title: __("Create Employee Onboarding"),
+		fields: [
+			{
+				fieldname: "boarding_begins_on",
+				fieldtype: "Date",
+				label: __("Onboarding Begins On"),
+				default: frappe.datetime.get_today(),
+				reqd: 1,
+			},
+			{
+				fieldname: "date_of_joining",
+				fieldtype: "Date",
+				label: __("Date of Joining"),
+				default: frm.doc.date_of_joining,
+				read_only: frm.doc.date_of_joining ? 1 : 0,
+				reqd: 1,
+			},
+		],
+		primary_action_label: __("Create"),
+		primary_action: (values) =>
+			frappe
+				.call({
+					method: "hrms.hr.doctype.job_offer.job_offer.create_employee_onboarding",
+					args: { job_offer: frm.doc.name, ...values },
+					freeze: true,
+					freeze_message: __("Creating the onboarding"),
+				})
+				.then((r) => {
+					dialog.hide();
+					frappe.set_route("Form", "Employee Onboarding", r.message);
+				}),
+	});
+	dialog.show();
 };
 
 function set_calculation_basis(frm) {
@@ -437,4 +510,12 @@ function set_latest(frm, fieldname, doctype) {
 		.then((names) => {
 			if (names.length && !frm.doc[fieldname]) frm.set_value(fieldname, names[0]);
 		});
+}
+
+function set_working_hours(frm) {
+	if (!frm.doc.start_time || !frm.doc.end_time) return;
+	const seconds = (time) => moment.duration(time).asSeconds();
+	const day = 24 * 60 * 60;
+	const worked = (((seconds(frm.doc.end_time) - seconds(frm.doc.start_time)) % day) + day) % day;
+	frm.set_value("working_hours", flt(worked / 3600, 2));
 }

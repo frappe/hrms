@@ -17,9 +17,11 @@ from frappe.utils import (
 	nowdate,
 	parse_addr,
 	split_emails,
+	to_timedelta,
 )
 
 import hrms
+from hrms.hr.doctype.appointment_letter.appointment_letter import get_working_hours
 
 
 class JobOffer(Document):
@@ -49,6 +51,7 @@ class JobOffer(Document):
 		department: DF.Link | None
 		designation: DF.Link
 		employment_type: DF.Link | None
+		end_time: DF.Time | None
 		grade: DF.Link | None
 		gross: DF.Currency
 		holiday_list: DF.Link | None
@@ -67,7 +70,9 @@ class JobOffer(Document):
 		reports_to: DF.Link | None
 		salary_structure: DF.Link | None
 		select_terms: DF.Link | None
+		shift_type: DF.Link | None
 		signature: DF.AttachImage | None
+		start_time: DF.Time | None
 		status: DF.Literal["Draft", "Ready to Send", "Awaiting Response", "Accepted", "Rejected", "Cancelled"]
 		terms: DF.TextEditor | None
 		total_public_holidays: DF.Int
@@ -80,12 +85,21 @@ class JobOffer(Document):
 		employee = frappe.db.get_value("Employee", {"job_offer": self.name}, "name") or ""
 		self.set_onload("employee", employee)
 
+		onboarding = (
+			frappe.db.get_value(
+				"Employee Onboarding", {"job_offer": self.name, "docstatus": ("!=", 2)}, "name"
+			)
+			or ""
+		)
+		self.set_onload("employee_onboarding", onboarding)
+
 	def validate(self):
 		self.set_status()
 		self.validate_vacancies()
 		self.validate_duplicate_job_offer()
 		self.set_compensation()
 		self.set_leave_details()
+		self.set_working_hours()
 
 	def set_status(self):
 		if self.docstatus == 0 and self.status in (None, "", "Ready to Send", "Awaiting Response"):
@@ -118,6 +132,24 @@ class JobOffer(Document):
 		summary = get_holiday_summary(self.holiday_list)
 		self.weekly_off_days = summary["weekly_off_days"]
 		self.total_public_holidays = summary["total_public_holidays"]
+
+	def set_working_hours(self):
+		if (
+			self.start_time not in (None, "")
+			and self.end_time not in (None, "")
+			and (not self.working_hours or self.shift_times_changed())
+		):
+			self.working_hours = get_working_hours(self.start_time, self.end_time)
+
+	def shift_times_changed(self) -> bool:
+		previous = self.doc_before_save()
+		if not previous:
+			return False
+
+		return any(
+			to_timedelta(self.get(field)) != to_timedelta(previous.get(field))
+			for field in ("start_time", "end_time")
+		)
 
 	def holiday_list_changed(self) -> bool:
 		previous = self.doc_before_save()
@@ -520,3 +552,38 @@ def get_holiday_summary(holiday_list: str | None = None) -> dict:
 		"weekly_off_days": ", ".join(_(day) for day in sorted(off_days, key=weekdays.index)),
 		"total_public_holidays": sum(1 for holiday in holidays if not holiday.weekly_off),
 	}
+
+
+@frappe.whitelist()
+def make_employee_onboarding(source_name: str, target_doc: str | Document | None = None):
+	def set_missing_values(source, target):
+		target.personal_email = source.applicant_email
+		target.boarding_begins_on = source.date_of_joining
+
+	return get_mapped_doc(
+		"Job Offer",
+		source_name,
+		{
+			"Job Offer": {
+				"doctype": "Employee Onboarding",
+				"field_map": {
+					"name": "job_offer",
+					"applicant_name": "employee_name",
+					"grade": "employee_grade",
+				},
+			}
+		},
+		target_doc,
+		set_missing_values,
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_employee_onboarding(
+	job_offer: str, boarding_begins_on: str, date_of_joining: str | None = None
+) -> str:
+	onboarding = make_employee_onboarding(job_offer)
+	onboarding.date_of_joining = onboarding.date_of_joining or date_of_joining
+	onboarding.boarding_begins_on = boarding_begins_on
+	onboarding.insert()
+	return onboarding.name
