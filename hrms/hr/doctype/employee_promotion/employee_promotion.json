@@ -29,17 +29,20 @@
   "ctc_breakup_section",
   "ctc_breakup",
 <<<<<<< HEAD
+<<<<<<< HEAD
 >>>>>>> 55f77e6 (feat(promotion): show the revised CTC break-up)
 =======
+=======
+  "terms_tab",
+  "select_terms",
+  "terms",
+>>>>>>> e425ebb (feat(promotion): move terms and conditions to their own tab)
   "promotion_letter_tab",
   "letter_details_section",
   "letter_print_format",
   "signature",
   "column_break_letter",
   "letter_head",
-  "terms_section",
-  "select_terms",
-  "terms",
   "letter_preview_section",
   "letter_preview",
 >>>>>>> 1945239 (feat(promotion): add a Promotion Letter tab with a live preview)
@@ -164,6 +167,11 @@
    "read_only": 1
   },
   {
+   "fieldname": "terms_tab",
+   "fieldtype": "Tab Break",
+   "label": "Terms & Conditions"
+  },
+  {
    "fieldname": "promotion_letter_tab",
    "fieldtype": "Tab Break",
    "label": "Promotion Letter"
@@ -202,10 +210,6 @@
    "label": "Letter Head",
    "options": "Letter Head",
    "print_hide": 1
-  },
-  {
-   "fieldname": "terms_section",
-   "fieldtype": "Section Break"
   },
   {
    "allow_on_submit": 1,
@@ -290,7 +294,11 @@
  "icon": "trending-up",
  "is_submittable": 1,
  "links": [],
+<<<<<<< HEAD
  "modified": "2026-10-05 15:00:00.000000",
+=======
+ "modified": "2026-12-02 13:00:00.000000",
+>>>>>>> e425ebb (feat(promotion): move terms and conditions to their own tab)
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Promotion",
