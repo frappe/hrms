@@ -79,6 +79,7 @@ const ACTION_HANDLERS = {
 				return [
 					{
 						label: __("Mark Done"),
+						toggles_done: true,
 						onclick: () => list.call("complete_activity", { row: row.name }),
 					},
 				];
@@ -87,6 +88,7 @@ const ACTION_HANDLERS = {
 					{
 						label: __("Undo"),
 						variant: "subtle",
+						toggles_done: true,
 						onclick: () => list.call("reopen_activity", { row: row.name }),
 					},
 				];

@@ -1,75 +1,55 @@
 <template>
-	<section
-		ref="sectionRef"
-		class="checklist rounded-6 bg-surface-gray-1 px-3 py-4"
-		:data-collapsed="collapsed || null"
-	>
-		<button
-			type="button"
-			class="flex w-full items-center gap-2 px-4 text-left focus-visible:rounded-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-			:aria-expanded="!collapsed"
-			@click="collapsed = !collapsed"
-		>
-			<span class="min-w-0 flex-1 text-lg font-medium text-ink-gray-9">{{ title }}</span>
-			<span class="whitespace-nowrap text-sm text-ink-gray-5">{{ count }}</span>
-			<LucideChevronDown
-				class="size-4 shrink-0 text-ink-gray-5 transition-transform duration-200"
-				:class="collapsed ? '' : 'rotate-180'"
-			/>
-		</button>
-		<div v-if="progress.total" class="mt-4 px-4">
-			<Progress :value="percent" :intervals="progress.total" size="md" />
+	<section ref="sectionRef">
+		<div class="flex items-baseline justify-between gap-4 px-2">
+			<span class="min-w-0 truncate text-base font-semibold text-ink-gray-9">{{
+				title
+			}}</span>
+			<span class="whitespace-nowrap text-base tabular-nums text-ink-gray-5">{{
+				count
+			}}</span>
 		</div>
-		<div class="fold" :inert="collapsed || null">
-			<div>
-				<div
-					class="items"
-					:data-sortable="Boolean(onReorder) || null"
-					:data-compact="!showOwner || null"
-				>
-					<ChecklistItem
-						v-for="item in ordered"
-						:key="item.id"
-						:item="item"
-						:open="item.id === openId"
-						:sortable="Boolean(onReorder)"
-						:dragging="item.id === draggingId"
-						:can-set-status="Boolean(onStatusChange) && item.status_editable !== false"
-						:can-assign="Boolean(onAssign) && item.assignable !== false"
-						:show-owner="showOwner"
-						:can-set-due-date="Boolean(onDueDateChange)"
-						:can-remove="Boolean(onRemove)"
-						:search-users="searchUsers"
-						@toggle="toggle(item)"
-						@status="(status) => onStatusChange(item.id, status)"
-						@assign="(user) => onAssign(item.id, user)"
-						@due-date="(date) => onDueDateChange(item.id, date)"
-						@skip="() => onSkip(item.id)"
-						@unskip="() => onUnskip(item.id)"
-						@remove="() => onRemove(item.id)"
-						@move="(step) => move(item.id, step)"
-						@drag-start="draggingId = item.id"
-						@drag-over="() => dragOver(item.id)"
-						@drag-end="dragEnd"
-					/>
-					<label
-						v-if="onAdd"
-						class="m-0 flex cursor-text items-center gap-3 rounded-5 px-4 py-2 hover:bg-surface-gray-3 focus-within:bg-surface-base"
-					>
-						<LucidePlus class="size-4 shrink-0 text-ink-gray-4" />
-						<input
-							v-model="newLabel"
-							type="text"
-							class="h-7 min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink-gray-8 outline-none ring-0 placeholder:text-ink-gray-5 focus:ring-0"
-							:placeholder="addLabel"
-							:aria-label="addLabel"
-							:readonly="adding"
-							@keydown.enter.prevent="add($event.target)"
-							@keydown.esc="cancelAdd($event.target)"
-						/>
-					</label>
-				</div>
-			</div>
+		<div v-if="progress.total" class="mx-2 mb-2 mt-3">
+			<Progress :value="percent" size="md" />
+		</div>
+		<div>
+			<ChecklistItem
+				v-for="item in ordered"
+				:key="item.id"
+				:item="item"
+				:sortable="Boolean(onReorder)"
+				:dragging="item.id === draggingId"
+				:can-set-status="Boolean(onStatusChange) && item.status_editable !== false"
+				:can-assign="Boolean(onAssign) && item.assignable !== false"
+				:can-set-due-date="Boolean(onDueDateChange)"
+				:can-remove="Boolean(onRemove)"
+				:search-users="searchUsers"
+				@status="(status) => onStatusChange(item.id, status)"
+				@assign="(user) => onAssign(item.id, user)"
+				@due-date="(date) => onDueDateChange(item.id, date)"
+				@skip="() => onSkip(item.id)"
+				@unskip="() => onUnskip(item.id)"
+				@remove="() => onRemove(item.id)"
+				@move="(step) => move(item.id, step)"
+				@drag-start="draggingId = item.id"
+				@drag-over="() => dragOver(item.id)"
+				@drag-end="dragEnd"
+			/>
+			<label
+				v-if="onAdd"
+				class="m-0 flex min-h-10 cursor-text items-center gap-3 rounded-4 px-2 hover:bg-surface-gray-1"
+			>
+				<LucidePlus class="size-4 shrink-0 text-ink-gray-4" />
+				<input
+					v-model="newLabel"
+					type="text"
+					class="h-7 min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink-gray-8 outline-none ring-0 placeholder:text-ink-gray-5 focus:ring-0"
+					:placeholder="addLabel"
+					:aria-label="addLabel"
+					:readonly="adding"
+					@keydown.enter.prevent="add($event.target)"
+					@keydown.esc="cancelAdd($event.target)"
+				/>
+			</label>
 		</div>
 	</section>
 </template>
@@ -77,12 +57,10 @@
 <script setup>
 import { Progress } from "frappe-ui";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import LucideChevronDown from "~icons/lucide/chevron-down";
 import LucidePlus from "~icons/lucide/plus";
 
 import { __ } from "../translate.js";
 import ChecklistItem from "./ChecklistItem.vue";
-import { hasBody, isFinished } from "./item.js";
 
 const props = defineProps({
 	title: { type: String, default: "" },
@@ -100,10 +78,6 @@ const props = defineProps({
 });
 
 const sectionRef = ref(null);
-const collapsed = ref(false);
-const openId = ref(null);
-const openWasFinished = ref(false);
-const closedByUser = ref(false);
 const order = ref(null);
 const draggingId = ref(null);
 const newLabel = ref("");
@@ -123,57 +97,23 @@ const progress = computed(() => {
 	};
 });
 
-const showOwner = computed(
-	() => Boolean(props.onAssign) || props.items.some((item) => item.assignee),
-);
-
 const percent = computed(() => {
 	const { total, done, skipped } = progress.value;
-	return total ? ((done + skipped) / total) * 100 : 0;
+	return total > skipped ? (done / (total - skipped)) * 100 : 100;
 });
 
 const count = computed(() => {
 	const { total, done, skipped } = progress.value;
-	return skipped
-		? __("{0} of {1} done, {2} skipped", [done, total, skipped])
-		: __("{0} of {1} done", [done, total]);
+	return __("{0} of {1} done", [done, total - skipped]);
 });
 
 watch(
 	() => props.items,
 	() => {
 		order.value = null;
-		syncOpen();
 	},
 	{ immediate: true },
 );
-
-function syncOpen() {
-	const open = props.items.find((item) => item.id === openId.value);
-	let next = open;
-	if (open && !openWasFinished.value && isFinished(open)) {
-		next = nextOpenable(open);
-	} else if (!open && !closedByUser.value) {
-		next = nextOpenable();
-	}
-	openId.value = next && hasBody(next, props.onRemove) ? next.id : null;
-	openWasFinished.value = Boolean(next && isFinished(next));
-}
-
-function nextOpenable(after) {
-	const items = props.items;
-	const start = after ? items.indexOf(after) + 1 : 0;
-	return [...items.slice(start), ...items.slice(0, start)].find(
-		(item) => !isFinished(item) && hasBody(item, props.onRemove),
-	);
-}
-
-function toggle(item) {
-	const open = openId.value === item.id ? null : item;
-	openId.value = open && hasBody(open, props.onRemove) ? open.id : null;
-	openWasFinished.value = Boolean(open && isFinished(open));
-	closedByUser.value = !openId.value;
-}
 
 function ids() {
 	return ordered.value.map((item) => item.id);
@@ -245,51 +185,3 @@ function cancelAdd(input) {
 	input.blur();
 }
 </script>
-
-<style scoped>
-.checklist {
-	container-type: inline-size;
-}
-.fold {
-	display: grid;
-	grid-template-rows: 1fr;
-	transition: grid-template-rows 200ms ease-out;
-}
-.fold > * {
-	min-height: 0;
-	overflow-x: visible;
-	overflow-y: clip;
-}
-.checklist[data-collapsed] .fold {
-	grid-template-rows: 0fr;
-}
-.items {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto max-content;
-	column-gap: 0.75rem;
-	row-gap: 0.25rem;
-}
-.items[data-compact] {
-	grid-template-columns: auto minmax(0, 1fr) max-content;
-}
-.items > * {
-	grid-column: 1 / -1;
-}
-.items > :first-child {
-	margin-top: 1rem;
-}
-.items[data-sortable] {
-	margin-inline-start: -0.75rem;
-	padding-inline-start: 0.75rem;
-}
-@container (max-width: 560px) {
-	.items {
-		column-gap: 0.5rem;
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.fold {
-		transition: none;
-	}
-}
-</style>

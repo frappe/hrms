@@ -44,7 +44,7 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		const planning = this.is_planning();
 		const started = this.is_started();
 		return {
-			title: __("Onboarding Checklist"),
+			title: __("Onboarding"),
 			addLabel: __("Add activity"),
 			items: (this.frm.doc.activities || []).map((row) => this.get_item(row)),
 			searchUsers: (txt) => this.search_users(txt),
@@ -74,6 +74,11 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		const handler = get_action_handler(row.action);
 		const state = row.completed ? "done" : row.skipped ? "skipped" : "open";
 		const saved = !this.frm.is_new() && !row.__islocal;
+		const actions = this.get_actions(handler, row, state).map(({ onclick, ...action }) => ({
+			...action,
+			onClick: () => this.run_once(onclick),
+		}));
+		const toggle_done = actions.find((action) => action.toggles_done);
 
 		return {
 			id: row.name,
@@ -84,9 +89,11 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 			badge: handler.get_badge?.(this, row, state),
 			description: row.description && frappe.utils.html2text(row.description),
 			value: handler.get_value(this, row),
-			assignee: row.user ? this.get_assignee(row.user) : null,
+			assignee: row.user
+				? { ...this.get_assignee(row.user), mine: row.user === frappe.session.user }
+				: null,
 			due_date: row.due_date,
-			due_date_label: row.due_date ? this.get_due_label(row.due_date) : "",
+			due_date_label: this.get_due_label(row),
 			due_date_title: row.due_date ? frappe.datetime.str_to_user(row.due_date) : "",
 			overdue: Boolean(
 				row.due_date &&
@@ -97,10 +104,8 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 			removable: saved && Boolean(row.added_on_onboarding) && this.is_planning(),
 			assignable: this.is_planning() || (this.is_started() && state === "open"),
 			status_editable: this.can_work_on(row),
-			actions: this.get_actions(handler, row, state).map(({ onclick, ...action }) => ({
-				...action,
-				onClick: () => this.run_once(onclick),
-			})),
+			actions: actions.filter((action) => !action.toggles_done),
+			onToggleDone: toggle_done?.onClick || null,
 		};
 	}
 
@@ -170,14 +175,17 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		}));
 	}
 
-	get_due_label(date) {
-		const days = frappe.datetime.get_diff(date, frappe.datetime.get_today());
-		if (days === 0) return __("Today");
-		if (days === 1) return __("Tomorrow");
-		if (days === -1) return __("Yesterday");
-
-		const due = moment(date);
-		return due.format(due.isSame(moment(), "year") ? "D MMM" : "D MMM YYYY");
+	get_due_label(row) {
+		if (!row.due_date || row.completed || row.skipped) return "";
+		const days = frappe.datetime.get_diff(row.due_date, frappe.datetime.get_today());
+		const due = moment(row.due_date);
+		if (days < -1) return __("{0} days late", [-days]);
+		if (days === -1) return __("1 day late");
+		if (days === 0) return __("Due today");
+		if (days === 1) return __("Due tomorrow");
+		if (days < 7) return __("Due {0}", [due.format("ddd")]);
+		if (!this.is_planning()) return "";
+		return __("Due {0}", [due.format(due.isSame(moment(), "year") ? "D MMM" : "D MMM YYYY")]);
 	}
 
 	get_lock_reason(row) {
