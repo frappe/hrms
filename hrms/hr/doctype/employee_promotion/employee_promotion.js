@@ -235,7 +235,6 @@ function render_revised_assignment(frm) {
 		return;
 	}
 
-	const [status, color] = assignment.docstatus === 0 ? [__("Draft"), "red"] : [__("Submitted"), "blue"];
 	field.$wrapper.html(`
 		<div class="form-group">
 			<div class="clearfix">
@@ -243,7 +242,6 @@ function render_revised_assignment(frm) {
 			</div>
 			<div class="control-value like-disabled-input">
 				${frappe.utils.get_form_link("Salary Structure Assignment", assignment.name, true)}
-				<span class="indicator-pill ${color} ml-2">${status}</span>
 			</div>
 		</div>
 	`);
