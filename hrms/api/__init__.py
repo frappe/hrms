@@ -808,6 +808,14 @@ def _download_pdf(doctype: str, docname: str) -> str:
 	return f"data:{content_type};base64," + base64content.decode("utf-8")
 
 
+# Salary Slip
+@frappe.whitelist()
+def get_salary_revision(salary_slip: str) -> dict | None:
+	doc = frappe.get_doc("Salary Slip", salary_slip)
+	doc.check_permission("read")
+	return doc.get_salary_revision()
+
+
 # Workflow
 @frappe.whitelist()
 def get_workflow(doctype: str) -> dict:

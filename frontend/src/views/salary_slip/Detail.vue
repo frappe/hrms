@@ -26,6 +26,7 @@
 						:salarySlip="salarySlip"
 						:isReadOnly="isFormReadOnly"
 					/>
+					<SalaryRevision :salarySlipName="props.id" :salarySlip="salarySlip" />
 				</template>
 
 				<template #formButton>
@@ -52,6 +53,7 @@ import { createResource, ErrorMessage } from "frappe-ui"
 
 import FormView from "@/components/FormView.vue"
 import SalaryDetailTable from "@/components/SalaryDetailTable.vue"
+import SalaryRevision from "@/components/SalaryRevision.vue"
 
 import { getCompanyCurrency } from "@/data/currencies"
 
