@@ -1056,9 +1056,8 @@ class SalarySlip(TransactionBase):
 	def set_salary_structure_assignment(self):
 		# When the salary is split, an assignment that starts during the period is the slip's own
 		# assignment (tax slab, future months), and the earlier ones only pay for their days
-		applicable_on = (
-			self.actual_end_date if is_salary_split_on_assignment_change() else self.actual_start_date
-		)
+		split_salary = is_salary_split_on_assignment_change()
+		applicable_on = self.actual_end_date if split_salary else self.actual_start_date
 		self._salary_structure_assignment = frappe.db.get_value(
 			"Salary Structure Assignment",
 			{
@@ -1072,13 +1071,25 @@ class SalarySlip(TransactionBase):
 			as_dict=True,
 		)
 
+		# The split pays each day at the assignment that applies on it, so an assignment must apply
+		# from the first day too. Days before the first assignment are not paid at a later one's rate.
+		if (
+			split_salary
+			and self._salary_structure_assignment
+			and not frappe.db.exists(
+				"Salary Structure Assignment",
+				{"employee": self.employee, "from_date": ("<=", self.actual_start_date), "docstatus": 1},
+			)
+		):
+			self._salary_structure_assignment = None
+
 		if not self._salary_structure_assignment:
 			frappe.throw(
 				_(
 					"Please assign a Salary Structure for Employee {0} applicable from or before {1} first"
 				).format(
 					frappe.bold(self.employee_name),
-					frappe.bold(formatdate(applicable_on)),
+					frappe.bold(formatdate(self.actual_start_date)),
 				)
 			)
 

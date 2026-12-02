@@ -890,6 +890,29 @@ class TestSalarySlip(HRMSTestSuite):
 		split = {row["salary_component"]: row["amounts"] for row in ss.get_salary_revision()["components"]}
 		self.assertEqual(split["Basic Salary"], [32903.23, 33870.96])
 
+	@HRMSTestSuite.change_settings("Payroll Settings", {"split_salary_on_assignment_change": 1})
+	def test_salary_split_needs_an_assignment_from_the_joining_date(self):
+		from hrms.payroll.doctype.salary_structure.test_salary_structure import (
+			create_salary_structure_assignment,
+			make_salary_structure,
+		)
+
+		start_date = get_year_start(nowdate())
+		# joins on the 10th, but the first assignment starts on the 15th
+		employee = make_employee(
+			"test_split_salary_joiner@salary.com",
+			company="_Test Company",
+			date_of_joining=add_days(start_date, 9),
+		)
+		salary_structure = make_salary_structure("Test Joiner Structure", "Monthly")
+		create_salary_structure_assignment(
+			employee, salary_structure.name, from_date=add_days(start_date, 14), base=60000
+		)
+
+		# the days from the 10th to the 14th have no assignment to pay them, as when the salary is not split
+		with self.assertRaises(frappe.ValidationError):
+			make_salary_slip(salary_structure.name, employee=employee, posting_date=start_date)
+
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
