@@ -59,13 +59,14 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 			onDueDateChange: planning
 				? (row, due_date) => this.update_row("set_activity_due_date", { row, due_date })
 				: null,
-			onStatusChange: (this.frm.doc.activities || []).some((row) => this.can_work_on(row))
-				? (row, status) =>
-						this.update_row("set_activity_progress", {
-							row,
-							status: ROW_STATUS[status] || null,
-						})
-				: null,
+			onStatusChange:
+				this.frm.doc.docstatus === 1
+					? (row, status) =>
+							this.update_row("set_activity_progress", {
+								row,
+								status: ROW_STATUS[status] || null,
+							})
+					: null,
 		};
 	}
 
