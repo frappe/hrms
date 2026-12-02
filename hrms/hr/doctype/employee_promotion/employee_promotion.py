@@ -5,12 +5,13 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import formatdate, get_link_to_form, getdate
+from frappe.utils import flt, fmt_money, formatdate, get_link_to_form, getdate
 
 from hrms.hr.utils import get_formatted_value, update_employee_work_history, validate_active_employee
 from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
 	get_promotion_assignments,
 )
+from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, solve_base_for_ctc
 
 
 class EmployeePromotion(Document):
@@ -46,8 +47,7 @@ class EmployeePromotion(Document):
 	def validate(self):
 		validate_active_employee(self.employee)
 		self.set_current_salary()
-		if self.salary_structure and self.revised_base:
-			self.revised_ctc = self.get_revised_ctc()
+		self.set_revised_salary()
 
 	def set_current_salary(self):
 		salary = get_salary_on(self.employee, self.promotion_date)
@@ -58,24 +58,57 @@ class EmployeePromotion(Document):
 		if not self.salary_structure:
 			self.salary_structure = salary.salary_structure
 
+	def set_revised_salary(self):
+		if not self.salary_structure:
+			return
+
+		if self.revised_base_follows_ctc():
+			target_ctc = flt(self.revised_ctc)
+			self.revised_base, self.revised_ctc = self.solve_revised_base()
+			if abs(self.revised_ctc - target_ctc) > CTC_SOLVER_TOLERANCE:
+				frappe.msgprint(
+					_("Revised CTC set to {0}, the closest this salary structure can produce.").format(
+						fmt_money(self.revised_ctc, currency=self.salary_currency)
+					),
+					alert=True,
+					indicator="orange",
+				)
+		elif self.revised_base:
+			self.revised_ctc = self.get_revised_ctc()
+
+	def revised_base_follows_ctc(self) -> bool:
+		if not self.revised_ctc:
+			return False
+		if not self.revised_base:
+			return True
+		# both are new on a first save, so the base wins
+		return self.has_value_changed("revised_ctc") and not self.has_value_changed("revised_base")
+
 	def get_revised_ctc(self) -> float:
 		if not (self.salary_structure and self.revised_base):
 			return 0.0
 
+		assignment = self.get_revised_assignment()
+		assignment.base = self.revised_base
+		assignment.calculate_ctc_and_gross()
+		return assignment.ctc
+
+	def solve_revised_base(self) -> tuple[float, float]:
+		return solve_base_for_ctc(self.get_revised_assignment(), self.revised_ctc)
+
+	def get_revised_assignment(self) -> Document:
 		assignment = frappe.new_doc("Salary Structure Assignment")
 		assignment.employee = self.get_promoted_employee()
 		assignment.salary_structure = self.salary_structure
 		assignment.company = self.company
 		assignment.currency = frappe.get_cached_value("Salary Structure", self.salary_structure, "currency")
 		assignment.from_date = self.promotion_date
-		assignment.base = self.revised_base
 		if self.current_salary_structure_assignment:
 			assignment.variable = frappe.db.get_value(
 				"Salary Structure Assignment", self.current_salary_structure_assignment, "variable"
 			)
 
-		assignment.calculate_ctc_and_gross()
-		return assignment.ctc
+		return assignment
 
 	def get_promoted_employee(self) -> Document:
 		employee = frappe.get_doc("Employee", self.employee)
@@ -216,6 +249,20 @@ def get_current_salary(employee: str, on_date: str) -> frappe._dict:
 
 @frappe.whitelist()
 def calculate_revised_ctc(promotion: str | dict) -> float:
+	return get_promotion_to_calculate(promotion).get_revised_ctc()
+
+
+@frappe.whitelist()
+def calculate_revised_base(promotion: str | dict) -> frappe._dict:
+	doc = get_promotion_to_calculate(promotion)
+	if not (doc.salary_structure and doc.revised_ctc):
+		return frappe._dict(base=0.0, ctc=0.0, adjusted=False)
+
+	base, ctc = doc.solve_revised_base()
+	return frappe._dict(base=base, ctc=ctc, adjusted=abs(ctc - flt(doc.revised_ctc)) > CTC_SOLVER_TOLERANCE)
+
+
+def get_promotion_to_calculate(promotion: str | dict) -> EmployeePromotion:
 	frappe.has_permission("Employee Promotion", "write", throw=True)
 
 	promotion = frappe.parse_json(promotion)
@@ -232,7 +279,7 @@ def calculate_revised_ctc(promotion: str | dict) -> float:
 			"Salary Structure Assignment", "read", doc=doc.current_salary_structure_assignment, throw=True
 		)
 
-	return doc.get_revised_ctc()
+	return doc
 
 
 def get_salary_on(employee: str, on_date: str | None) -> frappe._dict:
