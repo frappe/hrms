@@ -17,7 +17,7 @@ export class UserRolesDialog extends RecordTabsDialog {
 
 	filter_roles() {
 		const text = (this.get_field("role_search")?.get_value() || "").trim().toLowerCase();
-		for (const option of this.checklist_options?.roles || []) {
+		for (const option of this.get_field("roles")?.options || []) {
 			option.$checkbox?.toggle(!text || option.label.toLowerCase().includes(text));
 		}
 	}
@@ -125,7 +125,6 @@ export class UserRolesDialog extends RecordTabsDialog {
 			value,
 			checked: checked(value),
 		}));
-		this.checklist_options = { ...this.checklist_options, [fieldname]: options };
 		return {
 			fieldname,
 			label,
