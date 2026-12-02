@@ -48,15 +48,12 @@ export class RecordTabsDialog {
 	}
 
 	make_group(sections) {
-		const body = make_panel_body();
-		const group = new frappe.ui.FieldGroup({
-			body: body[0],
-			is_dialog: true,
-			fields: get_layout(this.doctype, sections, this.doc).map((df) =>
+		const { body, group } = this.make_fields_panel(
+			get_layout(this.doctype, sections, this.doc).map((df) =>
 				without_fetch(this.prepare_field(df)),
 			),
-		});
-		group.make();
+			{ is_dialog: true },
+		);
 		group.set_values(
 			pick_values(
 				this.doc,
@@ -64,9 +61,16 @@ export class RecordTabsDialog {
 			),
 		);
 		this.setup_group(group);
-		this.groups.push(group);
 		body.on("awesomplete-open", "input", (event) => reveal_dropdown(event.target));
 		return body;
+	}
+
+	make_fields_panel(fields, options = {}) {
+		const body = make_panel_body();
+		const group = new frappe.ui.FieldGroup({ body: body[0], fields, ...options });
+		group.make();
+		this.groups.push(group);
+		return { body, group };
 	}
 
 	prepare_field(df) {
@@ -112,14 +116,18 @@ export class RecordTabsDialog {
 			.append(frappe.ui.avatar({ image, label: name, size: "3xl", theme: "auto" }));
 	}
 
+	get_field(fieldname) {
+		return this.groups.map((group) => group.get_field(fieldname)).find(Boolean);
+	}
+
 	get_value(fieldname) {
-		const field = this.groups.map((group) => group.get_field(fieldname)).find(Boolean);
+		const field = this.get_field(fieldname);
 		return field ? field.get_value() : this.doc[fieldname];
 	}
 
 	set_value(fieldname, value) {
-		const group = this.groups.find((group) => group.get_field(fieldname));
-		return group ? group.set_value(fieldname, value) : Promise.resolve();
+		const field = this.get_field(fieldname);
+		return field ? field.layout.set_value(fieldname, value) : Promise.resolve();
 	}
 
 	get_doc({ validate = true } = {}) {

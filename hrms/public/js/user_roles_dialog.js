@@ -1,4 +1,4 @@
-import { RecordTabsDialog, make_panel_body } from "./record_tabs_dialog.js";
+import { RecordTabsDialog } from "./record_tabs_dialog.js";
 
 export class UserRolesDialog extends RecordTabsDialog {
 	constructor({ list, access }) {
@@ -24,17 +24,12 @@ export class UserRolesDialog extends RecordTabsDialog {
 
 	make_tabs() {
 		return [
-			{ label: __("Roles"), content: this.make_fields_panel(this.get_role_fields()) },
-			{ label: __("Modules"), content: this.make_fields_panel(this.get_module_fields()) },
+			{ label: __("Roles"), content: this.make_fields_panel(this.get_role_fields()).body },
+			{
+				label: __("Modules"),
+				content: this.make_fields_panel(this.get_module_fields()).body,
+			},
 		];
-	}
-
-	make_fields_panel(fields) {
-		const body = make_panel_body();
-		const group = new frappe.ui.FieldGroup({ body: body[0], fields });
-		group.make();
-		this.groups.push(group);
-		return body;
 	}
 
 	get_role_fields() {
@@ -138,10 +133,6 @@ export class UserRolesDialog extends RecordTabsDialog {
 				for (const option of options) option.checked = selected.includes(option.value);
 			},
 		};
-	}
-
-	get_field(fieldname) {
-		return this.groups.map((group) => group.get_field(fieldname)).find(Boolean);
 	}
 
 	get_profile() {
