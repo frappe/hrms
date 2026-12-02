@@ -6,6 +6,7 @@ from frappe.desk.form.linked_with import get_submitted_linked_docs
 from frappe.utils import add_days, add_months, get_first_day, getdate
 
 from hrms.hr.doctype.employee_promotion.employee_promotion import (
+	calculate_revised_base,
 	calculate_revised_ctc,
 	get_salary_on,
 	make_salary_structure_assignment,
@@ -123,6 +124,47 @@ class TestEmployeePromotion(HRMSTestSuite):
 
 		self.assertEqual(promotion.revised_ctc, 1226400)
 		self.assertEqual(calculate_revised_ctc(promotion.as_dict()), 1226400)
+
+	def test_revised_base_is_solved_from_revised_ctc(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_ctc_first@example.com")
+
+		promotion = make_promotion(employee, revised_ctc=1226400)
+
+		self.assertEqual(promotion.revised_base, 60000)
+		self.assertEqual(promotion.revised_ctc, 1226400)
+		self.assertEqual(
+			calculate_revised_base(promotion.as_dict()), {"base": 60000, "ctc": 1226400, "adjusted": False}
+		)
+
+	def test_last_edited_revised_field_wins(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_both_ways@example.com")
+		promotion = make_promotion(employee, revised_base=60000)
+
+		promotion.revised_ctc = 1323600
+		promotion.save()
+		self.assertEqual(promotion.revised_base, 65000)
+
+		promotion.revised_base = 70000
+		promotion.save()
+		self.assertEqual(promotion.revised_ctc, 1420800)
+
+	def test_unreachable_revised_ctc_is_adjusted(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_ctc_adjusted@example.com")
+		promotion = make_promotion(employee, revised_base=60000)
+
+		# the fixed EP Test Special alone costs 60,000 a year
+		promotion.revised_ctc = 30000
+		result = calculate_revised_base(promotion.as_dict())
+
+		self.assertTrue(result.adjusted)
+		self.assertGreaterEqual(result.ctc, 60000)
+		self.assertEqual(
+			calculate_revised_ctc({**promotion.as_dict(), "revised_base": result.base}), result.ctc
+		)
+
+		promotion.save()
+		self.assertEqual(promotion.revised_base, result.base)
+		self.assertEqual(promotion.revised_ctc, result.ctc)
 
 	def test_revised_ctc_uses_promoted_grade(self):
 		for grade in ["EP Test G1", "EP Test G2"]:
@@ -286,9 +328,11 @@ class TestEmployeePromotion(HRMSTestSuite):
 		self.assertFalse(frappe.db.exists("Salary Structure Assignment", draft.name))
 
 	def test_no_assignment_without_revised_base(self):
-		employee, _assignment = setup_employee_with_assignment("promotion_no_base@example.com")
+		# without a salary structure, there is nothing to solve the base from
+		employee = make_employee("promotion_no_structure@example.com", company="_Test Company")
 
 		promotion = make_promotion(employee, revised_ctc=1500000)
+		self.assertFalse(promotion.revised_base)
 		self.assertEqual(promotion.revised_ctc, 1500000)
 		promotion.submit()
 

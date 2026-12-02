@@ -108,13 +108,47 @@ frappe.ui.form.on("Employee Promotion", {
 	},
 
 	salary_structure: function (frm) {
-		frm.trigger("set_revised_ctc");
+		frm.trigger(!frm.doc.revised_base && frm.doc.revised_ctc ? "set_revised_base" : "set_revised_ctc");
 		frm.trigger("show_assignment_hint");
 	},
 
 	revised_base: function (frm) {
+		if (frm.setting_revised_salary) return;
 		frm.trigger("set_revised_ctc");
 		frm.trigger("show_assignment_hint");
+	},
+
+	revised_ctc: function (frm) {
+		if (frm.setting_revised_salary) return;
+		frm.trigger("set_revised_base");
+	},
+
+	set_revised_base: function (frm) {
+		if (!frm.doc.salary_structure || !frm.doc.revised_ctc) return;
+
+		const sent = revised_base_inputs(frm);
+		frappe
+			.call({
+				method: "hrms.hr.doctype.employee_promotion.employee_promotion.calculate_revised_base",
+				args: { promotion: frm.doc },
+			})
+			.then(async (r) => {
+				if (!r.message || revised_base_inputs(frm) !== sent) return;
+
+				const { base, ctc, adjusted } = r.message;
+				await set_revised_salary(frm, { revised_base: base, revised_ctc: ctc });
+				// typed, not calculated, but clearing the base must clear it too, or the next save solves the base again
+				frm.revised_ctc_is_calculated = true;
+				frm.trigger("show_assignment_hint");
+				if (adjusted) {
+					frappe.show_alert({
+						message: __("Revised CTC set to {0}, the closest this salary structure can produce.", [
+							format_currency(ctc, frm.doc.salary_currency),
+						]),
+						indicator: "orange",
+					});
+				}
+			});
 	},
 
 	set_revised_ctc: function (frm) {
@@ -122,7 +156,7 @@ frappe.ui.form.on("Employee Promotion", {
 			// clear only a calculated CTC; one typed by hand stays
 			if (frm.revised_ctc_is_calculated) {
 				frm.revised_ctc_is_calculated = false;
-				frm.set_value("revised_ctc", null);
+				set_revised_salary(frm, { revised_ctc: null });
 			}
 			return;
 		}
@@ -136,7 +170,7 @@ frappe.ui.form.on("Employee Promotion", {
 			.then((r) => {
 				if (revised_ctc_inputs(frm) !== sent) return;
 				frm.revised_ctc_is_calculated = true;
-				frm.set_value("revised_ctc", r.message || 0);
+				set_revised_salary(frm, { revised_ctc: r.message || 0 });
 			});
 	},
 });
@@ -171,6 +205,21 @@ function render_revised_assignment(frm) {
 function revised_ctc_inputs(frm) {
 	const { employee, promotion_date, salary_structure, revised_base } = frm.doc;
 	return JSON.stringify([employee, promotion_date, salary_structure, revised_base]);
+}
+
+function revised_base_inputs(frm) {
+	const { employee, promotion_date, salary_structure, revised_ctc } = frm.doc;
+	return JSON.stringify([employee, promotion_date, salary_structure, revised_ctc]);
+}
+
+// base and CTC each recalculate the other, so a calculated value must not trigger a recalculation back
+async function set_revised_salary(frm, values) {
+	frm.setting_revised_salary = true;
+	try {
+		await frm.set_value(values);
+	} finally {
+		frm.setting_revised_salary = false;
+	}
 }
 
 function set_salary_fields(frm, assignment) {

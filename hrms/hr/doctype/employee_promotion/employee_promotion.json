@@ -123,8 +123,7 @@
    "fieldtype": "Currency",
    "label": "Revised CTC",
    "non_negative": 1,
-   "options": "salary_currency",
-   "read_only_depends_on": "eval:doc.salary_structure && doc.revised_base"
+   "options": "salary_currency"
   },
   {
    "fieldname": "current_salary_structure_assignment",
@@ -183,7 +182,7 @@
  "icon": "trending-up",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-17 12:00:00.000000",
+ "modified": "2026-12-02 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Promotion",
