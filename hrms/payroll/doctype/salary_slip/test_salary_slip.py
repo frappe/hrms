@@ -887,6 +887,9 @@ class TestSalarySlip(HRMSTestSuite):
 		# the next months are paid from the latest assignment
 		self.assertEqual(earnings["Basic Salary"].default_amount, 75000)
 
+		split = {row["salary_component"]: row["amounts"] for row in ss.get_salary_revision()["components"]}
+		self.assertEqual(split["Basic Salary"], [32903.23, 33870.96])
+
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{

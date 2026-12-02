@@ -230,23 +230,70 @@ class SalarySlip(TransactionBase):
 		return self.end_date
 
 	def onload(self):
-		self.set_onload(
-			"salary_structure_assignment_periods",
-			[
-				{
-					"salary_structure_assignment": slip._salary_structure_assignment.name,
-					"salary_structure": slip.salary_structure,
-					"from_date": slip._salary_structure_assignment.period_start_date,
-					"to_date": slip._salary_structure_assignment.period_end_date,
-					"base": slip._salary_structure_assignment.base,
-					"total_working_days": slip.total_working_days,
-					"leave_without_pay": slip.leave_without_pay,
-					"absent_days": slip.absent_days,
-					"payment_days": slip.payment_days,
-				}
-				for slip in self.get_period_slips(validate=False)
-			],
-		)
+		if salary_revision := self.get_salary_revision():
+			self.set_onload("salary_revision", salary_revision)
+
+	def get_salary_revision(self) -> dict | None:
+		"""Return the Salary Structure Assignments that start during this pay period, with the dates
+		and amounts each one pays, or None. The assignment details are only for users who can edit
+		Salary Structure Assignments."""
+		self._period_slips = self.get_period_slips(validate=False)
+		if not self._period_slips:
+			return None
+
+		show_assignment_details = frappe.has_permission("Salary Structure Assignment", "write")
+		periods = []
+		for slip in self._period_slips:
+			assignment = slip._salary_structure_assignment
+			period = {
+				"from_date": assignment.period_start_date,
+				"to_date": assignment.period_end_date,
+				"total_working_days": slip.total_working_days,
+				"leave_without_pay": slip.leave_without_pay,
+				"absent_days": slip.absent_days,
+				"payment_days": slip.payment_days,
+			}
+			if show_assignment_details:
+				period.update(
+					{
+						"salary_structure_assignment": assignment.name,
+						"salary_structure": slip.salary_structure,
+						"base": assignment.base,
+					}
+				)
+			periods.append(period)
+
+		return {
+			"effective_dates": [period["from_date"] for period in periods[1:]],
+			"periods": periods,
+			"components": self.get_salary_component_split(),
+			"show_assignment_details": show_assignment_details,
+		}
+
+	def get_salary_component_split(self) -> list[dict]:
+		"""Return what each assignment pays for each structure component. The income tax component
+		is left out, because it is calculated on the whole slip."""
+		split = []
+		for component_type in COMPONENT_PARENTFIELDS:
+			for salary_component, component in self.get_period_components(component_type).items():
+				if component.row.variable_based_on_taxable_salary or not component.amount:
+					continue
+
+				precision = component.row.precision("amount")
+				amounts = [flt(amount, precision) for amount in component.amounts[:-1]]
+				# the latest assignment takes the rounding difference, so the parts add up to the total
+				amounts.append(flt(component.amount - sum(amounts), precision))
+				split.append(
+					{
+						"component_type": component_type,
+						"salary_component": salary_component,
+						"abbr": component.row.abbr,
+						"amounts": amounts,
+						"amount": component.amount,
+					}
+				)
+
+		return split
 
 	def validate(self):
 		self.check_salary_withholding()

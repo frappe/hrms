@@ -219,15 +219,42 @@ frappe.ui.form.on("Salary Slip", {
 		frm.fields_dict["deductions"].grid.set_column_disp(salary_detail_fields, false);
 		frm.trigger("set_dynamic_labels");
 
-		const periods = frm.doc.__onload?.salary_structure_assignment_periods || [];
-		if (periods.length) {
-			frm.dashboard.set_headline(
-				__(
-					"This salary slip is calculated from {0} Salary Structure Assignments, each for its own dates. See the Payment Days tab.",
-					[periods.length],
-				),
-			);
-		}
+		frm.trigger("set_salary_revision_headline");
+		frm.trigger("render_salary_revision");
+	},
+
+	render_salary_revision: function (frm) {
+		// Written to the wrapper, not the field options: the HTML control runs its options
+		// through the template renderer, which would run template tags in component names.
+		// Also clears what the previous slip showed, as the form is reused across slips.
+		const $wrapper = frm.get_field("salary_revision_html").$wrapper.empty();
+		const salary_revision = frm.doc.__onload?.salary_revision;
+		if (!salary_revision) return;
+
+		$wrapper.html(
+			`<div class="salary-revision">
+				${get_salary_revision_html(salary_revision, frm.doc.currency)}
+				${
+					salary_revision.show_assignment_details
+						? get_salary_structure_assignments_html(salary_revision, frm.doc.currency)
+						: ""
+				}
+			</div>`,
+		);
+	},
+
+	set_salary_revision_headline: function (frm) {
+		const salary_revision = frm.doc.__onload?.salary_revision;
+		if (!salary_revision) return;
+
+		const effective_dates = salary_revision.effective_dates.map((date) =>
+			frappe.datetime.str_to_user(date),
+		);
+		frm.dashboard.set_headline(
+			__("Salary revision effective {0}. See the Earnings & Deductions tab.", [
+				frappe.utils.comma_and(effective_dates),
+			]),
+		);
 	},
 
 	salary_slip_based_on_timesheet: function (frm) {
@@ -399,3 +426,195 @@ frappe.ui.form.on("Salary Detail", {
 		}
 	},
 });
+
+// Salary revision: shown when the salary structure assignment changes within the pay period.
+// Every value is escaped because component and structure names are user input.
+var escape_salary_revision_value = function (value) {
+	return frappe.utils.escape_html(cstr(value));
+};
+
+var format_salary_revision_days = function (value) {
+	return frappe.format(value || 0, { fieldtype: "Float" }, { inline: true });
+};
+
+var format_salary_revision_dates = function (from_date, to_date) {
+	const from = moment(from_date);
+	const to = moment(to_date);
+	return from.isSame(to, "month")
+		? __("{0} to {1}", [from.format("D"), to.format("D MMM")])
+		: __("{0} to {1}", [from.format("D MMM"), to.format("D MMM")]);
+};
+
+var get_salary_revision_html = function (salary_revision, currency) {
+	const escape = escape_salary_revision_value;
+	const { periods, components } = salary_revision;
+	const title = __("Salary revision effective {0}", [
+		frappe.utils.comma_and(
+			salary_revision.effective_dates.map((date) => frappe.datetime.str_to_user(date)),
+		),
+	]);
+
+	// two parts read as previous and revised salary, more parts are named by their dates
+	const get_period_heading = (period, index) => {
+		const dates = format_salary_revision_dates(period.from_date, period.to_date);
+		const days_paid = __("{0} days paid", [format_salary_revision_days(period.payment_days)]);
+		if (periods.length === 2) {
+			return {
+				label: index === 0 ? __("Previous salary") : __("Revised salary"),
+				detail: `${dates} · ${days_paid}`,
+			};
+		}
+		return { label: dates, detail: days_paid };
+	};
+
+	// the amount columns share two thirds of the table, so they are not squeezed by the component names
+	const amount_width = `${Math.floor(66 / (periods.length + 1))}%`;
+	const period_headers = periods
+		.map((period, index) => {
+			const heading = get_period_heading(period, index);
+			return `<th class="amount" style="width: ${amount_width}">
+				<div>${escape(heading.label)}</div>
+				<div class="period-detail">${escape(heading.detail)}</div>
+			</th>`;
+		})
+		.join("");
+
+	const groups = [
+		["earnings", __("Earnings")],
+		["deductions", __("Deductions")],
+		["employer_contributions", __("Employer Contributions")],
+	]
+		.map(([component_type, label]) => ({
+			label,
+			rows: components.filter((row) => row.component_type === component_type),
+		}))
+		.filter((group) => group.rows.length);
+
+	const component_rows = groups
+		.map((group) => {
+			const group_label =
+				groups.length > 1
+					? `<tr class="group-label">
+						<td colspan="${periods.length + 2}">${escape(group.label)}</td>
+					</tr>`
+					: "";
+			const rows = group.rows
+				.map(
+					(row) => `<tr>
+						<td>
+							<a href="${escape(
+								frappe.utils.get_form_link(
+									"Salary Component",
+									row.salary_component,
+								),
+							)}">${escape(row.salary_component)}</a>
+						</td>
+						${row.amounts
+							.map(
+								(amount) =>
+									`<td class="amount">${escape(format_currency(amount, currency))}</td>`,
+							)
+							.join("")}
+						<td class="amount">${escape(format_currency(row.amount, currency))}</td>
+					</tr>`,
+				)
+				.join("");
+			return group_label + rows;
+		})
+		.join("");
+
+	return `
+		<div class="salary-revision-label">${escape(title)}</div>
+		<div class="salary-revision-table">
+			<table>
+				<thead>
+					<tr>
+						<th>${__("Component")}</th>
+						${period_headers}
+						<th class="amount" style="width: ${amount_width}">${__("Total")}</th>
+					</tr>
+				</thead>
+				<tbody>${component_rows}</tbody>
+			</table>
+		</div>
+		<div class="salary-revision-note">
+			${__(
+				"This table leaves out bonus, other one-time payments and income tax, because they are for the whole pay period.",
+			)}
+		</div>
+	`;
+};
+
+var get_salary_structure_assignments_html = function (salary_revision, currency) {
+	const escape = escape_salary_revision_value;
+	const days = format_salary_revision_days;
+	const { periods } = salary_revision;
+
+	// days that reduce the payment days, shown only when a part of the period has them
+	const deducted_day_columns = [
+		["leave_without_pay", __("Leave Without Pay")],
+		["absent_days", __("Absent Days")],
+	].filter(([fieldname]) => periods.some((period) => period[fieldname]));
+	const total = (fieldname) => periods.reduce((sum, period) => sum + flt(period[fieldname]), 0);
+
+	const rows = periods
+		.map(
+			(period) => `<tr>
+				<td>
+					<a href="${escape(
+						frappe.utils.get_form_link(
+							"Salary Structure Assignment",
+							period.salary_structure_assignment,
+						),
+					)}">${escape(period.salary_structure_assignment)}</a>
+				</td>
+				<td class="wrap">${escape(period.salary_structure)}</td>
+				<td>${escape(frappe.datetime.str_to_user(period.from_date))}</td>
+				<td>${escape(frappe.datetime.str_to_user(period.to_date))}</td>
+				<td class="amount">${escape(format_currency(period.base, currency))}</td>
+				<td class="amount">${escape(days(period.total_working_days))}</td>
+				${deducted_day_columns
+					.map(
+						([fieldname]) =>
+							`<td class="amount">${escape(days(period[fieldname]))}</td>`,
+					)
+					.join("")}
+				<td class="amount">${escape(days(period.payment_days))}</td>
+			</tr>`,
+		)
+		.join("");
+
+	return `
+		<div class="salary-revision-label">${__("Salary Structure Assignments")}</div>
+		<div class="salary-revision-table">
+			<table>
+				<thead>
+					<tr>
+						<th>${__("Assignment")}</th>
+						<th class="wrap">${__("Salary Structure")}</th>
+						<th>${__("From Date")}</th>
+						<th>${__("To Date")}</th>
+						<th class="amount">${__("Base")}</th>
+						<th class="amount">${__("Working Days")}</th>
+						${deducted_day_columns.map(([, label]) => `<th class="amount">${label}</th>`).join("")}
+						<th class="amount">${__("Payment Days")}</th>
+					</tr>
+				</thead>
+				<tbody>
+					${rows}
+					<tr>
+						<td colspan="5">${__("Total")}</td>
+						<td class="amount">${escape(days(total("total_working_days")))}</td>
+						${deducted_day_columns
+							.map(
+								([fieldname]) =>
+									`<td class="amount">${escape(days(total(fieldname)))}</td>`,
+							)
+							.join("")}
+						<td class="amount">${escape(days(total("payment_days")))}</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	`;
+};
