@@ -22,9 +22,10 @@
 					<li><b>{{_("Employee")}}: </b>{{ doc.employee }} - {{ doc.employee_name }}</li>
 					<li><b>{{_("Date")}}: </b>{{ frappe.utils.formatdate(doc.date) }}</li>
 					<li><b>{{_("Interviewers")}}:</b> </li>
-					{% for entry in doc.interviewers %}
+					{% set interviewers = frappe.get_all("User", filters={"name": ["in", doc.interviewers | map(attribute="user") | list]}, pluck="full_name") %}
+					{% for interviewer in interviewers %}
 						<ul>
-							<li>{{ entry.user }}</li>
+							<li>{{ interviewer }}</li>
 						</ul>
 					{% endfor %}
 					<li><b>{{ _("Interview Document") }}:</b> {{ frappe.utils.get_link_to_form(doc.doctype, doc.name) }}</li>
