@@ -287,7 +287,6 @@ class SalarySlip(TransactionBase):
 					{
 						"component_type": component_type,
 						"salary_component": salary_component,
-						"abbr": component.row.abbr,
 						"amounts": amounts,
 						"amount": component.amount,
 					}
