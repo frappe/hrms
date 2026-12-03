@@ -7,14 +7,14 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.model.workflow import get_workflow_name
-from frappe.query_builder.functions import Sum
+from frappe.query_builder.functions import IfNull, Sum
 from frappe.utils import cstr, flt, fmt_money, get_link_to_form, today
 
 import erpnext
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
 	validate_docs_for_voucher_types,
 )
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+from erpnext.accounts.doctype.sales_invoice.services.pos import get_bank_cash_account
 from erpnext.accounts.general_ledger import make_gl_entries
 from erpnext.accounts.utils import (
 	create_gain_loss_journal,
@@ -118,6 +118,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 		self.calculate_taxes()
 		self.set_status()
 		self.validate_company_and_department()
+		self.validate_expense_approver()
 		if self.task and not self.project:
 			self.project = frappe.db.get_value("Task", self.task, "project")
 
@@ -203,6 +204,14 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 					_("Department {0} does not belong to company: {1}").format(self.department, self.company),
 					exc=MismatchError,
 				)
+
+	def validate_expense_approver(self):
+		if (
+			self.docstatus != 2
+			and not self.expense_approver
+			and frappe.db.get_single_value("HR Settings", "expense_approver_mandatory_in_expense_claim")
+		):
+			frappe.throw(_("Expense Approver is mandatory"))
 
 	def validate_for_self_approval(self):
 		self_expense_approval_not_allowed = frappe.db.get_single_value(
@@ -963,27 +972,26 @@ def get_expense_claim_advances(expense_claim, employee_advance):
 	advance_payments.sort(key=lambda x: x.get("creation"))
 	advance_payment_voucher_nos = [payment["voucher_no"] for payment in advance_payments]
 
-	claimed_payments = frappe.get_all(
-		"Advance Payment Ledger Entry",
-		filters={
-			"company": expense_claim.company,
-			"event": "Adjustment",
-			"against_voucher_no": ["in", advance_payment_voucher_nos],
-			"delinked": False,
-		},
-		fields=[
-			"against_voucher_type",
-			"against_voucher_no",
-			"amount",
-		],
-	)
-
-	adjustment_map = {}
-	for adjustment_entry in claimed_payments:
-		payment_reference = (adjustment_entry["against_voucher_type"], adjustment_entry["against_voucher_no"])
-		adjustment_map[payment_reference] = adjustment_map.get(payment_reference, 0) + abs(
-			adjustment_entry["amount"]
+	# one payment voucher can pay several advances, so count only claims against this advance
+	ec = frappe.qb.DocType("Expense Claim")
+	eca = frappe.qb.DocType("Expense Claim Advance")
+	claimed_payments = (
+		frappe.qb.from_(ec)
+		.join(eca)
+		.on(ec.name == eca.parent)
+		.select(eca.reference_type, eca.reference_name, Sum(eca.allocated_amount).as_("claimed_amount"))
+		.where(
+			(eca.employee_advance == employee_advance.name)
+			& (eca.reference_name.isin(advance_payment_voucher_nos) | (IfNull(eca.reference_name, "") == ""))
+			& (ec.approval_status == "Approved")
+			& (ec.docstatus == 1)
 		)
+		.groupby(eca.reference_type, eca.reference_name)
+	).run(as_dict=True)
+
+	claimed_map = {(d.reference_type, d.reference_name): flt(d.claimed_amount) for d in claimed_payments}
+	# claims made before v16 have no payment reference, so count them against the oldest payments first
+	unreferenced_claimed_amount = sum(flt(d.claimed_amount) for d in claimed_payments if not d.reference_name)
 
 	from hrms.hr.doctype.employee_advance.employee_advance import get_pending_scheduled_return
 
@@ -992,7 +1000,10 @@ def get_expense_claim_advances(expense_claim, employee_advance):
 
 	for advance in advance_payments:
 		paid_amount = flt(advance["amount"])
-		claimed_amount = adjustment_map.get((advance["voucher_type"], advance["voucher_no"]), 0)
+		claimed_amount = claimed_map.get((advance["voucher_type"], advance["voucher_no"]), 0)
+		legacy_claimed_amount = min(paid_amount - claimed_amount, unreferenced_claimed_amount)
+		claimed_amount += legacy_claimed_amount
+		unreferenced_claimed_amount -= legacy_claimed_amount
 		unclaimed_amount = paid_amount - claimed_amount
 		return_amount = flt(employee_advance.return_amount)
 		allocated_amount = get_allocation_amount(

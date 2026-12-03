@@ -124,23 +124,24 @@ def get_formatted_value(value, fieldtype):
 
 
 def delete_employee_work_history(details, employee, date):
-	filters = {}
-	for d in details:
-		for history in employee.internal_work_history:
-			if d.property == "Department" and history.department == d.new:
-				department = d.new
-				filters["department"] = department
-			if d.property == "Designation" and history.designation == d.new:
-				designation = d.new
-				filters["designation"] = designation
-			if d.property == "Branch" and history.branch == d.new:
-				branch = d.new
-				filters["branch"] = branch
-			if date and date == history.from_date:
-				filters["from_date"] = date
-	if filters:
-		frappe.db.delete("Employee Internal Work History", filters)
-		employee.save()
+	changes = {d.fieldname: d.new for d in details if d.fieldname in ("department", "designation", "branch")}
+	if not changes or not date:
+		return
+
+	for index in range(len(employee.internal_work_history) - 1, -1, -1):
+		history = employee.internal_work_history[index]
+		if not history.from_date or getdate(history.from_date) != getdate(date):
+			continue
+		if any(cstr(history.get(fieldname)) != cstr(value) for fieldname, value in changes.items()):
+			continue
+
+		employee.remove(history)
+		if index:
+			next_history = employee.internal_work_history[index : index + 1]
+			employee.internal_work_history[index - 1].to_date = (
+				add_days(next_history[0].from_date, -1) if next_history else None
+			)
+		break
 
 
 def update_to_date_in_work_history(employee, cancel):
@@ -1083,3 +1084,30 @@ def get_half_year_periods(date, effective_from):
 	half_year_end = add_days(add_months(half_year_start, 6), -1)
 
 	return half_year_start, half_year_end
+
+
+def notify_hr(doc: Document, subject: str, message: str | None = None):
+	"""Tell the HR users who may read `doc` about it, in their notifications.
+
+	A Notification for a role reaches every user with the role, including HR users whose user
+	permissions keep them away from this employee, so the recipients are picked here.
+	"""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+	from frappe.utils.user import get_users_with_role
+
+	users = set(get_users_with_role("HR User")) | set(get_users_with_role("HR Manager"))
+	users = [user for user in users if frappe.has_permission(doc=doc, ptype="read", user=user)]
+	if not users:
+		return
+
+	enqueue_create_notification(
+		frappe.get_all("User", filters={"name": ["in", users]}, pluck="email"),
+		{
+			"type": "Alert",
+			"document_type": doc.doctype,
+			"document_name": doc.name,
+			"subject": subject,
+			"email_content": message,
+			"from_user": doc.owner,
+		},
+	)
