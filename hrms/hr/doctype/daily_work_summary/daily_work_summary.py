@@ -90,7 +90,7 @@ class DailyWorkSummary(Document):
 				did_not_reply.remove(d.sender)
 			if d.text_content:
 				d.content = frappe.utils.md_to_html(EmailReplyParser.parse_reply(d.text_content))
-			d.content = sanitize_html(d.content)
+			d.content = sanitize_html(d.content, always_sanitize=True)
 
 		did_not_reply = [
 			escape_html(frappe.db.get_value("User", {"email": email}, "full_name") or email)

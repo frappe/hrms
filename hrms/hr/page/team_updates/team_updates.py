@@ -20,6 +20,6 @@ def get_data(start=0):
 		d.sender_name = frappe.db.get_value("Employee", {"user_id": d.sender}, "employee_name") or d.sender
 		if d.text_content:
 			d.content = frappe.utils.md_to_html(EmailReplyParser.parse_reply(d.text_content))
-		d.content = sanitize_html(d.content)
+		d.content = sanitize_html(d.content, always_sanitize=True)
 
 	return data

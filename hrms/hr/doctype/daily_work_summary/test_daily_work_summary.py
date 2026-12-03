@@ -1,6 +1,7 @@
 # Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors
 # See license.txt
 
+import json
 import os
 
 import frappe
@@ -69,25 +70,34 @@ class TestDailyWorkSummary(FrappeTestCase):
 				email_sent_to=self.users[-1].email,
 			)
 		).insert()
-		frappe.get_doc(
-			{
-				"doctype": "Communication",
-				"communication_type": "Communication",
-				"sent_or_received": "Received",
-				"subject": "Re: " + self.groups.subject,
-				"sender": self.users[-1].email,
-				"reference_doctype": daily_work_summary.doctype,
-				"reference_name": daily_work_summary.name,
-				"text_content": '<b onclick="done()">Finished the report</b>',
-			}
-		).insert(ignore_permissions=True)
+		replies = {
+			# plain text reply
+			"Finished the report": {"text_content": '<b onclick="done()">Finished the report</b>'},
+			# reply with only HTML content
+			"Shared the plan": {"content": json.dumps(['<b onclick="done()">Shared the plan</b>'])},
+		}
+		for reply in replies.values():
+			frappe.get_doc(
+				{
+					"doctype": "Communication",
+					"communication_type": "Communication",
+					"sent_or_received": "Received",
+					"subject": "Re: " + self.groups.subject,
+					"sender": self.users[-1].email,
+					"reference_doctype": daily_work_summary.doctype,
+					"reference_name": daily_work_summary.name,
+					**reply,
+				}
+			).insert(ignore_permissions=True)
 
-		summary_reply = daily_work_summary.get_message_details()["replies"][0].content
-		team_update = next(d.content for d in get_data() if "Finished the report" in (d.content or ""))
+		summary_replies = [d.content for d in daily_work_summary.get_message_details()["replies"]]
+		team_updates = [d.content for d in get_data()]
 
-		for content in (summary_reply, team_update):
-			self.assertIn("<b>Finished the report</b>", content)
-			self.assertNotIn("onclick", content)
+		for text in replies:
+			for shown in (summary_replies, team_updates):
+				content = next(c for c in shown if text in (c or ""))
+				self.assertIn(f"<b>{text}</b>", content)
+				self.assertNotIn("onclick", content)
 
 	def setup_and_prepare_test(self, hour=None):
 		frappe.db.sql("delete from `tabDaily Work Summary`")
