@@ -55,12 +55,12 @@ class PayrollSettings(Document):
 		frappe.clear_cache()
 
 	def toggle_rounded_total(self):
-		self.disable_rounded_total = cint(self.disable_rounded_total)
+		disable_rounded_total = cint(self.disable_rounded_total)
 		make_property_setter(
 			"Salary Slip",
 			"rounded_total",
 			"hidden",
-			self.disable_rounded_total,
+			disable_rounded_total,
 			"Check",
 			validate_fields_for_doctype=False,
 		)
@@ -68,7 +68,7 @@ class PayrollSettings(Document):
 			"Salary Slip",
 			"rounded_total",
 			"print_hide",
-			self.disable_rounded_total,
+			disable_rounded_total,
 			"Check",
 			validate_fields_for_doctype=False,
 		)
