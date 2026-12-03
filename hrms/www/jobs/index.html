@@ -14,8 +14,8 @@
 
 <div class="row">
 	<!-- Desktop Filters -->
-	<div class="col-3 text-15 d-none d-lg-block">
-		<div class="flex align-items-center">
+	<div class="col-3 text-15 hidden d-lg-block">
+		<div class="flex items-center">
 			<p class="text-18 font-weight-bold mb-0">{{ _("Filters") }}</p>
 			<a name="clear-filters" class="ml-auto" role="button">{{ _("Clear All") }}</a>
 		</div>
@@ -51,7 +51,7 @@
 	</div>
 
 	<div class="col-lg-9">
-		<div class="row px-4 mb-10 align-items-center">
+		<div class="row px-4 mb-10 items-center">
 			<!-- Search  -->
 			<div class="col-9 col-lg-8 px-0">
 				<div class="input-group search-bar flex text-muted">
@@ -73,7 +73,7 @@
 
 
 			<div class="col-3 col-lg-4 flex pr-0">
-				<div class="ml-auto flex align-items-center">
+				<div class="ml-auto flex items-center">
 					<div class="btn-group border h-100" style="border-radius: 8px">
 
 						<!-- Sort -->
@@ -89,7 +89,7 @@
 							</span>
 						</button>
 						<div
-							class="border-left px-3 flex align-items-center bg-white d-none d-lg-block"
+							class="border-left px-3 flex items-center bg-white hidden d-lg-block"
 							style="border-radius: 0px 8px 8px 0px"
 						>
 							<span class="text-14">{{ _("Posting Date") }}</span>
@@ -135,7 +135,7 @@
 						<div class="flex mb-5">
 							<div class="col-12 {{ 'col-lg-9' if jo.employment_type }} px-0">
 								<h4
-									class="mt-0 mb-1 jobs-page text-truncate"
+									class="mt-0 mb-1 jobs-page truncate"
 									title="{{ jo.job_title }}"
 								>
 									{{ jo.job_title }}
@@ -149,8 +149,8 @@
 							</div>
 
 							{%- if jo.employment_type -%}
-							<div class="col-3 px-0 flex d-none d-lg-flex">
-								<div class="ml-auto font-weight-bold text-nowrap text-12">
+							<div class="col-3 px-0 flex hidden d-lg-flex">
+								<div class="ml-auto font-weight-bold whitespace-nowrap text-12">
 									{%- if jo.employment_type == "Full-time" -%}
 									<div class="py-1 px-2 full-time-badge">
 										• {{ jo.employment_type }}
@@ -172,7 +172,7 @@
 						<!-- Job Details -->
 						<div class="text-14">
 							{%- if jo.location -%}
-							<div class="mt-3 flex align-items-center">
+							<div class="mt-3 flex items-center">
 								<svg
 									class="icon ml-0 mr-1"
 									xmlns="http://www.w3.org/2000/svg"
@@ -192,7 +192,7 @@
 							{% endif %}
 
 							{%- if jo.department -%}
-							<div class="mt-3 flex align-items-center">
+							<div class="mt-3 flex items-center">
 								<svg
 									class="icon ml-0 mr-1"
 									style="--icon-stroke: var(--gray-700)"
@@ -204,7 +204,7 @@
 							{% endif %}
 
 							{%- if jo.publish_salary_range -%}
-							<div class="mt-3 flex align-items-center">
+							<div class="mt-3 flex items-center">
 								<svg
 									class="icon ml-0 mr-1"
 									style="--icon-stroke: var(--gray-700)"
@@ -263,7 +263,7 @@
 				{% set page = '1' if (not page or page|int > no_of_pages or page|int < 1) else page %}
 				<button
 					id="previous"
-					class="btn btn-default border-right flex align-items-center bg-white"
+					class="btn btn-default border-right flex items-center bg-white"
 				>
 					<svg class="icon icon-sm" style="--icon-stroke: var(--gray-600)">
 						<use href="#icon-chevron-left"></use>
@@ -278,7 +278,7 @@
 						<button
 							id="{{ pg }}"
 							name="pagination"
-							class="btn btn-default text-muted rounded-0"
+							class="btn btn-default text-muted rounded-none"
 							style="background-color: {{ 'var(--gray-100)' if pg|string == page else 'white' }}"
 						>
 							{% if (loop.first and pg != 1) or (loop.last and pg != no_of_pages) %}
@@ -292,7 +292,7 @@
 
 				<button
 					id="next"
-					class="btn btn-default border-left flex align-items-center bg-white"
+					class="btn btn-default border-left flex items-center bg-white"
 				>
 					<svg class="icon icon-sm" style="--icon-stroke: var(--gray-600)">
 						<use href="#icon-chevron-right"></use>
@@ -306,9 +306,9 @@
 	<!-- Mobile Filters -->
 	<div
 		id="filters-drawer"
-		class="filters-drawer position-fixed bg-white w-100 d-lg-none"
+		class="filters-drawer position-fixed bg-white w-full d-lg-none"
 	>
-		<div class="flex align-items-center py-4 px-6 border-bottom">
+		<div class="flex items-center py-4 px-6 border-bottom">
 			<p class="text-18 font-weight-bold mb-0">{{ _("Filters") }}</p>
 			<div name="close-filters-drawer" class="ml-auto">
 				<svg class="icon icon-lg">
@@ -317,7 +317,7 @@
 			</div>
 		</div>
 
-		<div class="px-6 pt-6 flex-grow-1 overflow-auto">
+		<div class="px-6 pt-6 grow overflow-auto">
 			{% for name, values in all_filters.items() %}
 			<div class="mb-6">
 				<p class="font-weight-bold mb-4">
@@ -347,7 +347,7 @@
 			{% endfor %}
 		</div>
 
-		<div class="flex align-items-center py-4 border-top">
+		<div class="flex items-center py-4 border-top">
 			<a name="clear-filters" class="text-17 text-center w-50 mx-6" role="button">{{ _("Clear All") }}</a>
 			<a id="apply-filters" class="btn btn-primary btn-lg w-50 mx-6">{{ _("Apply") }}</a>
 		</div>
