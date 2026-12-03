@@ -49,6 +49,14 @@
 	.salary-revision td { border-bottom: 1px solid #e2e2e2; }
 	.salary-revision .component { text-align: left; padding-left: 0; }
 	.salary-revision td.component { color: #444444; }
+	.salary-revision tr.section td {
+		padding-top: 8px;
+		font-size: 9.5px;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		font-weight: bold;
+		color: #757575;
+	}
 </style>
 <div class="salary-revision">
 	<table>
@@ -68,7 +76,16 @@
 			{%- endfor %}
 			<th>{{ _("Total") }}</th>
 		</tr>
-		{%- for row in revision.components %}
+		{#- sections in slip order; each is labelled only when more than one is split -#}
+		{%- set section_labels = {"earnings": _("Earnings"), "deductions": _("Deductions"), "employer_contributions": _("Employer Contributions")} -%}
+		{%- set sections = ["earnings", "deductions", "employer_contributions"] | select("in", revision.components | map(attribute="component_type") | list) | list -%}
+		{%- for section in sections %}
+		{%- if sections | length > 1 %}
+		<tr class="section">
+			<td class="component" colspan="{{ revision.periods | length + 2 }}">{{ section_labels[section] }}</td>
+		</tr>
+		{%- endif %}
+		{%- for row in revision.components if row.component_type == section %}
 		<tr>
 			<td class="component">{{ _(row.salary_component) }}</td>
 			{%- for amount in row.amounts %}
@@ -76,6 +93,7 @@
 			{%- endfor %}
 			<td>{{ frappe.utils.fmt_money(row.amount, currency=doc.currency) }}</td>
 		</tr>
+		{%- endfor %}
 		{%- endfor %}
 	</table>
 	<div class="note">
