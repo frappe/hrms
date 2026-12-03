@@ -598,7 +598,7 @@ class TestPayrollEntry(FrappeTestCase):
 		component = create_salary_component("Advance Salary - Deduction", **{"type": "Deduction"})
 		component.append(
 			"accounts",
-			{"company": company_doc.name, "account": "Employee Advances - _TC"},
+			{"company": company_doc.name, "account": "Salary - _TC"},
 		)
 		component.save()
 
@@ -631,7 +631,7 @@ class TestPayrollEntry(FrappeTestCase):
 		)[0]
 
 		expected_entry = {
-			"account": "Employee Advances - _TC",
+			"account": advance.advance_account,
 			"party": employee,
 			"debit": 0.0,
 			"credit": advance.paid_amount,
