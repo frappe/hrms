@@ -58,6 +58,37 @@ class TestDailyWorkSummary(FrappeTestCase):
 
 		self.assertTrue("I built Daily Work Summary!" in args.get("replies")[0].content)
 
+	def test_reply_markup_is_cleaned(self):
+		from hrms.hr.page.team_updates.team_updates import get_data
+
+		self.setup_and_prepare_test()
+		daily_work_summary = frappe.get_doc(
+			dict(
+				doctype="Daily Work Summary",
+				daily_work_summary_group=self.groups.name,
+				email_sent_to=self.users[-1].email,
+			)
+		).insert()
+		frappe.get_doc(
+			{
+				"doctype": "Communication",
+				"communication_type": "Communication",
+				"sent_or_received": "Received",
+				"subject": "Re: " + self.groups.subject,
+				"sender": self.users[-1].email,
+				"reference_doctype": daily_work_summary.doctype,
+				"reference_name": daily_work_summary.name,
+				"text_content": '<b onclick="done()">Finished the report</b>',
+			}
+		).insert(ignore_permissions=True)
+
+		summary_reply = daily_work_summary.get_message_details()["replies"][0].content
+		team_update = next(d.content for d in get_data() if "Finished the report" in (d.content or ""))
+
+		for content in (summary_reply, team_update):
+			self.assertIn("<b>Finished the report</b>", content)
+			self.assertNotIn("onclick", content)
+
 	def setup_and_prepare_test(self, hour=None):
 		frappe.db.sql("delete from `tabDaily Work Summary`")
 		frappe.db.sql("delete from `tabEmail Queue`")

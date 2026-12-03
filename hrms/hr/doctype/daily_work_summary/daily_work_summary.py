@@ -7,7 +7,8 @@ from email_reply_parser import EmailReplyParser
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import global_date_format
+from frappe.utils import escape_html, global_date_format
+from frappe.utils.html_utils import sanitize_html
 
 
 class DailyWorkSummary(Document):
@@ -66,7 +67,7 @@ class DailyWorkSummary(Document):
 				"User", {"email": d.sender}, ["full_name", "user_image"], as_dict=True
 			)
 
-			d.sender_name = user[0].full_name if user else d.sender
+			d.sender_name = escape_html(user[0].full_name if user else d.sender)
 			d.image = user[0].image if user and user[0].image else None
 
 			original_image = d.image
@@ -89,9 +90,11 @@ class DailyWorkSummary(Document):
 				did_not_reply.remove(d.sender)
 			if d.text_content:
 				d.content = frappe.utils.md_to_html(EmailReplyParser.parse_reply(d.text_content))
+			d.content = sanitize_html(d.content)
 
 		did_not_reply = [
-			(frappe.db.get_value("User", {"email": email}, "full_name") or email) for email in did_not_reply
+			escape_html(frappe.db.get_value("User", {"email": email}, "full_name") or email)
+			for email in did_not_reply
 		]
 
 		return dict(

@@ -1,11 +1,12 @@
 from email_reply_parser import EmailReplyParser
 
 import frappe
+from frappe.utils.html_utils import sanitize_html
 
 
 @frappe.whitelist()
 def get_data(start=0):
-	# frappe.only_for('Employee', 'System Manager')
+	frappe.only_for(("Employee", "System Manager"))
 	data = frappe.get_all(
 		"Communication",
 		fields=("content", "text_content", "sender", "creation"),
@@ -19,5 +20,6 @@ def get_data(start=0):
 		d.sender_name = frappe.db.get_value("Employee", {"user_id": d.sender}, "employee_name") or d.sender
 		if d.text_content:
 			d.content = frappe.utils.md_to_html(EmailReplyParser.parse_reply(d.text_content))
+		d.content = sanitize_html(d.content)
 
 	return data
