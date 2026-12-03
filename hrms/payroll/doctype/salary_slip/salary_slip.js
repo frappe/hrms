@@ -517,17 +517,16 @@ var get_salary_revision_html = function (salary_revision, currency) {
 				.map(
 					(row) => `<tr>
 						<td>
-							<a href="${escape(
-								frappe.utils.get_form_link(
-									"Salary Component",
-									row.salary_component,
-								),
-							)}">${escape(row.salary_component)}</a>
+							<a href="${escape(frappe.utils.get_form_link("Salary Component", row.salary_component))}">${escape(
+								row.salary_component,
+							)}</a>
 						</td>
 						${row.amounts
 							.map(
 								(amount) =>
-									`<td class="amount">${escape(format_currency(amount, currency))}</td>`,
+									`<td class="amount">${escape(
+										format_currency(amount, currency),
+									)}</td>`,
 							)
 							.join("")}
 						<td class="amount">${escape(format_currency(row.amount, currency))}</td>
