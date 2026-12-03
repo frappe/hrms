@@ -11,7 +11,7 @@
 			>
 				{{ job_title }}
 			</h1>
-			<div class="flex align-items-center">
+			<div class="flex items-center">
 				<div class="mx-auto mx-md-0">
 					<span class="font-weight-bold">{{ company }}</span>
 					{{ " · " }}
@@ -20,7 +20,7 @@
 			</div>
 		</div>
 		<div class="col-md-3 flex">
-			<div class="ml-auto d-none d-md-block">
+			<div class="ml-auto hidden d-md-block">
 				{%- if status == "Open" -%}
 					<a
 						class="btn btn-primary btn-lg"
@@ -30,7 +30,7 @@
 					</a>
 				{%- else -%}
 					<div
-						class="py-4 px-10 font-weight-bold text-nowrap"
+						class="py-4 px-10 font-weight-bold whitespace-nowrap"
 						style="background: var(--bg-gray);
 							font-size: 1.1rem;
 							border-radius: var(--border-radius)"
@@ -47,7 +47,7 @@
 		<div class="row">
 			{%- if location -%}
 				<div class="col-12 col-md-4 mb-6 mb-md-8">
-					<div class="flex flex-row align-items-center">
+					<div class="flex flex-row items-center">
 						<div class="rounded-circle p-4" style="background: var(--purple-50)">
 							<svg
 								class="icon"
@@ -72,7 +72,7 @@
 
 			{%- if department -%}
 				<div class="col-12 col-md-4 mb-6 mb-md-8">
-					<div class="flex flex-row align-items-center">
+					<div class="flex flex-row items-center">
 						<div class="rounded-circle p-4" style="background: var(--blue-50)">
 							<svg
 								class="icon"
@@ -93,7 +93,7 @@
 
 			{%- if publish_salary_range -%}
 				<div class="col-12 col-md-4 mb-6 mb-md-8">
-					<div class="flex flex-row align-items-center">
+					<div class="flex flex-row items-center">
 						<div class="rounded-circle p-4" style="background: var(--green-50)">
 							<svg
 								class="icon"
@@ -126,7 +126,7 @@
 
 			{%- if employment_type -%}
 				<div class="col-12 col-md-4 mb-6 mb-md-8">
-					<div class="flex flex-row align-items-center">
+					<div class="flex flex-row items-center">
 						<div class="rounded-circle p-4" style="background: var(--yellow-50)">
 							<svg
 								class="icon"
@@ -147,7 +147,7 @@
 
 			{%- if publish_applications_received -%}
 				<div class="col-12 col-md-4 mb-6 mb-md-8">
-					<div class="flex flex-row align-items-center">
+					<div class="flex flex-row items-center">
 						<div class="rounded-circle p-4" style="background: var(--orange-50)">
 							<svg
 								class="icon"
@@ -168,7 +168,7 @@
 
 			{%- if (status == 'Open' and closes_on) or (status == 'Closed' and closed_on) -%}
 				<div class="col-12 col-md-4 mb-6 mb-md-8">
-					<div class="flex flex-row align-items-center">
+					<div class="flex flex-row items-center">
 						<div class="rounded-circle p-4" style="background: var(--red-50)">
 							<svg
 								class="icon"
@@ -200,17 +200,17 @@
 
 	<!-- Mobile Apply Now Button -->
 	<div id="sticky-div" class="position-sticky d-md-none" style="bottom: 0; ">
-		<div class="w-100 bg-white py-8">
+		<div class="w-full bg-white py-8">
 			{%- if status == "Open" -%}
 				<a
-					class="btn btn-primary btn-lg w-100"
+					class="btn btn-primary btn-lg w-full"
 					href="/{{ job_application_route if job_application_route else 'job_application' }}/new?job_title={{ name }}"
 				>
 					{{ _("Apply Now") }}
 				</a>
 			{%- else -%}
 				<div
-					class="py-4 px-10 text-center font-weight-bold text-nowrap"
+					class="py-4 px-10 text-center font-weight-bold whitespace-nowrap"
 					style="background: var(--bg-gray);
 						font-size: 1.1rem;
 						border-radius: var(--border-radius)"

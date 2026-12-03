@@ -37,7 +37,7 @@
 				</div>
 
 				<!-- Feedback Date & Link -->
-				<div class="feedback-info col-xs-3 flex flex-row justify-content-end align-items-baseline">
+				<div class="feedback-info col-xs-3 flex flex-row justify-end items-baseline">
 					<div class="time small text-muted mr-2">
 						{{ frappe.datetime.comment_when(feedback_history[i].added_on) }}
 					</div>
@@ -51,7 +51,7 @@
 		{% } %}
 
 	{% } else { %}
-		<div class="no-feedback flex flex-col justify-content-center align-items-center text-muted">
+		<div class="no-feedback flex flex-col justify-center items-center text-muted">
 			<span>{{ __("No feedback has been received yet") }}</span>
 		</div>
 	{% } %}
