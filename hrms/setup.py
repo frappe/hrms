@@ -18,6 +18,7 @@ def after_install():
 	set_employee_form_layout()
 	create_salary_slip_loan_fields()
 	make_fixtures()
+	set_default_salary_slip_print_format()
 	create_default_template()
 	setup_notifications()
 	update_hr_defaults()
@@ -32,6 +33,28 @@ def after_install():
 
 	if is_new_hr_site():
 		set_hrms_as_default_app()
+
+
+def set_default_salary_slip_print_format():
+	if frappe.get_meta("Salary Slip").default_print_format or frappe.db.exists(
+		"Property Setter", {"doc_type": "Salary Slip", "property": "default_print_format"}
+	):
+		return
+
+	if not frappe.db.exists(
+		"Print Format", {"name": "Salary Slip Classic", "doc_type": "Salary Slip", "disabled": 0}
+	):
+		return
+
+	frappe.make_property_setter(
+		{
+			"doctype_or_field": "DocType",
+			"doctype": "Salary Slip",
+			"property": "default_print_format",
+			"property_type": "Data",
+			"value": "Salary Slip Classic",
+		}
+	)
 
 
 def before_uninstall():
