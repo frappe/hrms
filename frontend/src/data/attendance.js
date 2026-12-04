@@ -1,13 +1,11 @@
 import { createResource } from "frappe-ui"
 import { employeeResource } from "./employee"
 
-import dayjs from "@/utils/dayjs"
+import dayjs, { formatListDateRange } from "@/utils/dayjs"
 
 
 export const getDates = (shift) => {
-	const fromDate = dayjs(shift.from_date).format("D MMM")
-	const toDate = shift.to_date ? dayjs(shift.to_date).format("D MMM") : "Ongoing"
-	return fromDate == toDate ? fromDate : `${fromDate} - ${toDate}`
+	return formatListDateRange(shift.from_date, shift.to_date)
 }
 
 export const getTotalDays = (shift) => {
@@ -18,9 +16,7 @@ export const getTotalDays = (shift) => {
 }
 
 export const getShiftDates = (shift) => {
-	const startDate = dayjs(shift.start_date).format("D MMM")
-	const endDate = shift.end_date ? dayjs(shift.end_date).format("D MMM") : "Ongoing"
-	return startDate == endDate ? startDate : `${startDate} - ${endDate}`
+	return formatListDateRange(shift.start_date, shift.end_date)
 }
 
 export const getTotalShiftDays = (shift) => {
