@@ -31,7 +31,7 @@ SUPPORTED_FIELD_TYPES = [
 def get_current_user_info() -> dict:
 	current_user = frappe.session.user
 	user = frappe.db.get_value(
-		"User", current_user, ["name", "first_name", "full_name", "user_image"], as_dict=True
+		"User", current_user, ["name", "email", "first_name", "full_name", "user_image"], as_dict=True
 	)
 	user["roles"] = frappe.get_roles(current_user)
 
@@ -301,13 +301,20 @@ def get_shift_request_approvers(employee: str) -> str | list[str]:
 				"approver",
 			)
 
-	shift_request_approver_name = frappe.db.get_value("User", shift_request_approver, "full_name", cache=True)
+	shift_request_approver_name, shift_request_approver_email = frappe.db.get_value(
+		"User", shift_request_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 
 	if shift_request_approver and shift_request_approver not in [
 		approver.name for approver in department_approvers
 	]:
 		department_approvers.insert(
-			0, {"name": shift_request_approver, "full_name": shift_request_approver_name}
+			0,
+			{
+				"name": shift_request_approver,
+				"full_name": shift_request_approver_name,
+				"email": shift_request_approver_email,
+			},
 		)
 
 	return department_approvers
@@ -452,11 +459,15 @@ def get_leave_approval_details(employee: str) -> dict:
 			"approver",
 		)
 
-	leave_approver_name = frappe.db.get_value("User", leave_approver, "full_name", cache=True)
+	leave_approver_name, leave_approver_email = frappe.db.get_value(
+		"User", leave_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "leave_approvers")
 
 	if leave_approver and leave_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": leave_approver, "full_name": leave_approver_name})
+		department_approvers.append(
+			{"name": leave_approver, "full_name": leave_approver_name, "email": leave_approver_email}
+		)
 
 	return dict(
 		leave_approver=leave_approver,
@@ -489,7 +500,7 @@ def get_department_approvers(department: str, parentfield: str) -> list[str]:
 		frappe.qb.from_(User)
 		.join(Approver)
 		.on(Approver.approver == User.name)
-		.select(User.name.as_("name"), User.full_name.as_("full_name"))
+		.select(User.name.as_("name"), User.full_name.as_("full_name"), User.email.as_("email"))
 		.where((Approver.parent.isin(departments)) & (Approver.parentfield == parentfield))
 	).run(as_dict=True)
 
