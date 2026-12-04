@@ -64,11 +64,9 @@ class TestDailyWorkSummary(FrappeTestCase):
 
 		self.setup_and_prepare_test()
 		daily_work_summary = frappe.get_doc(
-			dict(
-				doctype="Daily Work Summary",
-				daily_work_summary_group=self.groups.name,
-				email_sent_to=self.users[-1].email,
-			)
+			doctype="Daily Work Summary",
+			daily_work_summary_group=self.groups.name,
+			email_sent_to=self.users[-1].email,
 		).insert()
 		replies = {
 			# plain text reply
