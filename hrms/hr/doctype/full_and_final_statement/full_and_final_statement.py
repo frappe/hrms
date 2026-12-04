@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, get_link_to_form, today
 
+from hrms.hr.doctype.expense_claim.expense_claim import get_outstanding_amount_for_claim
 from hrms.hr.doctype.full_and_final_statement.full_and_final_statement_loan_utils import (
 	cancel_loan_repayment,
 	process_loan_accrual,
@@ -404,15 +405,8 @@ def get_account_and_amount(ref_doctype: str, ref_document: str, company: str) ->
 		return [payable_account, amount]
 
 	if ref_doctype == "Expense Claim":
-		details = frappe.db.get_value(
-			"Expense Claim",
-			ref_document,
-			["payable_account", "grand_total", "total_amount_reimbursed", "total_advance_amount"],
-			as_dict=True,
-		)
-		payable_account = details.payable_account
-		amount = details.grand_total - (details.total_amount_reimbursed + details.total_advance_amount)
-		return [payable_account, amount]
+		payable_account = frappe.db.get_value("Expense Claim", ref_document, "payable_account")
+		return [payable_account, get_outstanding_amount_for_claim(ref_document)]
 
 	if ref_doctype == "Loan":
 		details = frappe.db.get_value(
