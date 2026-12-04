@@ -11,9 +11,9 @@
 					{{ __(props.doc.leave_type, null, "Leave Type") }}
 				</div>
 				<div class="text-xs font-normal text-gray-500">
-					<span>{{ props.doc.leave_dates || getLeaveDates(props.doc) }}</span>
+					<bdi>{{ props.doc.leave_dates || getLeaveDates(props.doc) }}</bdi>
 					<span class="whitespace-pre"> &middot; </span>
-					<span class="whitespace-nowrap">{{ __("{0}d", [props.doc.total_leave_days]) }}</span>
+					<bdi class="whitespace-nowrap">{{ __("{0}d", [props.doc.total_leave_days]) }}</bdi>
 				</div>
 			</div>
 		</template>

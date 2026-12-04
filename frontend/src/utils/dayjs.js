@@ -13,4 +13,16 @@ dayjs.extend(isToday)
 dayjs.extend(isYesterday)
 dayjs.extend(isBetween)
 
+export const formatListDate = (value) => {
+	const date = dayjs(value)
+	return date.format(date.isSame(dayjs(), "year") ? "D MMM" : "D MMM YYYY")
+}
+
+export const formatListDateRange = (from, to) => {
+	const start = formatListDate(from)
+	if (!to) return `${start} - Ongoing`
+	if (dayjs(from).isSame(dayjs(to), "day")) return start
+	return `${start} - ${formatListDate(to)}`
+}
+
 export default dayjs

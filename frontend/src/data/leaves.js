@@ -1,7 +1,7 @@
 import { createResource } from "frappe-ui"
 import { employeeResource } from "./employee"
 
-import dayjs from "@/utils/dayjs"
+import { formatListDate } from "@/utils/dayjs"
 
 const transformLeaveData = (data) => {
 	return data.map((leave) => {
@@ -13,11 +13,9 @@ const transformLeaveData = (data) => {
 
 export const getLeaveDates = (leave) => {
 	if (leave.from_date == leave.to_date)
-		return dayjs(leave.from_date).format("D MMM")
+		return formatListDate(leave.from_date)
 	else
-		return `${dayjs(leave.from_date).format("D MMM")} - ${dayjs(
-			leave.to_date
-		).format("D MMM")}`
+		return `${formatListDate(leave.from_date)} - ${formatListDate(leave.to_date)}`
 }
 
 // an approver's decision on a draft is not final until submission, so show that it is still a draft
