@@ -67,6 +67,7 @@ hrms.patches.v16_0.reset_salary_slip_print_format_renderer
 hrms.patches.v16_0.move_appointment_letter_terms_to_letter_body
 hrms.patches.v16_0.create_default_appointment_letter_template
 hrms.patches.v16_0.add_employee_profile_fields #2026-11-18
+hrms.patches.v16_0.rename_employee_profile_island
 hrms.patches.v16_0.create_default_onboarding_template
 hrms.patches.v16_0.merge_separation_templates_into_boarding_templates
 hrms.patches.v16_0.carry_task_progress_into_onboarding_activities

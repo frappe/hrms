@@ -361,7 +361,7 @@ def get_custom_fields():
 			{
 				"fieldname": "employee_profile",
 				"fieldtype": "Vue Component",
-				"options": "hrms.page.employee-profile",
+				"options": "hrms.employee_profile",
 				"label": _("Profile"),
 				"insert_after": "profile",
 				"depends_on": "eval:!doc.__islocal",
