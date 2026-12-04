@@ -87,6 +87,7 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 		self.set_onload("user_access", self.get_user_access())
 		self.set_onload("needs_sync", self.docstatus == 1 and bool(self.reconcile_activities()))
 		self.set_onload("lock_reasons", self.get_lock_reasons())
+		self.set_onload("can_send_email", can_send_email())
 
 	def before_insert(self):
 		self.set_template()
@@ -464,3 +465,10 @@ def rename_onboarding_user(
 ) -> None:
 	for doctype in ("Employee Onboarding", "Employee Request"):
 		frappe.db.set_value(doctype, {"user": old_name}, "user", new_name, update_modified=False)
+
+
+def can_send_email() -> bool:
+	"""Whether invites can go out, so the Create login dialog can say so before it fails."""
+	from frappe.email.doctype.email_account.email_account import EmailAccount
+
+	return bool(EmailAccount.find_outgoing())

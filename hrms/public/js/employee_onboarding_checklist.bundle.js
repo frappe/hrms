@@ -40,13 +40,26 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		this.call("sync_activities");
 	}
 
+	get_description() {
+		const { employee_name, date_of_joining } = this.frm.doc;
+		if (!employee_name) return "";
+		if (!date_of_joining)
+			return __("Everything {0} needs before their first day.", [employee_name]);
+		const joining = moment(date_of_joining);
+		const date = joining.format(joining.isSame(moment(), "year") ? "D MMM" : "D MMM YYYY");
+		return frappe.datetime.get_diff(date_of_joining, frappe.datetime.get_today()) < 0
+			? __("Everything {0} needs to settle in. Joined on {1}.", [employee_name, date])
+			: __("Everything {0} needs before joining on {1}.", [employee_name, date]);
+	}
+
 	get_props() {
 		const planning = this.is_planning();
 		const started = this.is_started();
 		return {
 			title: __("Onboarding"),
+			description: this.get_description(),
 			addLabel: __("Add activity"),
-			items: (this.frm.doc.activities || []).map((row) => this.get_item(row)),
+			items: this.get_items(),
 			searchUsers: (txt) => this.search_users(txt),
 			onRemove: (row) => this.update_row("remove_activity", { row }),
 			onSkip: (row) => this.call("skip_activity", { row }),
@@ -186,6 +199,19 @@ hrms.ui.EmployeeOnboardingChecklist = class EmployeeOnboardingChecklist {
 		if (days < 7) return __("Due {0}", [due.format("ddd")]);
 		if (!this.is_planning()) return "";
 		return __("Due {0}", [due.format(due.isSame(moment(), "year") ? "D MMM" : "D MMM YYYY")]);
+	}
+
+	get_items() {
+		const rows = this.frm.doc.activities || [];
+		// A step that waits on another step's action sits under that step in the list.
+		const by_action = {};
+		for (const row of rows) {
+			if (row.action && row.action !== "Manual") by_action[row.action] ??= row.name;
+		}
+		return rows.map((row) => {
+			const parent = row.depends_on_action && by_action[row.depends_on_action];
+			return { ...this.get_item(row), parent: parent !== row.name ? parent || null : null };
+		});
 	}
 
 	get_lock_reason(row) {
