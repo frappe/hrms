@@ -465,6 +465,12 @@ const submit_salary_slip = function (frm) {
 
 let make_bank_entry = function (frm, for_withheld_salaries = 0) {
 	const doc = frm.doc;
+	// the server reads the saved document, so unsaved changes would be ignored
+	if (frm.is_dirty()) {
+		frappe.msgprint(__("Please update the Payroll Entry before creating the Bank Entry."));
+		return;
+	}
+
 	if (doc.payment_account) {
 		return frappe.call({
 			method: "run_doc_method",
