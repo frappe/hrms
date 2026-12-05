@@ -70,6 +70,12 @@ def update_employee_work_history(employee, details, date=None, cancel=False):
 			},
 		)
 
+	# the new row keeps the employee's branch, department and designation that do not change
+	current_work = {
+		"branch": employee.branch,
+		"designation": employee.designation,
+		"department": employee.department,
+	}
 	internal_work_history = {}
 	for item in details:
 		field = frappe.get_meta("Employee").get_field(item.fieldname)
@@ -84,8 +90,7 @@ def update_employee_work_history(employee, details, date=None, cancel=False):
 			internal_work_history[item.fieldname] = item.new
 
 	if internal_work_history and not cancel:
-		internal_work_history["from_date"] = date
-		employee.append("internal_work_history", internal_work_history)
+		employee.append("internal_work_history", {**current_work, **internal_work_history, "from_date": date})
 
 	if cancel:
 		delete_employee_work_history(details, employee, date)
