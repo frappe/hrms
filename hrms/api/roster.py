@@ -251,14 +251,16 @@ def insert_shift(
 ) -> None:
 	frappe.has_permission("Employee", "read", employee, throw=True)
 	frappe.has_permission("Shift Assignment", "create", throw=True)
+	shift_location = shift_location or None
 	filters = {
 		"doctype": "Shift Assignment",
 		"employee": employee,
 		"company": company,
 		"shift_type": shift_type,
 		"status": status,
-		"shift_location": shift_location,
-		"docstatus": ["!=", 2],
+		"shift_location": shift_location or ["is", "not set"],
+		"shift_schedule_assignment": ["is", "not set"],
+		"docstatus": 1,
 	}
 	prev_shift = frappe.db.exists(dict({"end_date": add_days(start_date, -1)}, **filters))
 	next_shift = (
