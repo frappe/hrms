@@ -728,6 +728,46 @@ class TestEmployeePromotion(HRMSTestSuite):
 			promotion.name,
 		)
 
+	def test_work_history_keeps_unchanged_branch_and_department(self):
+		if not frappe.db.exists("Branch", "_Test Promotion Branch"):
+			frappe.get_doc({"doctype": "Branch", "branch": "_Test Promotion Branch"}).insert()
+		department = frappe.db.get_value("Department", {"company": "_Test Company", "is_group": 0})
+		self.assertTrue(department)
+
+		employee = make_employee(
+			"test_promotion_branch@example.com",
+			company="_Test Company",
+			date_of_joining=getdate("01-10-2021"),
+			designation="Software Developer",
+			branch="_Test Promotion Branch",
+			department=department,
+		)
+
+		promotion = frappe.get_doc(
+			{
+				"doctype": "Employee Promotion",
+				"employee": employee,
+				"promotion_date": getdate(),
+				"promotion_details": [
+					{
+						"property": "Designation",
+						"current": "Software Developer",
+						"new": "Project Manager",
+						"fieldname": "designation",
+					}
+				],
+			}
+		).submit()
+
+		history = frappe.get_doc("Employee", employee).internal_work_history[-1]
+		self.assertEqual(
+			(history.designation, history.branch, history.department),
+			("Project Manager", "_Test Promotion Branch", department),
+		)
+
+		promotion.cancel()
+		self.assertEqual(len(frappe.get_doc("Employee", employee).internal_work_history), 1)
+
 
 def create_promotion(employee, promotion_date, current, new, revised_ctc=0):
 	return frappe.get_doc(
