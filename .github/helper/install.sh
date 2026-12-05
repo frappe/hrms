@@ -76,5 +76,6 @@ pilot frappe --site "$site_name" set-config mail_server "smtp.example.com"
 pilot frappe --site "$site_name" set-config mail_login "test@example.com"
 pilot frappe --site "$site_name" set-config mail_password "test"
 pilot frappe --site "$site_name" set-config -p throttle_user_limit 100
+pilot frappe setup-chrome
 
 wait "$wkhtml_pid"
