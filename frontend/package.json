@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
+		"test": "node --test tests/*.test.js",
 		"serve": "vite preview",
 		"build": "vite build --base=/assets/hrms/frontend/ && yarn copy-html-entry",
 		"ionic:build": "npm run build",
