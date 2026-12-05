@@ -225,6 +225,7 @@ def break_shift(assignment: str | ShiftAssignment, date: str) -> None:
 	status = assignment.status
 	end_date = assignment.end_date
 	shift_location = assignment.shift_location
+	shift_schedule_assignment = assignment.shift_schedule_assignment
 
 	if date_diff(date, assignment.start_date) == 0:
 		assignment.cancel()
@@ -235,7 +236,14 @@ def break_shift(assignment: str | ShiftAssignment, date: str) -> None:
 
 	if not end_date or date_diff(end_date, date) > 0:
 		create_shift_assignment(
-			employee, company, shift_type, add_days(date, 1), end_date, status, shift_location
+			employee,
+			company,
+			shift_type,
+			add_days(date, 1),
+			end_date,
+			status,
+			shift_location,
+			shift_schedule_assignment,
 		)
 
 
