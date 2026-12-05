@@ -2,9 +2,16 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, getdate
 
+from erpnext.setup.doctype.employee.employee import InactiveEmployeeStatusError
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
+<<<<<<< HEAD
 from hrms.api.roster import get_shifts, insert_shift
+=======
+from hrms.api.roster import FILTER_DOCTYPES, get_permitted_filter_doctypes, get_shifts, insert_shift
+from hrms.hr.doctype.shift_assignment.shift_assignment import OverlappingShiftError
+from hrms.tests.utils import HRMSTestSuite
+>>>>>>> 799b41d (test(roster): add insert shift validation tests)
 
 
 class TestRoster(FrappeTestCase):
@@ -82,6 +89,7 @@ class TestRoster(FrappeTestCase):
 		)
 		self.assertTrue(new_assignment)
 
+<<<<<<< HEAD
 	def test_insert_shift_for_another_employee(self):
 		employee = create_employee(f"_Test Roster Other {frappe.generate_hash(length=8)}")
 		shift_type = create_shift_type(
@@ -91,6 +99,87 @@ class TestRoster(FrappeTestCase):
 			color="Blue",
 		)
 		create_shift_assignment(shift_type.name, employee.name, "2026-07-01")
+=======
+	@HRMSTestSuite.change_settings("HR Settings", {"allow_multiple_shift_assignments": 1})
+	def test_insert_shift_validates_dates_added_to_adjacent_assignment(self):
+		employee = create_employee(f"_Test Roster Overlap {frappe.generate_hash(length=8)}").name
+		morning = create_shift_type(
+			f"_Test Morning {frappe.generate_hash(length=8)}", "09:00:00", "18:00:00", "Blue"
+		).name
+		afternoon = create_shift_type(
+			f"_Test Afternoon {frappe.generate_hash(length=8)}", "14:00:00", "21:00:00", "Red"
+		).name
+
+		before = submit_shift_assignment(employee, morning, "2027-12-14", "2027-12-17")
+		after = submit_shift_assignment(employee, morning, "2027-12-22", "2027-12-24")
+		submit_shift_assignment(employee, afternoon, "2027-12-18", "2027-12-18")
+		submit_shift_assignment(employee, afternoon, "2027-12-21", "2027-12-21")
+
+		for date in ("2027-12-18", "2027-12-21"):
+			with self.subTest(date=date):
+				self.assertRaises(
+					OverlappingShiftError,
+					insert_shift,
+					employee,
+					"_Test Company",
+					morning,
+					date,
+					date,
+					"Active",
+				)
+
+		self.assertEqual(str(before.reload().end_date), "2027-12-17")
+		self.assertEqual(str(after.reload().start_date), "2027-12-22")
+
+	def test_insert_shift_validates_employee_and_dates_before_extending(self):
+		employee = create_employee(f"_Test Roster Extend {frappe.generate_hash(length=8)}").name
+		shift_type = create_shift_type(
+			f"_Test Extend Shift {frappe.generate_hash(length=8)}", "09:00:00", "18:00:00", "Green"
+		).name
+		assignment = submit_shift_assignment(employee, shift_type, "2027-12-01", "2027-12-04")
+
+		self.assertRaises(
+			frappe.ValidationError,
+			insert_shift,
+			employee,
+			"_Test Company",
+			shift_type,
+			"2027-12-05",
+			"2027-12-03",
+			"Active",
+		)
+
+		frappe.db.set_value("Employee", employee, "status", "Inactive")
+		self.assertRaises(
+			InactiveEmployeeStatusError,
+			insert_shift,
+			employee,
+			"_Test Company",
+			shift_type,
+			"2027-12-05",
+			"2027-12-05",
+			"Active",
+		)
+		self.assertEqual(str(assignment.reload().end_date), "2027-12-04")
+
+	def test_insert_shift_merges_adjacent_assignments(self):
+		employee = create_employee(f"_Test Roster Merge {frappe.generate_hash(length=8)}").name
+		shift_type = create_shift_type(
+			f"_Test Merge Shift {frappe.generate_hash(length=8)}", "09:00:00", "18:00:00", "Orange"
+		).name
+		before = submit_shift_assignment(employee, shift_type, "2027-12-01", "2027-12-04")
+		after = submit_shift_assignment(employee, shift_type, "2027-12-06", "2027-12-09")
+
+		insert_shift(employee, "_Test Company", shift_type, "2027-12-05", "2027-12-05", "Active")
+
+		self.assertEqual(str(before.reload().end_date), "2027-12-09")
+		self.assertFalse(frappe.db.exists("Shift Assignment", after.name))
+
+	def test_permitted_filter_doctypes(self):
+		"""The roster loads only filters the user can list, so a user without HR roles
+		gets no permission errors from filter doctypes like Branch and Designation."""
+		self.assertEqual(get_permitted_filter_doctypes(), list(FILTER_DOCTYPES))
+>>>>>>> 799b41d (test(roster): add insert shift validation tests)
 
 		user = "test_roster_user@example.com"
 		make_employee(user)
@@ -165,6 +254,21 @@ def create_shift_assignment(shift_type: str, employee: str, date: str):
 			"shift_type": shift_type,
 			"start_date": date,
 			"end_date": date,
+		}
+	)
+	shift_assignment.submit()
+	return shift_assignment
+
+
+def submit_shift_assignment(employee: str, shift_type: str, start_date: str, end_date: str):
+	shift_assignment = frappe.get_doc(
+		{
+			"doctype": "Shift Assignment",
+			"employee": employee,
+			"company": "_Test Company",
+			"shift_type": shift_type,
+			"start_date": start_date,
+			"end_date": end_date,
 		}
 	)
 	shift_assignment.submit()
