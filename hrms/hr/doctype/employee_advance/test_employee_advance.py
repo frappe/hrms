@@ -24,7 +24,7 @@ from hrms.payroll.doctype.payroll_entry.payroll_entry import get_start_end_dates
 from hrms.payroll.doctype.payroll_entry.test_payroll_entry import make_payroll_entry, setup_salary_structure
 from hrms.payroll.doctype.salary_component.test_salary_component import create_salary_component
 from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
 
 
 class TestEmployeeAdvance(HRMSTestSuite):
@@ -512,6 +512,49 @@ class TestEmployeeAdvance(HRMSTestSuite):
 		advance.discard()
 		advance.reload()
 		self.assertEqual(advance.status, "Cancelled")
+
+	def test_return_entry_is_built_from_the_advance(self):
+		employee_name = make_employee("_T@employee.advance", "_Test Company")
+		advance = make_employee_advance(employee_name)
+		make_payment_entry(advance)
+		args = {
+			"employee": advance.employee,
+			"company": "_Test Company 1",
+			"employee_advance_name": advance.name,
+			"return_amount": advance.advance_amount,
+			"advance_account": "Cash - _TC1",
+			"currency": advance.currency,
+		}
+
+		with self.set_user(make_user("advance-desk-user@example.com", "Desk User")):
+			self.assertRaises(frappe.PermissionError, make_return_entry, **args)
+
+		self.assertRaises(frappe.ValidationError, make_return_entry, **args, bank_account="Cash - _TC1")
+
+		entry = make_return_entry(**args)
+		self.assertEqual(entry.company, "_Test Company")
+		self.assertEqual(entry.accounts[0].account, advance.advance_account)
+
+	def test_company_access_with_restricted_employee_advance_account(self):
+		"""Tests that account user permissions skip the company's default employee advance account"""
+		from frappe.core.doctype.user_permission.test_user_permission import create_user
+		from frappe.permissions import add_user_permission
+
+		user = create_user("test_advance_account_permission@example.com", "Accounts User").name
+		frappe.db.set_value(
+			"Company",
+			"_Test Company",
+			{
+				"default_employee_advance_account": "Employee Advances - _TC",
+				# erpnext account defaults that are also checked against account user permissions
+				"service_expense_account": None,
+				"default_inventory_account": None,
+			},
+		)
+		# the user is limited to an account other than the employee advance account
+		add_user_permission("Account", "Payroll Payable - _TC", user)
+
+		self.assertTrue(frappe.has_permission("Company", doc="_Test Company", user=user))
 
 
 def manual_journal_entry_for_advance(advance) -> dict:

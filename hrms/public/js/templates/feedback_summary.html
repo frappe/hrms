@@ -1,4 +1,4 @@
-<div class="feedback-summary-section my-4 d-flex">
+<div class="feedback-summary-section my-4 flex">
 	<!-- Ratings Summary -->
 	<div class="rating-summary-numbers col-3">
 		<div class="feedback-count mt-1 mb-2 text-secondary">
@@ -21,7 +21,7 @@
 	<div class="rating-progress-bar-section pb-0 col-4">
 		{% for(let i=5; i>0; i--) { %}
 		<div class="row {{ i!=1 && 'mb-3' }}">
-			<div class="col-sm-3 text-nowrap flex align-items-center">
+			<div class="col-sm-3 whitespace-nowrap flex items-center">
 				<svg class="icon icon-sm mr-2">
 					<use href="#icon-star" class="like-icon"></use>
 				</svg>

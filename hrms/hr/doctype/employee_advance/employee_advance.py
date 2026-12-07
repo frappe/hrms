@@ -58,6 +58,10 @@ class EmployeeAdvance(Document):
 		]
 	# end: auto-generated types
 
+	def onload(self):
+		if self.docstatus == 1:
+			self.set_onload("pending_scheduled_return", get_pending_scheduled_return(self.name))
+
 	def validate(self):
 		validate_active_employee(self.employee)
 		self.validate_advance_amount()
@@ -311,7 +315,13 @@ def create_return_through_additional_salary(doc: str | dict | Document) -> Docum
 	additional_salary.employee = doc.employee
 	additional_salary.currency = doc.currency
 	additional_salary.overwrite_salary_structure_amount = 0
-	additional_salary.amount = doc.paid_amount - doc.claimed_amount
+	additional_salary.amount = max(
+		0,
+		flt(doc.paid_amount)
+		- flt(doc.claimed_amount)
+		- flt(doc.return_amount)
+		- get_pending_scheduled_return(doc.name),
+	)
 	additional_salary.company = doc.company
 	additional_salary.ref_doctype = doc.doctype
 	additional_salary.ref_docname = doc.name
@@ -330,6 +340,16 @@ def make_return_entry(
 	mode_of_payment: str | None = None,
 	bank_account: str | None = None,
 ) -> dict:
+	advance = frappe.get_doc("Employee Advance", employee_advance_name)
+	advance.check_permission("read")
+	frappe.has_permission("Journal Entry", "create", throw=True)
+
+	# the return is built from the advance itself, not from caller-supplied values
+	employee, company, currency = advance.employee, advance.company, advance.currency
+	advance_account, mode_of_payment = advance.advance_account, advance.mode_of_payment
+	if bank_account:
+		validate_return_bank_account(bank_account, advance)
+
 	bank_cash_account = get_same_currency_bank_cash_account(company, currency, mode_of_payment, bank_account)
 
 	if not (bank_cash_account.get("account") or bank_cash_account.get("name")):
@@ -384,6 +404,25 @@ def make_return_entry(
 	return je.as_dict()
 
 
+def validate_return_bank_account(account: str, advance: Document) -> None:
+	frappe.has_permission("Account", "select", account, throw=True)
+	details = frappe.db.get_value(
+		"Account", account, ["company", "account_currency", "account_type", "is_group"], as_dict=True
+	)
+	if (
+		not details
+		or details.company != advance.company
+		or details.account_currency != advance.currency
+		or details.account_type not in ("Bank", "Cash")
+		or details.is_group
+	):
+		frappe.throw(
+			_("Bank/Cash Account {0} must be a {1} Bank or Cash account of company {2}").format(
+				frappe.bold(account), frappe.bold(advance.currency), frappe.bold(advance.company)
+			)
+		)
+
+
 def get_same_currency_bank_cash_account(company, currency, mode_of_payment=None, account=None):
 	company_currency = erpnext.get_company_currency(company)
 	if currency == company_currency:
@@ -395,7 +434,7 @@ def get_same_currency_bank_cash_account(company, currency, mode_of_payment=None,
 		)
 
 	if not account and mode_of_payment:
-		from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+		from erpnext.accounts.doctype.sales_invoice.services.pos import get_bank_cash_account
 
 		account = get_bank_cash_account(mode_of_payment, company).get("account")
 
@@ -438,6 +477,16 @@ def get_voucher_type(mode_of_payment=None):
 def get_employee_advance_return(employee_advance: str):
 	frappe.has_permission("Employee Advance", ptype="read", doc=employee_advance, throw=True)
 
+	pending_scheduled = get_pending_scheduled_return(employee_advance)
+
+	return {
+		"total_return_scheduled": pending_scheduled,
+		"has_return_scheduled": bool(pending_scheduled),
+	}
+
+
+def get_pending_scheduled_return(employee_advance: str) -> float:
+	"""Amount scheduled for return via submitted Additional Salary but not yet processed through payroll"""
 	AdditionalSalary = frappe.qb.DocType("Additional Salary")
 	return_entries = (
 		frappe.qb.from_(AdditionalSalary)
@@ -451,9 +500,5 @@ def get_employee_advance_return(employee_advance: str):
 
 	total_return_scheduled = flt(return_entries[0].total_return_scheduled)
 	already_returned = flt(frappe.db.get_value("Employee Advance", employee_advance, "return_amount"))
-	pending_scheduled = max(0, total_return_scheduled - already_returned)
 
-	return {
-		"total_return_scheduled": pending_scheduled,
-		"has_return_scheduled": bool(pending_scheduled),
-	}
+	return max(0, total_return_scheduled - already_returned)
