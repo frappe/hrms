@@ -1103,6 +1103,9 @@ class PayrollEntry(Document):
 	@frappe.whitelist(methods=["POST"])
 	def make_bank_entry(self, for_withheld_salaries: bool = False) -> Document | None:
 		self.check_permission("write")
+		if not self.payment_account:
+			frappe.throw(_("Payment Account is mandatory"), title=_("Missing Payment Account"))
+
 		self.employee_based_payroll_payable_entries = {}
 		employee_wise_accounting_enabled = frappe.db.get_single_value(
 			"Payroll Settings", "process_payroll_accounting_entry_based_on_employee"
