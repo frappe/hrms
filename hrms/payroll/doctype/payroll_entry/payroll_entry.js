@@ -195,6 +195,8 @@ frappe.ui.form.on("Payroll Entry", {
 
 	add_bank_entry_button: function (frm) {
 		frm.call("has_bank_entries").then((r) => {
+			if (frm.is_dirty()) return;
+
 			if (!r.message.has_bank_entries) {
 				frm.add_custom_button(
 					__("Make Bank Entry"),
@@ -219,6 +221,12 @@ frappe.ui.form.on("Payroll Entry", {
 
 	setup: function (frm) {
 		frm.add_fetch("company", "cost_center", "cost_center");
+
+		// bank entries are made from the saved document, so hide the buttons until it is updated
+		$(frm.wrapper).on("dirty", () => {
+			frm.remove_custom_button(__("Make Bank Entry"));
+			frm.remove_custom_button(__("Release Withheld Salaries"));
+		});
 
 		frm.set_query("payment_account", function () {
 			var account_types = ["Bank", "Cash"];
@@ -465,12 +473,6 @@ const submit_salary_slip = function (frm) {
 
 let make_bank_entry = function (frm, for_withheld_salaries = 0) {
 	const doc = frm.doc;
-	// the server reads the saved document, so unsaved changes would be ignored
-	if (frm.is_dirty()) {
-		frappe.msgprint(__("Please update the Payroll Entry before creating the Bank Entry."));
-		return;
-	}
-
 	if (doc.payment_account) {
 		return frappe.call({
 			method: "run_doc_method",
