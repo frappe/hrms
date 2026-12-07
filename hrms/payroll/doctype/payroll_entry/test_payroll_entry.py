@@ -780,6 +780,55 @@ class TestPayrollEntry(FrappeTestCase):
 
 		self.assertTrue(journal_entry)
 
+<<<<<<< HEAD
+=======
+	def test_accrual_for_manually_submitted_salary_slips(self):
+		payroll_entry = make_payroll_entry_for_manual_submission()
+		salary_slips = frappe.get_all("Salary Slip", {"payroll_entry": payroll_entry.name}, pluck="name")
+		for salary_slip in salary_slips:
+			frappe.get_doc("Salary Slip", salary_slip).submit()
+
+		# all slips are submitted but not accrued, so "Make Bank Entry" should not be shown yet
+		payroll_entry.reload()
+		payroll_entry.onload()
+		self.assertFalse(payroll_entry.get_onload().get("submitted_ss"))
+
+		payroll_entry.submit_salary_slips()
+		payroll_entry.reload()
+		self.assertEqual(payroll_entry.salary_slips_submitted, 1)
+		assert_salary_slips_accrued(self, payroll_entry)
+
+	def test_accrual_for_partially_manually_submitted_salary_slips(self):
+		payroll_entry = make_payroll_entry_for_manual_submission()
+		salary_slip = frappe.get_all("Salary Slip", {"payroll_entry": payroll_entry.name}, pluck="name")[0]
+		frappe.get_doc("Salary Slip", salary_slip).submit()
+
+		payroll_entry.submit_salary_slips()
+		assert_salary_slips_accrued(self, payroll_entry)
+
+	def test_bank_entry_without_payment_account(self):
+		company_doc = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("test_employee13@payroll.com", company=company_doc.name)
+		setup_salary_structure(employee, company_doc)
+
+		dates = get_start_end_dates("Monthly", nowdate())
+		payroll_entry = get_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=company_doc.default_payroll_payable_account,
+			currency=company_doc.default_currency,
+			company=company_doc.name,
+			cost_center="Main - _TC",
+		)
+		payroll_entry.submit()
+		payroll_entry.submit_salary_slips()
+
+		payroll_entry.db_set("payment_account", None)
+		payroll_entry.reload()
+
+		self.assertRaises(frappe.ValidationError, payroll_entry.make_bank_entry)
+
+>>>>>>> be6f49b (test(payroll-entry): add test for bank entry without payment account)
 	@if_lending_app_installed
 	@change_settings("Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0})
 	def test_loan_repayment_from_salary(self):
