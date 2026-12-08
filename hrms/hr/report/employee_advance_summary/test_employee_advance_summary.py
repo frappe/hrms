@@ -1,6 +1,9 @@
+<<<<<<< HEAD
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and Contributors
 # See license.txt
 
+=======
+>>>>>>> d49e345 (fix(Employee Advance Summary): include only advances the user can read)
 import frappe
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
@@ -12,6 +15,7 @@ from hrms.tests.utils import HRMSTestSuite
 
 class TestEmployeeAdvanceSummary(HRMSTestSuite):
 	def setUp(self):
+<<<<<<< HEAD
 		frappe.db.delete("Employee Advance")
 		frappe.set_user("Administrator")
 		frappe.db.set_value("Account", "_Test Employee Advance - _TC", "account_type", "Receivable")
@@ -101,3 +105,25 @@ class TestEmployeeAdvanceSummary(HRMSTestSuite):
 		)
 		self.assertEqual(total_row.currency, advance.currency)
 		self.assertEqual(total_row.indent, 0)
+=======
+		self.user = "advance_summary_employee@example.com"
+		self.employee = make_employee(self.user, company="_Test Company", create_user_permission=1)
+		self.colleague = make_employee("advance_summary_colleague@example.com", company="_Test Company")
+
+		self.advance = make_employee_advance(self.employee).name
+		self.colleague_advance = make_employee_advance(self.colleague).name
+
+	def test_report_shows_only_permitted_advances(self):
+		with self.set_user(self.user):
+			rows = execute(frappe._dict(company="_Test Company"))[1]
+			self.assertEqual({row.name for row in rows}, {self.advance})
+
+			rows = execute(frappe._dict(company="_Test Company", group_by="Employee"))[1]
+			titles = {row.title for row in rows}
+			self.assertIn(self.advance, titles)
+			self.assertNotIn(self.colleague_advance, titles)
+			self.assertFalse([title for title in titles if self.colleague in str(title)])
+
+		rows = execute(frappe._dict(company="_Test Company"))[1]
+		self.assertTrue({self.advance, self.colleague_advance} <= {row.name for row in rows})
+>>>>>>> d49e345 (fix(Employee Advance Summary): include only advances the user can read)
