@@ -137,6 +137,7 @@ def get_data(filters):
 	data = update_data(data, filters)
 	if filters.include_attendance_without_checkins:
 		data.extend(get_attendance_without_checkins(filters))
+	data.sort(key=lambda row: row.attendance_date)
 	return data
 
 
@@ -147,7 +148,7 @@ def get_report_summary(data):
 	present_records = half_day_records = absent_records = late_entries = early_exits = 0
 
 	for entry in data:
-		if entry.status == "Present":
+		if entry.status in ("Present", "Work From Home"):
 			present_records += 1
 		elif entry.status == "Half Day":
 			half_day_records += 1

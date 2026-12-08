@@ -7,7 +7,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.model.workflow import get_workflow_name
-from frappe.query_builder.functions import Sum
+from frappe.query_builder.functions import IfNull, Sum
 from frappe.utils import cstr, flt, get_link_to_form, today
 
 import erpnext
@@ -65,6 +65,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 		self.calculate_taxes()
 		self.set_status()
 		self.validate_company_and_department()
+		self.validate_expense_approver()
 		if self.task and not self.project:
 			self.project = frappe.db.get_value("Task", self.task, "project")
 
@@ -150,6 +151,14 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 					_("Department {0} does not belong to company: {1}").format(self.department, self.company),
 					exc=MismatchError,
 				)
+
+	def validate_expense_approver(self):
+		if (
+			self.docstatus != 2
+			and not self.expense_approver
+			and frappe.db.get_single_value("HR Settings", "expense_approver_mandatory_in_expense_claim")
+		):
+			frappe.throw(_("Expense Approver is mandatory"))
 
 	def validate_for_self_approval(self):
 		self_expense_approval_not_allowed = frappe.db.get_single_value(
@@ -876,7 +885,7 @@ def get_expense_claim_advances(expense_claim, employee_advance):
 		.select(eca.reference_type, eca.reference_name, Sum(eca.allocated_amount).as_("claimed_amount"))
 		.where(
 			(eca.employee_advance == employee_advance.name)
-			& (eca.reference_name.isin(advance_payment_voucher_nos))
+			& (eca.reference_name.isin(advance_payment_voucher_nos) | (IfNull(eca.reference_name, "") == ""))
 			& (ec.approval_status == "Approved")
 			& (ec.docstatus == 1)
 		)
@@ -884,10 +893,15 @@ def get_expense_claim_advances(expense_claim, employee_advance):
 	).run(as_dict=True)
 
 	claimed_map = {(d.reference_type, d.reference_name): flt(d.claimed_amount) for d in claimed_payments}
+	# claims made before v16 have no payment reference, so count them against the oldest payments first
+	unreferenced_claimed_amount = sum(flt(d.claimed_amount) for d in claimed_payments if not d.reference_name)
 
 	for advance in advance_payments:
 		paid_amount = flt(advance["amount"])
 		claimed_amount = claimed_map.get((advance["voucher_type"], advance["voucher_no"]), 0)
+		legacy_claimed_amount = min(paid_amount - claimed_amount, unreferenced_claimed_amount)
+		claimed_amount += legacy_claimed_amount
+		unreferenced_claimed_amount -= legacy_claimed_amount
 		unclaimed_amount = paid_amount - claimed_amount
 		return_amount = flt(employee_advance.return_amount)
 		allocated_amount = get_allocation_amount(
