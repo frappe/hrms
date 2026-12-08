@@ -109,6 +109,7 @@ class TestAppraisalOverview(HRMSTestSuite):
 		self.assertEqual(data[0].feedback_count, 1)
 
 	def test_empty_appraisal_overview(self):
+		frappe.get_meta("Appraisal")
 		with patch.object(frappe.db, "sql", wraps=frappe.db.sql) as sql:
 			data = get_data({"appraisal_cycle": "_Test Missing Appraisal Cycle"})
 		self.assertEqual(sql.call_count, 1, sql.call_args_list)
