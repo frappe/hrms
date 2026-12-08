@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests.utils import FrappeTestCase, change_settings
 from frappe.utils import flt, nowdate, random_string
 
 from erpnext.accounts.doctype.account.test_account import create_account
@@ -335,6 +335,7 @@ class TestExpenseClaim(FrappeTestCase):
 				"currency": currency,
 				"exchange_rate": 1,
 				"approval_status": "Approved",
+				"expense_approver": "test@example.com",
 			}
 		)
 		claim.append(
@@ -504,6 +505,7 @@ class TestExpenseClaim(FrappeTestCase):
 				"employee": "_T-Employee-00001",
 				"payable_account": payable_account,
 				"approval_status": "Rejected",
+				"expense_approver": "test@example.com",
 				"expenses": [
 					{
 						"expense_type": "Travel",
@@ -773,6 +775,26 @@ class TestExpenseClaim(FrappeTestCase):
 
 		self.assertEqual(1, expense_claim.docstatus)
 
+	@change_settings("HR Settings", {"expense_approver_mandatory_in_expense_claim": 1})
+	def test_expense_approver_mandatory(self):
+		expense_claim = make_expense_claim(
+			get_payable_account("_Test Company"),
+			300,
+			200,
+			"_Test Company",
+			"Travel Expenses - _TC",
+			do_not_submit=True,
+		)
+		expense_claim.expense_approver = None
+		self.assertRaisesRegex(frappe.ValidationError, "Expense Approver is mandatory", expense_claim.save)
+
+		expense_claim.expense_approver = "test@example.com"
+		expense_claim.save()
+
+		with change_settings("HR Settings", {"expense_approver_mandatory_in_expense_claim": 0}):
+			expense_claim.expense_approver = None
+			expense_claim.save()
+
 	def test_self_expense_approval_not_allowed(self):
 		frappe.db.set_single_value("HR Settings", "prevent_self_expense_approval", 1)
 
@@ -957,6 +979,7 @@ def make_expense_claim(
 		"employee": employee,
 		"payable_account": payable_account,
 		"approval_status": "Approved",
+		"expense_approver": "test@example.com",
 		"company": company,
 		"currency": currency,
 		"expenses": [
