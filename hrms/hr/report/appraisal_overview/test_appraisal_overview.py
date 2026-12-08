@@ -12,7 +12,7 @@ from hrms.hr.doctype.employee_performance_feedback.test_employee_performance_fee
 )
 from hrms.hr.report.appraisal_overview.appraisal_overview import execute, get_data
 from hrms.tests.test_utils import create_company
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_company_restricted_user
 
 
 class TestAppraisalOverview(HRMSTestSuite):
@@ -27,7 +27,9 @@ class TestAppraisalOverview(HRMSTestSuite):
 		consultant.appraisal_template = create_appraisal_template("Consultant").name
 		consultant.save()
 
-		self.employee1 = make_employee("employee1@example.com", company=self.company, designation="Engineer")
+		self.employee1 = make_employee(
+			"employee1@example.com", company=self.company, designation="Engineer", create_user_permission=1
+		)
 		self.employee2 = make_employee(
 			"employee3@example.com", company=self.company, designation="Consultant"
 		)
@@ -111,6 +113,24 @@ class TestAppraisalOverview(HRMSTestSuite):
 			data = get_data({"appraisal_cycle": "_Test Missing Appraisal Cycle"})
 		self.assertEqual(sql.call_count, 1, sql.call_args_list)
 		self.assertEqual(data, [])
+
+	def test_report_shows_only_permitted_appraisals(self):
+		cycle = create_appraisal_cycle(kra_evaluation_method="Manual Rating")
+		cycle.create_appraisals()
+		frappe.get_doc("User", "employee1@example.com").add_roles("Employee")
+
+		with self.set_user("employee1@example.com"):
+			_columns, data, _message, chart = execute()
+		self.assertEqual([row.employee for row in data], [self.employee1])
+		self.assertEqual(len(chart["data"]["labels"]), 1)
+
+		hr_user = make_company_restricted_user(
+			"appraisal_overview_hr@example.com", "_Test Company", "HR User"
+		)
+		with self.set_user(hr_user):
+			_columns, data, _message, chart = execute()
+		self.assertEqual(data, [])
+		self.assertEqual(chart["data"]["labels"], [])
 
 	def create_appraisal_data(self, appraisal):
 		# GOAL SCORE
