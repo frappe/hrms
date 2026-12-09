@@ -632,7 +632,11 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		last_to_date = _get_last_to_date(self.to_date)
 
 		total_consecutive_leaves = get_number_of_leave_days(
-			self.employee, self.leave_type, first_from_date, last_to_date
+			self.employee,
+			self.leave_type,
+			first_from_date,
+			last_to_date,
+			leave_application=None if self.is_new() else self.name,
 		)
 
 		return frappe._dict(
