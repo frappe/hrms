@@ -90,21 +90,21 @@
 	<div class="profile-card d-flex align-items-start">
 		<div class="image-card mr-4">
             {% if image %}
-			<img src={{image}} class="image">
+			<img src="{{ image | e }}" class="image">
             {% else %}
-		    <div class="image avatar"> {{frappe.utils.get_abbr(employee_name)}}</div>
+		    <div class="image avatar"> {{ frappe.utils.get_abbr(employee_name) | e }}</div>
 		    {% endif %}
 		</div>
 
 		<div>
-            <span class="text-dark text-large mb-1">{{ employee_name }}</span>
+            <span class="text-dark text-large mb-1">{{ employee_name | e }}</span>
             {% if designation %}
                 <span class="mx-1">·</span>
-                <span class="text-small" style="white-space: nowrap;">{{designation}}</span>
+                <span class="text-small" style="white-space: nowrap;">{{ designation | e }}</span>
             {% endif %}
             <div class="text-small">
-            <div style="white-space: nowrap; margin-right: 4px;"> {{_("Salary Structure: ") + salary_structure}}</div>
-            {% if income_tax_slab %}<div style="white-space: nowrap;">{{_("Income Tax Slab: ") + income_tax_slab}}</div>{% endif %}
+            <div style="white-space: nowrap; margin-right: 4px;"> {{ _("Salary Structure: ") + salary_structure | e }}</div>
+            {% if income_tax_slab %}<div style="white-space: nowrap;">{{ _("Income Tax Slab: ") + income_tax_slab | e }}</div>{% endif %}
             <div style="white-space: nowrap;">{{ _("Assignment Date: ") + assignment_date}} </div>
             </div>
 		</div>
