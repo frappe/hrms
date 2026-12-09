@@ -65,14 +65,18 @@ def get_columns(is_indian_company: bool) -> list[dict]:
 
 def get_data(filters: Filters, is_indian_company: bool) -> list[dict]:
 	data = []
+	deductions = get_income_tax_deductions(filters)
 
 	employee_pan_dict = {}
-	if is_indian_company:
+	if is_indian_company and deductions:
 		employee_pan_dict = frappe._dict(
-			frappe.get_all("Employee", fields=["name", "pan_number"], as_list=True)
+			frappe.get_all(
+				"Employee",
+				filters={"name": ("in", {d.employee for d in deductions})},
+				fields=["name", "pan_number"],
+				as_list=True,
+			)
 		)
-
-	deductions = get_income_tax_deductions(filters)
 
 	for d in deductions:
 		employee = {
@@ -117,6 +121,14 @@ def get_income_tax_deductions(filters: Filters) -> list[dict]:
 			& (SalaryDetail.parentfield == "deductions")
 			& (SalaryDetail.parenttype == "Salary Slip")
 			& (SalaryDetail.salary_component.isin(component_types))
+			& SalarySlip.name.isin(
+				frappe.qb.get_query(
+					"Salary Slip",
+					fields=["name"],
+					filters={"docstatus": 1},
+					ignore_permissions=False,
+				)
+			)
 		)
 	)
 
