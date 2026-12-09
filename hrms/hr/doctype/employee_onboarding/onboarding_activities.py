@@ -77,6 +77,7 @@ STANDARD_ACTIVITIES = [
 		"action": "Appointment Letter",
 		"depends_on_action": "Create Employee",
 	},
+	{"activity_name": "Send NDA", "action": "NDA"},
 ]
 
 
@@ -148,6 +149,8 @@ class OnboardingActivities:
 				done = bool(self.user)
 			case "Appointment Letter":
 				done = bool(self.appointment_letter_sent_on)
+			case "NDA":
+				done = bool(self.nda_sent_on)
 			case "Create Employee":
 				reference_name = self.employee
 				done = bool(self.employee)
@@ -538,6 +541,15 @@ def validate_unique_actions(rows, where: str) -> None:
 		if key in seen:
 			frappe.throw(_("Row #{0}: {1} is already on {2}").format(row.idx, _(row.activity_name), where))
 		seen.add(key)
+
+
+def validate_nda_print_format(print_format: str) -> None:
+	details = frappe.db.get_value("Print Format", print_format, ["doc_type", "disabled"], as_dict=True)
+	if not details or details.doc_type != "Employee Onboarding" or details.disabled:
+		frappe.throw(
+			_("Pick an enabled print format for Employee Onboarding to send as the NDA"),
+			title=_("Invalid Print Format"),
+		)
 
 
 def validate_required_for_employee_creation(rows) -> None:

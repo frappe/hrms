@@ -18,6 +18,8 @@ from hrms.hr.doctype.employee_onboarding.onboarding_activities import (
 	OnboardingActivities,
 	get_extra_roles,
 	get_role_profiles,
+	is_finished,
+	validate_nda_print_format,
 	validate_required_for_employee_creation,
 )
 from hrms.hr.doctype.employee_request.employee_request import (
@@ -73,6 +75,7 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 		employee_name: DF.Data
 		job_applicant: DF.Link | None
 		job_offer: DF.Link
+		nda_sent_on: DF.Datetime | None
 		notify_users_by_email: DF.Check
 		personal_email: DF.Data | None
 		roles_set_on: DF.Datetime | None
@@ -82,6 +85,7 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 	def onload(self):
 		self.set_onload("offer_defaults", self.get_offer_defaults())
 		self.set_onload("appointment_letter", self.get_appointment_letter())
+		self.set_onload("nda_print_format", self.get_nda_print_format())
 		self.set_onload("draft_assignments", self.get_draft_assignments())
 		self.set_onload("user_info", self.get_assignee_info())
 		self.set_onload("user_access", self.get_user_access())
@@ -191,6 +195,49 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 			user.save()
 		self.db_set("roles_set_on", now_datetime())
 		self.save_activity_states()
+
+	@frappe.whitelist(methods=["POST"])
+	def send_nda(self, print_format: str, recipient: str, subject: str, message: str) -> None:
+		activity = self.get_nda_activity()
+		self.check_activity_permission(activity)
+		self.validate_started()
+		if is_finished(activity):
+			frappe.throw(_("{0} is already finished").format(activity.activity_name))
+		validate_email_address(recipient, throw=True)
+		validate_nda_print_format(print_format)
+
+		frappe.sendmail(
+			recipients=[recipient],
+			subject=subject,
+			message=message,
+			attachments=[
+				frappe.attach_print(
+					self.doctype,
+					self.name,
+					file_name=_("Non-Disclosure Agreement - {0}").format(self.employee_name),
+					print_format=print_format,
+					doc=self,
+				)
+			],
+			reference_doctype=self.doctype,
+			reference_name=self.name,
+		)
+		self.add_comment("Info", _("Sent the NDA to {0}").format(recipient))
+		self.db_set("nda_sent_on", now_datetime())
+		self.save_activity_states()
+
+	def get_nda_activity(self):
+		activity = next((row for row in self.activities if row.action == "NDA"), None)
+		if not activity:
+			frappe.throw(_("Add the Send NDA activity to this onboarding to send an NDA"))
+		return activity
+
+	def get_nda_print_format(self) -> str | None:
+		if not self.employee_boarding_template:
+			return None
+		return frappe.db.get_value(
+			"Employee Boarding Template", self.employee_boarding_template, "nda_print_format"
+		)
 
 	def get_user_access(self) -> dict:
 		if not self.user:
