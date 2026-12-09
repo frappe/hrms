@@ -1564,6 +1564,38 @@ def get_employee_leave_approver(employee: str) -> str:
 	return leave_approver
 
 
+def get_employee_leave_approvers(employee: str) -> set:
+	"""All users who can be selected as the employee's leave approver: the default leave approver
+	and the leave approvers of the employee's department and its parent departments"""
+	approvers = {get_employee_leave_approver(employee)}
+	department = frappe.db.get_value("Employee", employee, "department")
+
+	department_details = department and frappe.db.get_value(
+		"Department", department, ["lft", "rgt"], as_dict=True
+	)
+	if department_details:
+		departments = frappe.db.get_all(
+			"Department",
+			filters={
+				"lft": ["<=", department_details.lft],
+				"rgt": [">=", department_details.rgt],
+				"disabled": 0,
+			},
+			pluck="name",
+		)
+		if departments:
+			approvers.update(
+				frappe.db.get_all(
+					"Department Approver",
+					filters={"parent": ["in", departments], "parentfield": "leave_approvers"},
+					pluck="approver",
+				)
+			)
+
+	approvers.discard(None)
+	return approvers
+
+
 def on_doctype_update():
 	frappe.db.add_index("Leave Application", ["employee", "from_date", "to_date"])
 
@@ -1581,11 +1613,11 @@ def get_leave_approver_and_mandatory(employee: str) -> dict:
 
 def validate_leave_access(employee, leave_application=None):
 	employee_user = frappe.db.get_value("Employee", employee, "user_id")
-	leave_approver = get_employee_leave_approver(employee)
 
 	if (
-		frappe.session.user not in (employee_user, leave_approver)
+		frappe.session.user != employee_user
 		and not frappe.has_permission("Employee", "read", employee)
+		and frappe.session.user not in get_employee_leave_approvers(employee)
 		and not (
 			leave_application
 			and frappe.db.get_value("Leave Application", leave_application, "employee") == employee
