@@ -357,3 +357,21 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 		)
 		with self.set_user(user):
 			self.assertRaises(frappe.PermissionError, execute, filters)
+
+	def test_profile_card_shows_employee_details_as_text(self):
+		employee = make_employee("test_ctc_card@example.com", company="_Test Company")
+		frappe.db.set_value(
+			"Employee",
+			employee,
+			{"employee_name": "<img src=x onerror=alert(1)//", "image": "/files/a.png onerror=alert(2)"},
+		)
+		salary_structure = make_salary_structure("Test CTC Breakup", payroll_frequency="Monthly")
+		assignment = create_salary_structure_assignment(
+			employee, salary_structure.name, base=60000, from_date=get_year_start(getdate())
+		)
+
+		message = SalaryBreakupReport(employee, assignment.name).get_message()
+
+		self.assertIn("&lt;img src=x onerror=alert(1)//", message)
+		self.assertIn('src="/files/a.png onerror=alert(2)"', message)
+		self.assertNotIn("<img src=x", message)
