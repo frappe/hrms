@@ -1919,10 +1919,14 @@ def get_employee_list(
 def employee_query(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Employee", "select", throw=True)
 	filters = frappe._dict(filters)
 
 	if not filters.payroll_frequency:
 		frappe.throw(_("Select Payroll Frequency."))
+
+	if searchfield not in ("name", "employee_name"):
+		searchfield = "name"
 
 	employee_list = get_employee_list(
 		filters,
