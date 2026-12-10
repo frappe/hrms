@@ -539,7 +539,7 @@ class TestEmployeeAdvance(HRMSTestSuite):
 		employee_name = make_employee("_T@employee.advance", "_Test Company")
 		advance = make_employee_advance(employee_name)
 		make_payment_entry(advance)
-		doc = frappe.as_json({"name": advance.name, "paid_amount": 1000000})
+		doc = frappe.as_json({"name": advance.name, "paid_amount": 1000000, "claimed_amount": 0})
 
 		with self.set_user(make_user("advance-desk-user@example.com", "Desk User")):
 			self.assertRaises(frappe.PermissionError, create_return_through_additional_salary, doc)
