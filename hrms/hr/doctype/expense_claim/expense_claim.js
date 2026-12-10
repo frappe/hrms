@@ -97,7 +97,20 @@ frappe.ui.form.on("Expense Claim", {
 		}
 	},
 
+<<<<<<< HEAD
 	refresh: function (frm) {
+=======
+	refresh: async function (frm) {
+		if (frm.multi_currency_enabled === undefined) {
+			const { enable_multi_currency_expense_claim } = await frappe.xcall(
+				"hrms.api.get_hr_settings",
+			);
+			frm.multi_currency_enabled = cint(enable_multi_currency_expense_claim);
+		}
+		frm.trigger("set_employee");
+		frm.trigger("set_payable_account");
+		frm.trigger("toggle_multi_currency_fields");
+>>>>>>> 95c4a85 (fix: read hr settings for forms through the api so users without hr settings access can open them)
 		frm.trigger("toggle_fields");
 		frm.trigger("add_ledger_buttons");
 
