@@ -4,7 +4,6 @@ await buildIslands({
   app: "hrms",
   root: import.meta.dirname,
   entries: {
-    "hrms.checklist": "src/checklist.js",
     "hrms.employee_profile": "src/employee_profile.js",
     "hrms.organizational_chart": "src/organizational_chart.js",
   },
