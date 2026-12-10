@@ -159,10 +159,16 @@ override_doctype_class = {
 
 doc_events = {
 	"User": {
+<<<<<<< HEAD
 		"validate": [
 			"erpnext.setup.doctype.employee.employee.validate_employee_role",
 			"hrms.overrides.employee_master.update_approver_user_roles",
 		],
+=======
+		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
+		"on_trash": "hrms.hr.doctype.employee_onboarding.employee_onboarding.unlink_deleted_user",
+		"after_rename": "hrms.hr.doctype.employee_onboarding.employee_onboarding.rename_onboarding_user",
+>>>>>>> 0556436 (fix(hr): run validate employee role once on user save)
 	},
 	"Company": {
 		"validate": "hrms.overrides.company.validate_default_accounts",
