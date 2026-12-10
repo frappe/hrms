@@ -1863,15 +1863,18 @@ def get_payroll_entries_for_jv(
 	)
 
 	return (
-		frappe.qb.from_(PayrollEntry)
-		.select(PayrollEntry.name)
-		.where(PayrollEntry.docstatus == 1)
-		.where(PayrollEntry[searchfield].like("%%%s%%" % txt))
+		frappe.qb.get_query(
+			"Payroll Entry",
+			fields=["name"],
+			filters={"docstatus": 1, "name": ("like", f"%{txt}%")},
+			order_by="name",
+			limit=page_len,
+			offset=start,
+			ignore_permissions=False,
+		)
 		.where(PayrollEntry.name.notin(linked_entries))
-		.orderby(PayrollEntry.name)
-		.limit(page_len)
-		.offset(start)
-	).run()
+		.run()
+	)
 
 
 def get_employee_list(
