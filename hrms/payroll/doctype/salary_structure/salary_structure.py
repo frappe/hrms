@@ -477,6 +477,9 @@ def get_salary_component(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
 	frappe.has_permission("Salary Component", "read", throw=True)
+	if filters.get("company"):
+		frappe.has_permission("Company", "select", doc=filters.get("company"), throw=True)
+
 	sc = frappe.qb.DocType("Salary Component")
 	sca = frappe.qb.DocType("Salary Component Account")
 
