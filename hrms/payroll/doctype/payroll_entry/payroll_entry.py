@@ -1104,7 +1104,12 @@ class PayrollEntry(Document):
 	def make_bank_entry(self, for_withheld_salaries: bool = False) -> Document | None:
 		self.check_permission("write")
 		if not self.payment_account:
-			frappe.throw(_("Payment Account is mandatory"), title=_("Missing Payment Account"))
+			frappe.throw(
+				_("Set the Payment Account in {0} before making the bank entry").format(
+					get_link_to_form(self.doctype, self.name)
+				),
+				title=_("Missing Payment Account"),
+			)
 
 		self.employee_based_payroll_payable_entries = {}
 		employee_wise_accounting_enabled = frappe.db.get_single_value(
