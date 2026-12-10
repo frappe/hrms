@@ -103,12 +103,10 @@ frappe.ui.form.on("Expense Claim", {
 
 	refresh: async function (frm) {
 		if (frm.multi_currency_enabled === undefined) {
-			frm.multi_currency_enabled = cint(
-				await frappe.db.get_single_value(
-					"HR Settings",
-					"enable_multi_currency_expense_claim",
-				),
+			const { enable_multi_currency_expense_claim } = await frappe.xcall(
+				"hrms.api.get_hr_settings",
 			);
+			frm.multi_currency_enabled = cint(enable_multi_currency_expense_claim);
 		}
 		frm.trigger("set_employee");
 		frm.trigger("set_payable_account");

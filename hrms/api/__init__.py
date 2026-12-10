@@ -105,6 +105,7 @@ def get_hr_settings() -> dict:
 		allow_geolocation_tracking=settings.allow_geolocation_tracking,
 		prevent_self_leave_approval=settings.prevent_self_leave_approval,
 		enable_multi_currency_expense_claim=settings.enable_multi_currency_expense_claim,
+		emp_created_by=settings.emp_created_by,
 	)
 
 
