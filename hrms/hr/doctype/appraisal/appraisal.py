@@ -372,6 +372,10 @@ def get_kras_for_employee(
 		},
 		"name",
 	)
+	if not appraisal:
+		return []
+
+	frappe.has_permission("Appraisal", "read", doc=appraisal, throw=True)
 
 	return frappe.get_all(
 		"Appraisal KRA",
