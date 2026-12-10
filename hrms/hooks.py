@@ -180,10 +180,7 @@ doc_events = {
 		"on_trash": "hrms.hr.doctype.appointment_letter.appointment_letter.reopen_onboarding_on_unsent",
 	},
 	"User": {
-		"validate": [
-			"erpnext.setup.doctype.employee.employee.validate_employee_role",
-			"hrms.overrides.employee_master.update_approver_user_roles",
-		],
+		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
 		"on_trash": "hrms.hr.doctype.employee_onboarding.employee_onboarding.unlink_deleted_user",
 		"after_rename": "hrms.hr.doctype.employee_onboarding.employee_onboarding.rename_onboarding_user",
 	},
