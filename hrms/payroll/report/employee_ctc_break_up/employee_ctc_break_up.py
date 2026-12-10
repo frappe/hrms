@@ -345,6 +345,8 @@ def execute(filters: dict | None = None):
 		)
 
 	validate_employee_access(employee)
+	frappe.has_permission("Employee", "read", doc=employee, throw=True)
+	frappe.has_permission("Salary Structure Assignment", "read", doc=salary_structure_assignment, throw=True)
 
 	salary_breakup_report = SalaryBreakupReport(employee, salary_structure_assignment)
 

@@ -82,6 +82,7 @@ def create_job_applicant(source_name: str, target_doc: str | Document | None = N
 @frappe.whitelist()
 def create_additional_salary(employee_referral: str) -> Document:
 	doc = frappe.get_doc("Employee Referral", employee_referral)
+	doc.check_permission("read")
 
 	if not frappe.db.exists("Additional Salary", {"ref_docname": doc.name}):
 		additional_salary = frappe.new_doc("Additional Salary")

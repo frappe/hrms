@@ -234,6 +234,10 @@ def get_designation_counts(designation: str, company: str, job_opening: str | No
 	if not designation:
 		return False
 
+	if not (frappe.has_permission("Staffing Plan", "read") or frappe.has_permission("Job Opening", "read")):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
+
 	company_set = get_descendants_of("Company", company)
 	company_set.append(company)
 
@@ -258,6 +262,7 @@ def get_active_staffing_plan_details(
 	to_date: str | datetime.date | None = None,
 ) -> list[dict] | None:
 	frappe.has_permission("Staffing Plan", "read", throw=True)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
 
 	if from_date is None:
 		from_date = getdate(nowdate())

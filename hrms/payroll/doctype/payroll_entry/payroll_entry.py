@@ -230,6 +230,7 @@ class PayrollEntry(Document):
 
 	@frappe.whitelist()
 	def fill_employee_details(self) -> list[dict] | None:
+		frappe.has_permission("Company", "select", doc=self.company, throw=True)
 		filters = self.make_filters()
 		employees = get_employee_list(filters=filters, as_dict=True, ignore_match_conditions=True)
 		self.set("employees", [])
@@ -1863,15 +1864,18 @@ def get_payroll_entries_for_jv(
 	)
 
 	return (
-		frappe.qb.from_(PayrollEntry)
-		.select(PayrollEntry.name)
-		.where(PayrollEntry.docstatus == 1)
-		.where(PayrollEntry[searchfield].like("%%%s%%" % txt))
+		frappe.qb.get_query(
+			"Payroll Entry",
+			fields=["name"],
+			filters={"docstatus": 1, "name": ("like", f"%{txt}%")},
+			order_by="name",
+			limit=page_len,
+			offset=start,
+			ignore_permissions=False,
+		)
 		.where(PayrollEntry.name.notin(linked_entries))
-		.orderby(PayrollEntry.name)
-		.limit(page_len)
-		.offset(start)
-	).run()
+		.run()
+	)
 
 
 def get_employee_list(
@@ -1919,10 +1923,14 @@ def get_employee_list(
 def employee_query(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Employee", "select", throw=True)
 	filters = frappe._dict(filters)
 
 	if not filters.payroll_frequency:
 		frappe.throw(_("Select Payroll Frequency."))
+
+	if searchfield not in ("name", "employee_name"):
+		searchfield = "name"
 
 	employee_list = get_employee_list(
 		filters,
