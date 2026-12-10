@@ -230,6 +230,7 @@ class PayrollEntry(Document):
 
 	@frappe.whitelist()
 	def fill_employee_details(self) -> list[dict] | None:
+		frappe.has_permission("Company", "select", doc=self.company, throw=True)
 		filters = self.make_filters()
 		employees = get_employee_list(filters=filters, as_dict=True, ignore_match_conditions=True)
 		self.set("employees", [])

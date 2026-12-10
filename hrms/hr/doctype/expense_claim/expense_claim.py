@@ -693,6 +693,7 @@ def get_outstanding_amount_for_claim(claim):
 @frappe.whitelist()
 def get_expense_claim_account_and_cost_center(expense_claim_type: str, company: str) -> dict:
 	frappe.has_permission("Expense Claim Type", "read", throw=True)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
 	data = get_expense_claim_account(expense_claim_type, company)
 	cost_center = erpnext.get_default_cost_center(company)
 
