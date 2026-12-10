@@ -11,6 +11,7 @@ from hrms.hr.doctype.employee_onboarding.onboarding_activities import (
 	add_standard_activities,
 	has_standard_activities,
 	set_action_defaults,
+	validate_nda_print_format,
 	validate_required_for_employee_creation,
 	validate_unique_actions,
 )
@@ -36,6 +37,7 @@ class EmployeeBoardingTemplate(Document):
 		department: DF.Link | None
 		designation: DF.Link | None
 		employee_grade: DF.Link | None
+		nda_print_format: DF.Link | None
 		notify_users_by_email: DF.Check
 		offboarding_activities: DF.Table[EmployeeBoardingActivity]
 		onboarding_activities: DF.Table[EmployeeBoardingActivity]
@@ -54,6 +56,8 @@ class EmployeeBoardingTemplate(Document):
 			set_action_defaults(row)
 		validate_unique_actions(self.onboarding_activities, _("this template"))
 		validate_required_for_employee_creation(self.onboarding_activities)
+		if self.nda_print_format:
+			validate_nda_print_format(self.nda_print_format)
 		for row in self.offboarding_activities:
 			row.update({"action": "Manual", "reference_doctype": None, "depends_on_action": None})
 

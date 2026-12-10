@@ -790,6 +790,89 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		self.assertTrue(onboarding.appointment_letter_sent_on)
 		self.assertTrue(get_row(onboarding, "Send Appointment Letter").completed)
 
+	def test_sending_the_nda_emails_its_print_and_completes_the_row(self):
+		onboarding = create_employee_onboarding(submit=True)
+		print_format = get_nda_print_format()
+
+		with (
+			patch("frappe.attach_print", return_value={"fname": "nda.pdf", "fcontent": b""}) as attach_print,
+			patch("frappe.sendmail") as sendmail,
+		):
+			onboarding.send_nda(print_format, "asha@example.com", "Your NDA", "<p>Please sign it.</p>")
+
+		self.assertEqual(attach_print.call_args.kwargs["print_format"], print_format)
+		email = sendmail.call_args.kwargs
+		self.assertEqual(email["recipients"], ["asha@example.com"])
+		self.assertEqual(email["attachments"], [attach_print.return_value])
+		self.assertEqual(
+			(email["reference_doctype"], email["reference_name"]), (onboarding.doctype, onboarding.name)
+		)
+
+		onboarding.reload()
+		self.assertTrue(onboarding.nda_sent_on)
+		self.assertTrue(get_row(onboarding, "Send NDA").completed)
+		self.assertRaises(
+			frappe.ValidationError,
+			onboarding.send_nda,
+			print_format,
+			"asha@example.com",
+			"Your NDA",
+			"<p>Please sign it.</p>",
+		)
+
+	def test_the_nda_is_sent_only_from_a_started_onboarding(self):
+		onboarding = create_employee_onboarding(submit=False)
+
+		with patch("frappe.sendmail") as sendmail:
+			self.assertRaises(
+				frappe.ValidationError,
+				onboarding.send_nda,
+				get_nda_print_format(),
+				"asha@example.com",
+				"Your NDA",
+				"<p>Please sign it.</p>",
+			)
+		sendmail.assert_not_called()
+
+	def test_the_nda_needs_an_onboarding_print_format(self):
+		onboarding = create_employee_onboarding(submit=True)
+
+		with patch("frappe.sendmail") as sendmail:
+			self.assertRaises(
+				frappe.ValidationError,
+				onboarding.send_nda,
+				"Standard Appointment Letter",
+				"asha@example.com",
+				"Your NDA",
+				"<p>Please sign it.</p>",
+			)
+		sendmail.assert_not_called()
+
+		template = get_test_template()
+		template.nda_print_format = "Standard Appointment Letter"
+		self.assertRaises(frappe.ValidationError, template.save)
+
+	def test_the_template_nda_print_format_loads_with_the_onboarding(self):
+		template = get_test_template()
+		template.nda_print_format = get_nda_print_format()
+		template.save()
+
+		onboarding = create_employee_onboarding(submit=True)
+		onboarding.run_method("onload")
+
+		self.assertEqual(onboarding.get_onload().nda_print_format, template.nda_print_format)
+
+	def test_upgrade_adds_a_disabled_nda_activity_to_templates(self):
+		from hrms.patches.v16_0.add_nda_activity_to_boarding_templates import execute
+
+		template = make_template("_Test NDA Upgrade Template")
+		frappe.db.delete("Employee Boarding Activity", {"parent": template.name, "action": "NDA"})
+
+		execute()
+		template.reload()
+
+		self.assertTrue(get_row(template, "Send NDA", "onboarding_activities").disabled)
+
 	def test_an_employee_saved_outside_the_checklist_completes_its_row(self):
 		onboarding = create_employee_onboarding(submit=True)
 
@@ -1214,6 +1297,23 @@ def send_letter_email(letter, recipients):
 	).insert(ignore_permissions=True)
 	letter.on_communication_update(communication)
 	return communication
+
+
+def get_nda_print_format():
+	name = "_Test Onboarding NDA"
+	if not frappe.db.exists("Print Format", name):
+		frappe.get_doc(
+			{
+				"doctype": "Print Format",
+				"name": name,
+				"doc_type": "Employee Onboarding",
+				"module": "HR",
+				"custom_format": 1,
+				"print_format_type": "Jinja",
+				"html": "<p>{{ doc.employee_name }} agrees to keep our secrets.</p>",
+			}
+		).insert()
+	return name
 
 
 def get_row(doc, activity_name, table="activities"):
