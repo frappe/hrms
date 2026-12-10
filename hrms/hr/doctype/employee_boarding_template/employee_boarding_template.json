@@ -17,6 +17,7 @@
   "employee_grade",
   "onboarding_tab",
   "notify_users_by_email",
+  "nda_print_format",
   "onboarding_activities",
   "required_documents_tab",
   "required_documents",
@@ -80,6 +81,13 @@
    "label": "Email Assignees"
   },
   {
+   "fieldname": "nda_print_format",
+   "fieldtype": "Link",
+   "label": "NDA Print Format",
+   "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"Employee Onboarding\"],[\"Print Format\",\"disabled\",\"=\",0]]",
+   "options": "Print Format"
+  },
+  {
    "fieldname": "onboarding_activities",
    "fieldtype": "Table",
    "label": "Activities",
@@ -111,7 +119,7 @@
  "icon": "clipboard-list",
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-16 12:20:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Boarding Template",

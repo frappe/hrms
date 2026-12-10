@@ -311,6 +311,8 @@ def create_return_through_additional_salary(doc: str | dict | Document) -> Docum
 	if isinstance(doc, str):
 		doc = frappe._dict(json.loads(doc))
 
+	frappe.has_permission("Employee Advance", "read", doc=doc.name, throw=True)
+
 	additional_salary = frappe.new_doc("Additional Salary")
 	additional_salary.employee = doc.employee
 	additional_salary.currency = doc.currency

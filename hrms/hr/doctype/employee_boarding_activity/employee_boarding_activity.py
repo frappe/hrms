@@ -15,7 +15,7 @@ class EmployeeBoardingActivity(Document):
 		from frappe.types import DF
 
 		action: DF.Literal[
-			"Manual", "Create User", "Appointment Letter", "Create Employee", "Set Roles", "Assign"
+			"Manual", "Create User", "Appointment Letter", "NDA", "Create Employee", "Set Roles", "Assign"
 		]
 		activity_name: DF.Data
 		added_on_onboarding: DF.Check

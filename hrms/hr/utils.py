@@ -305,6 +305,12 @@ def get_total_exemption_amount(declarations):
 
 @frappe.whitelist()
 def get_leave_period(from_date: str | datetime.date, to_date: str | datetime.date, company: str):
+	if not (
+		frappe.has_permission("Leave Period", "read") or frappe.has_permission("Leave Application", "read")
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
+
 	LeavePeriod = frappe.qb.DocType("Leave Period")
 	leave_period = (
 		frappe.qb.from_(LeavePeriod)
@@ -422,16 +428,13 @@ def update_previous_leave_allocation(
 	allocation = frappe.get_doc("Leave Allocation", allocation.name)
 	precision = allocation.precision("total_leaves_allocated")
 	annual_allocation = flt(annual_allocation, precision)
-	earned_leaves = flt(earned_leaves, precision)
 
 	if earned_leaves > 0 and e_leave_type.earned_leave_frequency != "Yearly":
-		leaves_left_in_annual_quota = max(
-			flt(annual_allocation - allocation.get_existing_leave_count(), precision), 0
-		)
+		leaves_left_in_annual_quota = max(annual_allocation - allocation.get_existing_leave_count(), 0)
 		earned_leaves = min(earned_leaves, leaves_left_in_annual_quota)
 
 	if earned_leaves > 0 and e_leave_type.max_leaves_allowed:
-		leaves_quota = flt(e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated, precision)
+		leaves_quota = e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated
 		if leaves_quota <= 0:
 			frappe.throw(
 				_(
