@@ -8,7 +8,7 @@
 {% block page_content %}
 <meta
 	id="data"
-	data-filters="{{ all_filters }}"
+	data-filters="{{ all_filters | e }}"
 	data-no-of-pages="{{ no_of_pages }}"
 />
 
@@ -30,19 +30,19 @@
 			{% for value in values %}
 			<div class="form-group form-check">
 				<input
-					id="{{ 'desktop-' ~ value }}"
+					id="{{ ('desktop-' ~ value) | e }}"
 					name="{{ name }}"
-					value="{{ value }}"
+					value="{{ value | e }}"
 					class="form-check-input desktop-filters"
 					type="checkbox"
 					role="button"
 				/>
 				<label
 					class="form-check-label align-top"
-					for="{{ 'desktop-' ~ value }}"
+					for="{{ ('desktop-' ~ value) | e }}"
 					role="button"
 				>
-					{{ value }}
+					{{ value | e }}
 				</label>
 			</div>
 			{% endfor %}
@@ -126,7 +126,7 @@
 			{% for jo in job_openings %}
 			<div class="mb-8 col-sm-6">
 				<div
-					id="{{ jo.route }}"
+					id="{{ jo.route | e }}"
 					name="card"
 					class="card border h-100 flex flex-col"
 					role="button"
@@ -135,13 +135,18 @@
 						<div class="flex mb-5">
 							<div class="col-12 {{ 'col-lg-9' if jo.employment_type }} px-0">
 								<h4
+<<<<<<< HEAD
 									class="mt-0 mb-1 jobs-page text-truncate"
 									title="{{ jo.job_title }}"
+=======
+									class="mt-0 mb-1 jobs-page truncate"
+									title="{{ jo.job_title | e }}"
+>>>>>>> c8af62a (fix: escape job opening details on the public jobs pages)
 								>
-									{{ jo.job_title }}
+									{{ jo.job_title | e }}
 								</h4>
 								<div class="text-14">
-									<span class="font-weight-bold">{{ jo.company }}</span>
+									<span class="font-weight-bold">{{ jo.company | e }}</span>
 									<span class="text-secondary">
 										{{ " · " }} {{ jo.posted_on }}
 									</span>
@@ -153,15 +158,15 @@
 								<div class="ml-auto font-weight-bold text-nowrap text-12">
 									{%- if jo.employment_type == "Full-time" -%}
 									<div class="py-1 px-2 full-time-badge">
-										• {{ jo.employment_type }}
+										• {{ jo.employment_type | e }}
 									</div>
 									{%- elif jo.employment_type == "Part-time" -%}
 									<div class="py-1 px-2 part-time-badge">
-										• {{ jo.employment_type }}
+										• {{ jo.employment_type | e }}
 									</div>
 									{%- else -%}
 									<div class="py-1 px-2 other-badge">
-										• {{ jo.employment_type }}
+										• {{ jo.employment_type | e }}
 									</div>
 									{% endif %}
 								</div>
@@ -187,7 +192,7 @@
 										></path>
 									</g>
 								</svg>
-								{{ jo.location }}
+								{{ jo.location | e }}
 							</div>
 							{% endif %}
 
@@ -199,7 +204,7 @@
 								>
 									<use href="#icon-git-branch"></use>
 								</svg>
-								{{ jo.department }}
+								{{ jo.department | e }}
 							</div>
 							{% endif %}
 
@@ -222,7 +227,7 @@
 									{{ frappe.format_value(frappe.utils.flt(jo.upper_range), currency=jo.currency) }}
 								{% endif %}
 								/
-								{{ jo.salary_per.lower() }}
+								{{ jo.salary_per.lower() | e }}
 							</div>
 							{% endif %}
 						</div>
@@ -327,19 +332,19 @@
 				{% for value in values %}
 				<div class="form-group form-check">
 					<input
-						id="{{ 'mobile-' ~ value }}"
+						id="{{ ('mobile-' ~ value) | e }}"
 						name="{{ name }}"
-						value="{{ value }}"
+						value="{{ value | e }}"
 						class="form-check-input mobile-filters"
 						type="checkbox"
 						role="button"
 					/>
 					<label
 						class="form-check-label align-top"
-						for="{{ 'mobile-' ~ value }}"
+						for="{{ ('mobile-' ~ value) | e }}"
 						role="button"
 					>
-						{{ value }}
+						{{ value | e }}
 					</label>
 				</div>
 				{% endfor %}
