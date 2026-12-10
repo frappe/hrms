@@ -442,6 +442,7 @@ def get_employees(salary_structure: str) -> list[str]:
 def get_salary_component(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Salary Component", "read", throw=True)
 	sc = frappe.qb.DocType("Salary Component")
 	sca = frappe.qb.DocType("Salary Component Account")
 

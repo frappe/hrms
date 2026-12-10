@@ -234,6 +234,9 @@ def get_designation_counts(designation: str, company: str, job_opening: str | No
 	if not designation:
 		return False
 
+	if not (frappe.has_permission("Staffing Plan", "read") or frappe.has_permission("Job Opening", "read")):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
 	company_set = get_descendants_of("Company", company)
 	company_set.append(company)
 
