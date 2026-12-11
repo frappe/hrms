@@ -1,5 +1,5 @@
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests.utils import FrappeTestCase, change_settings
 from frappe.utils import (
 	add_days,
 	add_months,
@@ -216,7 +216,7 @@ class TestLeaveAllocation(FrappeTestCase):
 			get_leave_balance_on(self.employee.name, self.leave_type, frappe.flags.current_date), 5
 		)
 
-	@HRMSTestSuite.change_settings("System Settings", {"float_precision": 2})
+	@change_settings("System Settings", {"float_precision": 2})
 	def test_monthly_credit_not_rounded(self):
 		frappe.flags.current_date = get_year_start(getdate())
 		make_policy_assignment(
