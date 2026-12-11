@@ -18,6 +18,7 @@ from hrms.hr.doctype.employee_advance.employee_advance import (
 )
 from hrms.payroll.doctype.payroll_entry.payroll_entry import (
 	PayrollEntry,
+	employee_query,
 	get_end_date,
 	get_start_end_dates,
 	set_match_conditions,
@@ -36,7 +37,7 @@ from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 	make_salary_structure,
 )
 from hrms.tests.test_utils import create_department
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
 from hrms.utils import get_date_range
 
 
@@ -895,6 +896,30 @@ class TestPayrollEntry(HRMSTestSuite):
 
 		self.assertTrue(journal_entry)
 
+	def test_accrual_for_manually_submitted_salary_slips(self):
+		payroll_entry = make_payroll_entry_for_manual_submission()
+		salary_slips = frappe.get_all("Salary Slip", {"payroll_entry": payroll_entry.name}, pluck="name")
+		for salary_slip in salary_slips:
+			frappe.get_doc("Salary Slip", salary_slip).submit()
+
+		# all slips are submitted but not accrued, so "Make Bank Entry" should not be shown yet
+		payroll_entry.reload()
+		payroll_entry.onload()
+		self.assertFalse(payroll_entry.get_onload().get("submitted_ss"))
+
+		payroll_entry.submit_salary_slips()
+		payroll_entry.reload()
+		self.assertEqual(payroll_entry.salary_slips_submitted, 1)
+		assert_salary_slips_accrued(self, payroll_entry)
+
+	def test_accrual_for_partially_manually_submitted_salary_slips(self):
+		payroll_entry = make_payroll_entry_for_manual_submission()
+		salary_slip = frappe.get_all("Salary Slip", {"payroll_entry": payroll_entry.name}, pluck="name")[0]
+		frappe.get_doc("Salary Slip", salary_slip).submit()
+
+		payroll_entry.submit_salary_slips()
+		assert_salary_slips_accrued(self, payroll_entry)
+
 	@if_lending_app_installed
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0}
@@ -1478,6 +1503,29 @@ class TestPayrollEntry(HRMSTestSuite):
 		self.assertNotIn("Employee Grade", query_sql)
 		self.assertNotIn("Unknown Doctype", query_sql)
 
+	def test_employee_query_searches_only_permitted_employee_fields(self):
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("employee_query_search@payroll.com", company=company.name)
+		frappe.db.set_value("Employee", employee, "ctc", 424242)
+		setup_salary_structure(employee, company)
+		dates = get_start_end_dates("Monthly", nowdate())
+		filters = {
+			"company": company.name,
+			"currency": company.default_currency,
+			"payroll_frequency": "Monthly",
+			"salary_slip_based_on_timesheet": 0,
+			"payroll_payable_account": company.default_payroll_payable_account,
+			"start_date": dates.start_date,
+			"end_date": dates.end_date,
+		}
+
+		employees = employee_query("Employee", "employee_query_search", "name", 0, 20, filters)
+		self.assertIn(employee, [row[0] for row in employees])
+		self.assertEqual(employee_query("Employee", "424242", "ctc", 0, 20, filters), [])
+
+		with self.set_user(make_user("employee_query_outsider@example.com", "Website Manager")):
+			self.assertRaises(frappe.PermissionError, employee_query, "Employee", "", "name", 0, 20, filters)
+
 
 def get_payroll_entry(**args):
 	args = frappe._dict(args)
@@ -1515,6 +1563,51 @@ def make_payroll_entry(**args):
 		payroll_entry.make_bank_entry()
 
 	return payroll_entry
+
+
+def make_payroll_entry_for_manual_submission():
+	company_doc = frappe.get_doc("Company", "_Test Company")
+	department = create_department("Manual Submission Test")
+	for email in ("test_manual_ss1@payroll.com", "test_manual_ss2@payroll.com"):
+		employee = make_employee(email, company=company_doc.name, department=department)
+		setup_salary_structure(employee, company_doc)
+
+	dates = get_start_end_dates("Monthly", nowdate())
+	payroll_entry = get_payroll_entry(
+		start_date=dates.start_date,
+		end_date=dates.end_date,
+		payable_account=company_doc.default_payroll_payable_account,
+		currency=company_doc.default_currency,
+		company=company_doc.name,
+		department=department,
+		cost_center="Main - _TC",
+	)
+	payroll_entry.submit()
+	return payroll_entry
+
+
+def assert_salary_slips_accrued(test, payroll_entry):
+	salary_slips = frappe.get_all(
+		"Salary Slip",
+		{"payroll_entry": payroll_entry.name},
+		["docstatus", "journal_entry", "net_pay"],
+	)
+	test.assertEqual(len(salary_slips), 2)
+	test.assertTrue(all(slip.docstatus == 1 for slip in salary_slips))
+
+	# every slip should be linked to the same accrual entry
+	journal_entries = {slip.journal_entry for slip in salary_slips}
+	test.assertEqual(len(journal_entries), 1)
+	journal_entry = journal_entries.pop()
+	test.assertTrue(journal_entry)
+
+	jea = frappe.qb.DocType("Journal Entry Account")
+	payable_credit = (
+		frappe.qb.from_(jea)
+		.select(Sum(jea.credit))
+		.where((jea.parent == journal_entry) & (jea.account == payroll_entry.payroll_payable_account))
+	).run()[0][0]
+	test.assertEqual(flt(payable_credit, 2), flt(sum(slip.net_pay for slip in salary_slips), 2))
 
 
 def get_payment_account():

@@ -404,6 +404,7 @@ def create_interview_feedback(data: str | dict, interview_name: str, interviewer
 def get_interviewer_list(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Interview", "read", throw=True)
 	filters = [
 		["Has Role", "parent", "like", f"%{txt}%"],
 		["Has Role", "role", "=", "interviewer"],

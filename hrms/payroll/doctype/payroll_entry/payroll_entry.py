@@ -94,12 +94,21 @@ class PayrollEntry(Document):
 
 		# check if salary slips were manually submitted
 		entries = frappe.db.count("Salary Slip", {"payroll_entry": self.name, "docstatus": 1})
-		if cint(entries) == len(self.employees):
+		# manually submitted slips still need an accrual entry via "Submit Salary Slip"
+		if cint(entries) == len(self.employees) and not self.get_sal_slip_list(ss_status=1):
 			self.set_onload("submitted_ss", True)
 
 	def validate(self):
 		self.number_of_employees = len(self.employees)
+		self.validate_exchange_rate()
 		self.set_status()
+
+	def validate_exchange_rate(self):
+		# exchange rate is set only by the form's currency trigger, so it can be 0 when created via API / import
+		if self.currency == erpnext.get_company_currency(self.company):
+			self.exchange_rate = 1
+		elif flt(self.exchange_rate) <= 0:
+			frappe.throw(_("Exchange Rate must be greater than zero"))
 
 	def set_status(self, status=None, update=False):
 		if not status:
@@ -268,6 +277,7 @@ class PayrollEntry(Document):
 
 	@frappe.whitelist()
 	def fill_employee_details(self) -> list[dict] | None:
+		frappe.has_permission("Company", "select", doc=self.company, throw=True)
 		filters = self.make_filters()
 		employees = get_employee_list(filters=filters, as_dict=True, ignore_match_conditions=True)
 		self.set("employees", [])
@@ -347,13 +357,13 @@ class PayrollEntry(Document):
 				# since this method is called via frm.call this doc needs to be updated manually
 				self.reload()
 
-	def get_sal_slip_list(self, ss_status, as_dict=False):
+	def get_sal_slip_list(self, ss_status, as_dict=False, for_update=False):
 		"""
 		Returns list of salary slips based on selected criteria
 		"""
 
 		ss = frappe.qb.DocType("Salary Slip")
-		ss_list = (
+		query = (
 			frappe.qb.from_(ss)
 			.select(ss.name, ss.salary_structure)
 			.where(
@@ -364,9 +374,11 @@ class PayrollEntry(Document):
 				& ((ss.journal_entry.isnull()) | (ss.journal_entry == ""))
 				& (Coalesce(ss.salary_slip_based_on_timesheet, 0) == self.salary_slip_based_on_timesheet)
 			)
-		).run(as_dict=as_dict)
+		)
+		if for_update:
+			query = query.for_update()
 
-		return ss_list
+		return query.run(as_dict=as_dict)
 
 	@frappe.whitelist(methods=["POST"])
 	def submit_salary_slips(self) -> None:
@@ -1838,6 +1850,9 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 	try:
 		submitted = []
 		unsubmitted = []
+		# slips submitted outside the payroll entry have no accrual entry yet
+		# lock them so a parallel submission waits and skips the slips accrued here
+		manually_submitted = payroll_entry.get_sal_slip_list(ss_status=1, as_dict=True, for_update=True)
 		frappe.flags.via_payroll_entry = True
 		count = 0
 		savepoint = "before_salary_slip_submission"
@@ -1861,12 +1876,12 @@ def submit_salary_slips_for_employees(payroll_entry, salary_slips, publish_progr
 					count * 100 / len(salary_slips), title=_("Submitting Salary Slips...")
 				)
 
-		if submitted:
-			payroll_entry.make_accrual_jv_entry(submitted)
+		if submitted or manually_submitted:
+			payroll_entry.make_accrual_jv_entry(submitted + manually_submitted)
 			payroll_entry.email_salary_slip(submitted)
 			payroll_entry.db_set({"salary_slips_submitted": 1, "status": "Submitted", "error_message": ""})
 
-		show_payroll_submission_status(submitted, unsubmitted, payroll_entry)
+		show_payroll_submission_status(submitted + manually_submitted, unsubmitted, payroll_entry)
 
 	except Exception as e:
 		if not frappe.in_test:
@@ -1896,15 +1911,18 @@ def get_payroll_entries_for_jv(
 	)
 
 	return (
-		frappe.qb.from_(PayrollEntry)
-		.select(PayrollEntry.name)
-		.where(PayrollEntry.docstatus == 1)
-		.where(PayrollEntry[searchfield].like("%%%s%%" % txt))
+		frappe.qb.get_query(
+			"Payroll Entry",
+			fields=["name"],
+			filters={"docstatus": 1, "name": ("like", f"%{txt}%")},
+			order_by="name",
+			limit=page_len,
+			offset=start,
+			ignore_permissions=False,
+		)
 		.where(PayrollEntry.name.notin(linked_entries))
-		.orderby(PayrollEntry.name)
-		.limit(page_len)
-		.offset(start)
-	).run()
+		.run()
+	)
 
 
 def get_employee_list(
@@ -1952,10 +1970,14 @@ def get_employee_list(
 def employee_query(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Employee", "select", throw=True)
 	filters = frappe._dict(filters)
 
 	if not filters.payroll_frequency:
 		frappe.throw(_("Select Payroll Frequency."))
+
+	if searchfield not in ("name", "employee_name"):
+		searchfield = "name"
 
 	employee_list = get_employee_list(
 		filters,

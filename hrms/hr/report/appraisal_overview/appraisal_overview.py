@@ -68,7 +68,20 @@ def get_columns() -> list[dict]:
 
 def get_data(filters: dict | None = None) -> list[dict]:
 	Appraisal = frappe.qb.DocType("Appraisal")
-	query = frappe.qb.from_(Appraisal).where(Appraisal.docstatus != 2)
+	query = (
+		frappe.qb.from_(Appraisal)
+		.where(Appraisal.docstatus != 2)
+		.where(
+			Appraisal.name.isin(
+				frappe.qb.get_query(
+					"Appraisal",
+					fields=["name"],
+					filters={"docstatus": ("!=", 2)},
+					ignore_permissions=False,
+				)
+			)
+		)
+	)
 
 	for condition in ["appraisal_cycle", "employee", "department", "designation", "company"]:
 		if filters.get(condition):

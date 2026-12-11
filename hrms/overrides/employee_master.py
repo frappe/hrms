@@ -10,6 +10,16 @@ from frappe.utils import add_years, cint, get_link_to_form, getdate
 
 from erpnext.setup.doctype.employee.employee import Employee
 
+SELF_SERVICE_ROLES = {"Employee", "Employee Self Service"}
+HR_MANAGED_FIELDS = (
+	"user_id",
+	"create_user_permission",
+	"company",
+	"leave_approver",
+	"expense_approver",
+	"shift_request_approver",
+)
+
 
 class EmployeeMaster(Employee):
 	def autoname(self):
@@ -27,25 +37,65 @@ class EmployeeMaster(Employee):
 
 		self.employee = self.name
 
+	def validate(self):
+		super().validate()
+		self.validate_hr_managed_fields()
 
-def validate_onboarding_process(doc, method=None):
-	"""Validates Employee Creation for linked Employee Onboarding"""
-	job_applicant = doc.get("job_applicant")
-	job_offer = doc.get("job_offer")
+	def validate_hr_managed_fields(self):
+		previous = self.get_doc_before_save()
+		if (
+			not previous
+			or self.flags.ignore_permissions
+			or previous.user_id != frappe.session.user
+			or self.can_manage_employees()
+		):
+			return
 
-	filters = {"docstatus": 1, "boarding_status": ("!=", "Completed")}
-	if job_offer:
-		filters["job_offer"] = job_offer
-	elif job_applicant:
-		filters["job_applicant"] = job_applicant
-	else:
+		meta = frappe.get_meta(self.doctype)
+		changed = [_(meta.get_label(field)) for field in HR_MANAGED_FIELDS if self.has_value_changed(field)]
+		if changed:
+			frappe.throw(
+				_("You cannot change {0} in your own employee record").format(", ".join(changed)),
+				frappe.PermissionError,
+			)
+
+	def can_manage_employees(self):
+		roles_with_write = {
+			perm.role
+			for perm in frappe.get_meta(self.doctype).permissions
+			if perm.write and not perm.permlevel
+		}
+		return bool((roles_with_write - SELF_SERVICE_ROLES) & set(frappe.get_roles()))
+
+
+def validate_onboarding_allows_creation(doc, method=None):
+	if not (doc.is_new() and doc.get("job_offer")):
 		return
 
-	employee_onboarding = frappe.get_all("Employee Onboarding", filters=filters)
-	if employee_onboarding:
-		onboarding = frappe.get_doc("Employee Onboarding", employee_onboarding[0].name)
-		onboarding.validate_employee_creation()
-		onboarding.db_set("employee", doc.name)
+	if onboarding := frappe.db.get_value(
+		"Employee Onboarding", {"job_offer": doc.job_offer, "docstatus": ("!=", 2)}
+	):
+		frappe.get_doc("Employee Onboarding", onboarding).validate_employee_creation()
+
+
+def set_onboarding_user(doc, method=None):
+	if not doc.user_id and (filters := get_open_onboarding_filters(doc)):
+		doc.user_id = frappe.db.get_value("Employee Onboarding", filters, "user")
+
+
+def link_onboarding(doc, method=None):
+	filters = get_open_onboarding_filters(doc)
+	if filters and (onboarding := frappe.db.get_value("Employee Onboarding", filters)):
+		frappe.get_doc("Employee Onboarding", onboarding).attach_employee(doc)
+
+
+def get_open_onboarding_filters(doc) -> dict | None:
+	filters = {"docstatus": ("!=", 2), "employee": ("is", "not set")}
+	if doc.get("job_offer"):
+		return {**filters, "job_offer": doc.job_offer}
+	if doc.get("job_applicant"):
+		return {**filters, "job_applicant": doc.job_applicant}
+	return None
 
 
 def publish_update(doc, method=None):

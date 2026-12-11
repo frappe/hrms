@@ -53,6 +53,9 @@ def get_approvers(doctype: str, txt: str, searchfield: str, start: int, page_len
 		frappe.throw(_("Employee {0} not found").format(filters.get("employee")), frappe.DoesNotExistError)
 
 	employee_department = filters.get("department") or employee.department
+	if employee_department != employee.department:
+		frappe.has_permission("Department", "read", doc=employee_department, throw=True)
+		frappe.has_permission("Employee", "read", doc=filters.get("employee"), throw=True)
 	if employee_department:
 		department_details = frappe.db.get_value(
 			"Department", {"name": employee_department}, ["lft", "rgt"], as_dict=True

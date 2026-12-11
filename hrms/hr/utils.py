@@ -125,23 +125,24 @@ def get_formatted_value(value, fieldtype):
 
 
 def delete_employee_work_history(details, employee, date):
-	filters = {}
-	for d in details:
-		for history in employee.internal_work_history:
-			if d.property == "Department" and history.department == d.new:
-				department = d.new
-				filters["department"] = department
-			if d.property == "Designation" and history.designation == d.new:
-				designation = d.new
-				filters["designation"] = designation
-			if d.property == "Branch" and history.branch == d.new:
-				branch = d.new
-				filters["branch"] = branch
-			if date and date == history.from_date:
-				filters["from_date"] = date
-	if filters:
-		frappe.db.delete("Employee Internal Work History", filters)
-		employee.save()
+	changes = {d.fieldname: d.new for d in details if d.fieldname in ("department", "designation", "branch")}
+	if not changes or not date:
+		return
+
+	for index in range(len(employee.internal_work_history) - 1, -1, -1):
+		history = employee.internal_work_history[index]
+		if not history.from_date or getdate(history.from_date) != getdate(date):
+			continue
+		if any(cstr(history.get(fieldname)) != cstr(value) for fieldname, value in changes.items()):
+			continue
+
+		employee.remove(history)
+		if index:
+			next_history = employee.internal_work_history[index : index + 1]
+			employee.internal_work_history[index - 1].to_date = (
+				add_days(next_history[0].from_date, -1) if next_history else None
+			)
+		break
 
 
 def update_to_date_in_work_history(employee, cancel):
@@ -305,6 +306,12 @@ def get_total_exemption_amount(declarations):
 
 @frappe.whitelist()
 def get_leave_period(from_date: str | datetime.date, to_date: str | datetime.date, company: str):
+	if not (
+		frappe.has_permission("Leave Period", "read") or frappe.has_permission("Leave Application", "read")
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
+
 	LeavePeriod = frappe.qb.DocType("Leave Period")
 	leave_period = (
 		frappe.qb.from_(LeavePeriod)
@@ -422,16 +429,13 @@ def update_previous_leave_allocation(
 	allocation = frappe.get_doc("Leave Allocation", allocation.name)
 	precision = allocation.precision("total_leaves_allocated")
 	annual_allocation = flt(annual_allocation, precision)
-	earned_leaves = flt(earned_leaves, precision)
 
 	if earned_leaves > 0 and e_leave_type.earned_leave_frequency != "Yearly":
-		leaves_left_in_annual_quota = max(
-			flt(annual_allocation - allocation.get_existing_leave_count(), precision), 0
-		)
+		leaves_left_in_annual_quota = max(annual_allocation - allocation.get_existing_leave_count(), 0)
 		earned_leaves = min(earned_leaves, leaves_left_in_annual_quota)
 
 	if earned_leaves > 0 and e_leave_type.max_leaves_allowed:
-		leaves_quota = flt(e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated, precision)
+		leaves_quota = e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated
 		if leaves_quota <= 0:
 			frappe.throw(
 				_(

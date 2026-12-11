@@ -1,7 +1,7 @@
 <div class="feedback-history mb-3">
 	{% if (feedback_history.length) { %}
 		{% for (let i=0, l=feedback_history.length; i<l; i++) { %}
-			<div class="feedback-content p-3 d-flex flex-row mt-3" data-name="{{ feedback_history[i].name }}">
+			<div class="feedback-content p-3 flex flex-row mt-3" data-name="{{ feedback_history[i].name }}">
 				<!-- Reviewer Info -->
 				<div class="reviewer-info mb-2 col-xs-3">
 					<div class="row">
@@ -11,11 +11,11 @@
 						<div class="col-xs-10">
 							<div class="ml-2">
 								<div class="title font-weight-bold">
-									{{ strip_html(feedback_history[i].reviewer_name) }}
+									{{ frappe.utils.escape_html(feedback_history[i].reviewer_name) }}
 								</div>
 								{% if (feedback_history[i].reviewer_designation) { %}
 									<div class="small text-muted">
-										{{ strip_html(feedback_history[i].reviewer_designation) }}
+										{{ frappe.utils.escape_html(feedback_history[i].reviewer_designation) }}
 									</div>
 								{% } %}
 							</div>
@@ -37,7 +37,7 @@
 				</div>
 
 				<!-- Feedback Date & Link -->
-				<div class="feedback-info col-xs-3 d-flex flex-row justify-content-end align-items-baseline">
+				<div class="feedback-info col-xs-3 flex flex-row justify-end items-baseline">
 					<div class="time small text-muted mr-2">
 						{{ frappe.datetime.comment_when(feedback_history[i].added_on) }}
 					</div>
@@ -51,7 +51,7 @@
 		{% } %}
 
 	{% } else { %}
-		<div class="no-feedback d-flex flex-col justify-content-center align-items-center text-muted">
+		<div class="no-feedback flex flex-col justify-center items-center text-muted">
 			<span>{{ __("No feedback has been received yet") }}</span>
 		</div>
 	{% } %}

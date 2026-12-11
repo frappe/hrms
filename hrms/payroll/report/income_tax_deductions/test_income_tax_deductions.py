@@ -11,7 +11,7 @@ from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 )
 from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 from hrms.payroll.report.income_tax_deductions.income_tax_deductions import execute
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_company_restricted_user
 
 
 class TestIncomeTaxDeductions(HRMSTestSuite):
@@ -57,3 +57,14 @@ class TestIncomeTaxDeductions(HRMSTestSuite):
 		}
 
 		self.assertEqual(result[1][0], expected_data)
+
+	def test_report_shows_only_permitted_salary_slips(self):
+		filters = frappe._dict({"company": "_Test Company"})
+		user = make_company_restricted_user(
+			"test_tax_deductions_hr@example.com", "_Test Company with perpetual inventory", "HR User"
+		)
+
+		with self.set_user(user):
+			self.assertEqual(execute(filters)[1], [])
+
+		self.assertTrue(execute(filters)[1])
