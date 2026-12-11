@@ -154,10 +154,12 @@ studio_app_boot = {
 
 permission_query_conditions = {
 	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.get_permission_query_conditions",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.get_permission_query_conditions",
 }
 
 has_permission = {
 	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.has_permission",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
 }
 
 # DocType Class
