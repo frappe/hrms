@@ -7,9 +7,9 @@
 					{{ props.doc.shift_type }}
 				</div>
 				<div class="text-xs font-normal text-gray-500">
-					<span>{{ props.doc.shift_dates || getShiftDates(props.doc) }}</span>
+					<bdi>{{ props.doc.shift_dates || getShiftDates(props.doc) }}</bdi>
 					<span v-if="props.doc.end_date" class="whitespace-pre"> &middot; </span>
-					<span v-if="props.doc.end_date" class="whitespace-nowrap">{{ __("{0}d", [props.doc.total_shift_days || getTotalShiftDays(props.doc)]) }}</span>
+					<bdi v-if="props.doc.end_date" class="whitespace-nowrap">{{ __("{0}d", [props.doc.total_shift_days || getTotalShiftDays(props.doc)]) }}</bdi>
 				</div>
 			</div>
 		</template>
