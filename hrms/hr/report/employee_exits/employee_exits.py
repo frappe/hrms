@@ -113,6 +113,14 @@ def get_data(filters):
 		.distinct()
 		.where(
 			(fn.Coalesce(fn.Cast(employee.relieving_date, "char"), "") != "")
+			& employee.name.isin(
+				frappe.qb.get_query(
+					"Employee",
+					fields=["name"],
+					filters={"relieving_date": ("is", "set")},
+					ignore_permissions=False,
+				)
+			)
 			& ((interview.name.isnull()) | ((interview.name.isnotnull()) & (interview.docstatus != 2)))
 			& ((fnf.name.isnull()) | ((fnf.name.isnotnull()) & (fnf.docstatus != 2)))
 		)
