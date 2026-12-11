@@ -14,7 +14,7 @@
 				<div class="text-base-medium text-ink-gray-8">{{ __("Skills") }}</div>
 				{% for (const d of skills_average_rating) { %}
 				<div class="if-skills__row">
-					<span class="if-skills__name text-base text-ink-gray-7">{{ d.skill }}</span>
+					<span class="if-skills__name text-base text-ink-gray-7">{{ frappe.utils.escape_html(d.skill) }}</span>
 					<span class="if-skills__bar">{%= frappe.ui.progress.html({ value: d.rating * 100, size: "md" }) %}</span>
 					<span class="if-skills__value text-base text-ink-gray-8">{{ (d.rating * 5).toFixed(1) }}</span>
 				</div>
@@ -29,7 +29,7 @@
 				{% for (const p of panel) { %}
 				<div class="if-panel__row">
 					{%= frappe.ui.avatar.html({ label: p.name, image: p.image, size: "sm", theme: "auto" }) %}
-					<span class="if-panel__name text-p-base text-ink-gray-8">{{ p.name }}</span>
+					<span class="if-panel__name text-p-base text-ink-gray-8">{{ frappe.utils.escape_html(p.name) }}</span>
 					{% if (p.result) { %}
 					<span class="if-panel__result">{%= frappe.ui.badge.html({ label: __(p.result), theme: p.result == "Rejected" ? "red" : "gray" }) %}</span>
 					<span class="if-panel__score text-p-base text-ink-gray-8">{{ p.score.toFixed(1) }}</span>
@@ -53,7 +53,7 @@
 				{%= frappe.ui.avatar.html({ label: f.reviewer_name || f.user, size: "xl", theme: "auto" }) %}
 			</div>
 			<div class="if-review__body">
-				<a class="text-base-medium text-ink-gray-8" data-open-feedback href="{{ frappe.utils.get_form_link('Interview Feedback', f.name) }}">{{ strip_html(f.reviewer_name || f.user) }}</a>
+				<a class="text-base-medium text-ink-gray-8" data-open-feedback href="{{ frappe.utils.get_form_link('Interview Feedback', f.name) }}">{{ frappe.utils.escape_html(f.reviewer_name || f.user) }}</a>
 				{% if (f.feedback) { %}
 				<div class="if-review__comment text-p-base text-ink-gray-7">{{ f.feedback }}</div>
 				{% } %}
