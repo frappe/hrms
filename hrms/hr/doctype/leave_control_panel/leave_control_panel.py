@@ -91,7 +91,7 @@ class LeaveControlPanel(Document):
 		frappe.publish_realtime(
 			"completed_bulk_leave_allocation",
 			message={"success": success, "failure": failure},
-			doctype="Bulk Salary Structure Assignment",
+			user=frappe.session.user,
 			after_commit=True,
 		)
 
@@ -132,7 +132,7 @@ class LeaveControlPanel(Document):
 		frappe.publish_realtime(
 			"completed_bulk_leave_policy_assignment",
 			message={"success": success, "failure": failure},
-			doctype="Bulk Salary Structure Assignment",
+			user=frappe.session.user,
 			after_commit=True,
 		)
 
