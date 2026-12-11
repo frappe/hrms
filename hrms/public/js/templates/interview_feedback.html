@@ -3,7 +3,7 @@
 	<div class="if-summary">
 		<div class="if-rating">
 			<div class="if-rating__score text-6xl-semibold">{{ average_rating.toFixed(1) }}</div>
-			{%= frappe.ui.rating.html({ value: average_rating }) %}
+			{%= hrms.hiring.rating_html(average_rating) %}
 			<div class="text-p-base text-ink-gray-5">
 				{{ feedbacks.length == 1 ? __("1 review") : __("{0} reviews", [feedbacks.length]) }}
 			</div>
@@ -59,7 +59,7 @@
 				{% } %}
 			</div>
 			<div class="if-review__meta">
-				{%= frappe.ui.rating.html({ value: f.total_score }) %}
+				{%= hrms.hiring.rating_html(f.total_score) %}
 				<span class="text-p-base text-ink-gray-5">{%= frappe.datetime.comment_when(f.added_on) %}</span>
 			</div>
 		</div>
