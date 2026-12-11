@@ -150,7 +150,19 @@ before_app_uninstall = "hrms.setup.before_app_uninstall"
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
 # }
 
+<<<<<<< HEAD
 has_upload_permission = {"Employee": "erpnext.setup.doctype.employee.employee.has_upload_permission"}
+=======
+permission_query_conditions = {
+	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.get_permission_query_conditions",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.get_permission_query_conditions",
+}
+
+has_permission = {
+	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.has_permission",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
+}
+>>>>>>> cca98ed (fix: show users only their own PWA notifications)
 
 # DocType Class
 # ---------------
