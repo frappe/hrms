@@ -247,21 +247,9 @@ def parse_content(row: frappe._dict):
 
 def get_private(employee: str) -> dict:
 	bank_fields = get_bank_fields()
-	values = frappe.db.get_value(
-		"Employee",
-		employee,
-		[
-			*PERSONAL_FIELDS,
-			*CONTACT_FIELDS,
-			*EMERGENCY_FIELDS,
-			*EMPLOYMENT_FIELDS,
-			"department",
-			"branch",
-			*bank_fields,
-		],
-		as_dict=True,
-	)
-	pick = lambda fields: {field: values.get(field) for field in fields}  # noqa: E731
+	doc = frappe.get_doc("Employee", employee)
+	doc.apply_fieldlevel_read_permissions()
+	pick = lambda fields: {field: doc.get(field) for field in fields}  # noqa: E731
 	bank = pick(bank_fields)
 	# the profile shows which account, not the whole number
 	bank["bank_ac_no"] = mask(bank["bank_ac_no"])
@@ -432,14 +420,17 @@ def get_bank_number(employee: str, request: str | None = None) -> dict:
 	if request:
 		doc = frappe.get_doc("Bank Details Change Request", request)
 		doc.check_permission("read")
+		doc.apply_fieldlevel_read_permissions()
 		if doc.employee != employee:
 			frappe.throw(_("{0} is not a request of {1}").format(request, employee), frappe.PermissionError)
-		values = {"bank_ac_no": doc.bank_ac_no, "iban": doc.iban}
+		values = {"bank_ac_no": doc.get("bank_ac_no"), "iban": doc.get("iban")}
 		make_access_log(doctype=doc.doctype, document=doc.name, method="get_bank_number")
 	else:
 		if not frappe.has_permission("Employee", "read", doc=employee):
 			frappe.throw(_("Not permitted to see this bank account"), frappe.PermissionError)
-		values = frappe.db.get_value("Employee", employee, ["bank_ac_no", "iban"], as_dict=True)
+		doc = frappe.get_doc("Employee", employee)
+		doc.apply_fieldlevel_read_permissions()
+		values = {"bank_ac_no": doc.get("bank_ac_no"), "iban": doc.get("iban")}
 		make_access_log(doctype="Employee", document=employee, method="get_bank_number")
 	return values
 
@@ -551,10 +542,14 @@ def save_details(values: dict | str, employee: str | None = None) -> dict:
 
 	doc = frappe.get_doc("Employee", employee)
 	meta = frappe.get_meta("Employee")
+	masked = {df.fieldname for df in meta.get_masked_fields()}
+	readable = doc.get_permlevel_access("read")
 	for field, value in values.items():
 		df = meta.get_field(field)
 		if not df:
 			frappe.throw(_("You cannot change {0} here").format(field))
+		if field in masked or (df.permlevel and df.permlevel not in readable):
+			continue
 		doc.set(field, clean_value(doc, df, value))
 	if values.get("bank_ac_no"):
 		doc.salary_mode = "Bank"
