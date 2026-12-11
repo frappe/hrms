@@ -641,11 +641,15 @@ def get_expense_approval_details(employee: str) -> dict:
 			"approver",
 		)
 
-	expense_approver_name = frappe.db.get_value("User", expense_approver, "full_name", cache=True)
+	expense_approver_name, expense_approver_email = frappe.db.get_value(
+		"User", expense_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "expense_approvers")
 
 	if expense_approver and expense_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": expense_approver, "full_name": expense_approver_name})
+		department_approvers.append(
+			{"name": expense_approver, "full_name": expense_approver_name, "email": expense_approver_email}
+		)
 
 	return dict(
 		expense_approver=expense_approver,
