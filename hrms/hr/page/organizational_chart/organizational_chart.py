@@ -7,6 +7,7 @@ from datetime import date
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
 from frappe.utils import add_days, cint, escape_html, getdate
 
 from hrms.utils.holiday_list import get_holiday_list_ranges_for_employees, get_holidays_in_ranges_map
@@ -59,7 +60,7 @@ def get_allowed_companies() -> list[str]:
 	"""HR sees every company they have access to. An employee sees only their own, and only if HR
 	Settings allows it: reading the Company list is a far wider permission than working there."""
 	companies = frappe.get_list("Company", pluck="name", order_by="name")
-	if can_read_all_employees():
+	if can_read_all_employees(companies):
 		return companies
 	if not is_shown_to_all_employees():
 		return []
@@ -70,10 +71,28 @@ def get_allowed_companies() -> list[str]:
 	return [company for company in companies if company == own_company]
 
 
-def can_read_all_employees() -> bool:
-	return frappe.has_permission("Employee", ptype="read") and not frappe.permissions.get_user_permissions(
+def can_read_all_employees(companies: list[str]) -> bool:
+	if not companies:
+		return False
+	if not frappe.has_permission("Employee", ptype="read") or frappe.permissions.get_user_permissions(
 		frappe.session.user
-	).get("Employee")
+	).get("Employee"):
+		return False
+	if not frappe.build_match_conditions("Employee"):
+		return True
+
+	filters = {"company": ("in", companies), "status": "Active"}
+	Employee = frappe.qb.DocType("Employee")
+	permitted = (
+		frappe.qb.from_(Employee)
+		.select(Count(Employee.name))
+		.where(
+			Employee.name.isin(
+				frappe.qb.get_query("Employee", fields=["name"], filters=filters, ignore_permissions=False)
+			)
+		)
+	).run()[0][0]
+	return permitted == frappe.db.count("Employee", filters)
 
 
 def is_shown_to_all_employees() -> bool:
