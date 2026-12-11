@@ -102,6 +102,54 @@ class SalaryStructureAssignment(Document):
 	def on_update_after_submit(self):
 		self.validate_cost_centers()
 
+	def before_cancel(self):
+		self.validate_no_submitted_salary_slips()
+
+	def validate_no_submitted_salary_slips(self):
+		if not (salary_slips := self.get_submitted_salary_slips()):
+			return
+
+		frappe.throw(
+			_("Cannot cancel Salary Structure Assignment: {0} as it is used in Salary Slips: {1}").format(
+				frappe.bold(self.name),
+				", ".join(get_link_to_form("Salary Slip", salary_slip) for salary_slip in salary_slips),
+			),
+			title=_("Salary Structure Assignment In Use"),
+		)
+
+	def get_submitted_salary_slips(self) -> list[str]:
+		"""Slips store no link to their assignment, so match by dates: the slip's period overlaps
+		this assignment's (until the next one starts) and the slip was saved after it was created."""
+		next_from_date = frappe.db.get_value(
+			"Salary Structure Assignment",
+			{
+				"employee": self.employee,
+				"company": self.company,
+				"from_date": (">", self.from_date),
+				"docstatus": 1,
+			},
+			"from_date",
+			order_by="from_date asc",
+		)
+
+		SalarySlip = frappe.qb.DocType("Salary Slip")
+		query = (
+			frappe.qb.from_(SalarySlip)
+			.select(SalarySlip.name)
+			.where(
+				(SalarySlip.employee == self.employee)
+				& (SalarySlip.company == self.company)
+				& (SalarySlip.docstatus == 1)
+				& (SalarySlip.end_date >= self.from_date)
+				& (SalarySlip.modified >= self.creation)
+			)
+			.orderby(SalarySlip.start_date)
+		)
+		if next_from_date:
+			query = query.where(SalarySlip.start_date < next_from_date)
+
+		return query.run(pluck=True)
+
 	def validate_dates(self):
 		joining_date, relieving_date = frappe.db.get_value(
 			"Employee", self.employee, ["date_of_joining", "relieving_date"]
