@@ -26,7 +26,7 @@ frappe.ui.form.on("HR Settings", {
 		frm.add_custom_button(__("Cloud Settings"), async () => {
 			try {
 				await frappe.require("cloud_settings.bundle.js");
-				await hrms.cloud_settings.open({ tab: "billing" });
+				await hrms.cloud_settings.open();
 			} catch (error) {
 				frappe.msgprint({
 					title: __("Cloud Settings"),
