@@ -197,14 +197,13 @@ async function get_decided_drafts(job_applicant) {
 const RESULT_BADGE_THEMES = { Cleared: "green", Rejected: "red" };
 
 function open_submit_results_dialog({ drafts, on_confirm, on_cancel }) {
-	const list = new frappe.ui.List({
-		variant: "flat",
-		items: drafts.map(({ name, interview_type, status }) => ({
-			id: name,
+	const rows = hrms.hiring.rows_html(
+		drafts.map(({ interview_type, status }) => ({
 			title: interview_type,
 			badge: { label: __(status), theme: RESULT_BADGE_THEMES[status] },
 		})),
-	});
+		{ flat: true },
+	);
 	const note = frappe.utils.escape_html(__("Submitted interviews can't be edited."));
 	const dialog = hrms.hiring.open_confirm_dialog({
 		title:
@@ -215,7 +214,7 @@ function open_submit_results_dialog({ drafts, on_confirm, on_cancel }) {
 		primary_label: __("Submit and create offer"),
 		on_confirm,
 	});
-	dialog.fields_dict.body.$wrapper.prepend(list.$el);
+	dialog.fields_dict.body.$wrapper.prepend(rows);
 	dialog.onhide = () => on_cancel?.();
 }
 
