@@ -36,6 +36,7 @@ class PayrollSettings(Document):
 		sender_copy: DF.Link | None
 		sender_email: DF.Data | None
 		show_leave_balances_in_salary_slip: DF.Check
+		split_salary_on_assignment_change: DF.Check
 	# end: auto-generated types
 
 	def validate(self):
@@ -54,12 +55,12 @@ class PayrollSettings(Document):
 		frappe.clear_cache()
 
 	def toggle_rounded_total(self):
-		self.disable_rounded_total = cint(self.disable_rounded_total)
+		disable_rounded_total = cint(self.disable_rounded_total)
 		make_property_setter(
 			"Salary Slip",
 			"rounded_total",
 			"hidden",
-			self.disable_rounded_total,
+			disable_rounded_total,
 			"Check",
 			validate_fields_for_doctype=False,
 		)
@@ -67,7 +68,7 @@ class PayrollSettings(Document):
 			"Salary Slip",
 			"rounded_total",
 			"print_hide",
-			self.disable_rounded_total,
+			disable_rounded_total,
 			"Check",
 			validate_fields_for_doctype=False,
 		)
