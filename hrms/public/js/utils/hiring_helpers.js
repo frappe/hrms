@@ -61,6 +61,44 @@ hrms.hiring.open_confirm_dialog = ({
 	return dialog;
 };
 
+/** Read-only stars for a rating out of 5, in half steps, drawn by the desk Rating formatter. */
+hrms.hiring.rating_html = (value, { size } = {}) => {
+	const rating = Math.max(0, Math.min(5, Number(value) || 0));
+	const label = frappe.utils.escape_html(__("{0} out of {1}", [flt(rating, 1), 5]));
+	const size_attr = size ? ` data-size="${size}"` : "";
+	return `<span class="hiring-rating"${size_attr} role="img" aria-label="${label}">${frappe.form.formatters.Rating(
+		rating / 5,
+		{},
+	)}</span>`;
+};
+
+/**
+ * Rows of `{title, subtitle, href, badge: {label, theme}, controls}` in a box, or without one
+ * when `flat`. Title and subtitle are escaped. `controls` is markup the caller builds.
+ */
+hrms.hiring.rows_html = (items, { flat = false } = {}) => {
+	const escape = frappe.utils.escape_html;
+	const rows = items.map(({ title, subtitle, href, badge, controls }) => {
+		const tag = href ? "a" : "div";
+		const link = href ? ` href="${escape(href)}"` : "";
+		const sub = subtitle
+			? `<span class="hiring-rows__subtitle">${escape(subtitle)}</span>`
+			: "";
+		const badge_html = badge
+			? frappe.ui.badge.html({ ...badge, css_class: "hiring-rows__badge" })
+			: "";
+		const controls_html = controls
+			? `<span class="hiring-rows__controls">${controls}</span>`
+			: "";
+		return `<${tag} class="hiring-rows__row"${link}>
+			<span class="hiring-rows__text">
+				<span class="hiring-rows__title">${escape(title)}</span>${sub}
+			</span>${badge_html}${controls_html}
+		</${tag}>`;
+	});
+	return `<div class="hiring-rows"${flat ? ' data-variant="flat"' : ""}>${rows.join("")}</div>`;
+};
+
 /** Stage colours, shared by the applicant form pill and the applicant list. */
 hrms.hiring.STAGE_THEMES = {
 	Applied: "gray",

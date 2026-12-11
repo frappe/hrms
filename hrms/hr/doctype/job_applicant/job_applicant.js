@@ -257,23 +257,20 @@ frappe.ui.form.on("Job Applicant", {
 	make_dashboard: function (frm, interviews) {
 		const can_open = frappe.model.can_read("Interview");
 		const items = interviews.map((interview) => ({
-			id: interview.name,
 			title: interview.interview_type,
 			subtitle: hrms.format_interview_time(interview.scheduled_on, interview.from_time),
-			href: can_open
-				? `/desk/${frappe.router.slug("Interview")}/${encodeURIComponent(interview.name)}`
-				: undefined,
-			controls: () => [
+			href: can_open ? frappe.utils.get_form_link("Interview", interview.name) : undefined,
+			controls: [
 				interview.average_rating > 0
-					? frappe.ui.rating({ value: interview.average_rating, step: 0.5, size: "xs" })
-					: null,
-				frappe.ui.badge(hrms.hiring.get_interview_badge(interview)),
-			],
+					? hrms.hiring.rating_html(interview.average_rating, { size: "xs" })
+					: "",
+				frappe.ui.badge.html(hrms.hiring.get_interview_badge(interview)),
+			].join(""),
 		}));
 		frm.fields_dict.interview_summary_html.$wrapper
 			.addClass("mb-4")
 			.empty()
-			.append(new frappe.ui.List({ items }).$el);
+			.append(hrms.hiring.rows_html(items));
 		frm.toggle_display("interview_summary_section", true);
 	},
 });
