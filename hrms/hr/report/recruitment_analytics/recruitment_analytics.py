@@ -127,6 +127,16 @@ def get_staffing_plan(filters):
 		.on(StaffingPlanDetail.parent == StaffingPlan.name)
 		.where(StaffingPlan.to_date > filters.on_date)
 		.where(StaffingPlan.company == filters.company)
+		.where(
+			StaffingPlan.name.isin(
+				frappe.qb.get_query(
+					"Staffing Plan",
+					fields=["name"],
+					filters={"company": filters.company},
+					ignore_permissions=False,
+				)
+			)
+		)
 		.select(
 			StaffingPlan.name,
 			StaffingPlan.department,
@@ -146,7 +156,7 @@ def get_staffing_plan(filters):
 def get_job_opening(sp_list, filters):
 	job_opening_filters = [["staffing_plan", "IN", sp_list], ["company", "=", filters.company]]
 
-	job_openings = frappe.get_all(
+	job_openings = frappe.get_list(
 		"Job Opening", filters=job_opening_filters, fields=["name", "staffing_plan"]
 	)
 
@@ -168,7 +178,7 @@ def get_job_applicant(jo_list):
 	jo_ja_map = {}
 	ja_list = []
 
-	applicants = frappe.get_all(
+	applicants = frappe.get_list(
 		"Job Applicant",
 		filters=[["job_title", "IN", jo_list]],
 		fields=["name", "job_title", "applicant_name", "status"],
@@ -189,7 +199,7 @@ def get_job_offer(ja_list, filters=None):
 	ja_joff_map = {}
 	job_offer_filters = [["job_applicant", "IN", ja_list], ["company", "=", filters.company]]
 
-	offers = frappe.get_all(
+	offers = frappe.get_list(
 		"Job Offer",
 		filters=job_offer_filters,
 		fields=["name", "job_applicant", "status", "offer_date", "designation"],
