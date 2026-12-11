@@ -34,6 +34,46 @@ class AppointmentLetter(Document):
 			self.appointment_letter_template = self.appointment_letter_template or get_default_template()
 			self.letter_body = self.get_template_body()
 
+<<<<<<< HEAD
+=======
+	def on_communication_update(self, communication):
+		if (
+			self.employee_onboarding
+			and self.is_sent_to_applicant(communication)
+			and self.has_permission("email")
+		):
+			mark_appointment_letter_sent(self.employee_onboarding)
+
+		update_parent_document_on_communication(communication)
+
+	def is_addressed_to_applicant(self, communication) -> bool:
+		recipients = {parse_addr(email)[1].lower() for email in split_emails(communication.recipients or "")}
+		return (self.applicant_email or "").lower() in recipients
+
+	def is_sent_to_applicant(self, communication) -> bool:
+		return (
+			communication.communication_type == "Communication"
+			and communication.sent_or_received == "Sent"
+			and self.is_addressed_to_applicant(communication)
+		)
+
+	def has_email_to_applicant(self, exclude: str) -> bool:
+		emails = frappe.get_all(
+			"Communication",
+			filters={
+				"reference_doctype": self.doctype,
+				"reference_name": self.name,
+				"name": ["!=", exclude],
+			},
+			fields=["communication_type", "sent_or_received", "recipients"],
+		)
+		return any(self.is_sent_to_applicant(email) for email in emails)
+
+	def on_trash(self):
+		if self.employee_onboarding:
+			reopen_appointment_letter(self.employee_onboarding)
+
+>>>>>>> 0224c9c (fix: check access before status changes)
 	def validate(self):
 		if not self.working_hours:
 			self.working_hours = get_working_hours(self.start_time, self.end_time)
