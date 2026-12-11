@@ -58,6 +58,10 @@ class JobApplicant(Document):
 		self.set_onload("employee", employee)
 
 	def autoname(self):
+		if frappe.flags.in_web_form:
+			self.name = f"{self.email_id}-{frappe.generate_hash(length=5)}"
+			return
+
 		self.name = self.email_id
 
 		# applicant can apply more than once for a different job title or reapply
@@ -78,8 +82,16 @@ class JobApplicant(Document):
 	def before_insert(self):
 		if self.job_title:
 			job_opening = frappe.db.get_value(
-				"Job Opening", self.job_title, ["status", "prevent_duplicate_applicant"], as_dict=True
+				"Job Opening",
+				self.job_title,
+				["status", "publish", "prevent_duplicate_applicant"],
+				as_dict=True,
 			)
+			if frappe.flags.in_web_form and not (
+				job_opening and job_opening.publish and job_opening.status == "Open"
+			):
+				frappe.throw(_("This job opening is not accepting applications"), title=_("Not Allowed"))
+
 			if not job_opening:
 				return
 
