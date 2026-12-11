@@ -2880,6 +2880,13 @@ def enqueue_email_salary_slips(names: list | str) -> None:
 	if isinstance(names, str):
 		names = json.loads(names)
 
+	names = list(dict.fromkeys(names))
+	if len(names) > 2500:
+		frappe.throw(
+			_("You can email at most 2500 salary slips at a time."),
+			title=_("Too Many Salary Slips"),
+		)
+
 	for name in names:
 		frappe.has_permission("Salary Slip", "read", name, throw=True)
 
