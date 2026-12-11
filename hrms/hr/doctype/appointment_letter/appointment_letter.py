@@ -70,7 +70,11 @@ class AppointmentLetter(Document):
 			self.letter_body = self.get_template_body()
 
 	def on_communication_update(self, communication):
-		if self.employee_onboarding and self.is_sent_to_applicant(communication):
+		if (
+			self.employee_onboarding
+			and self.is_sent_to_applicant(communication)
+			and self.has_permission("email")
+		):
 			mark_appointment_letter_sent(self.employee_onboarding)
 
 		update_parent_document_on_communication(communication)

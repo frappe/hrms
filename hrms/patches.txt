@@ -76,3 +76,4 @@ hrms.patches.v16_0.setup_preboarding_candidate
 hrms.patches.v16_0.ignore_user_permissions_for_default_employee_advance_account
 hrms.patches.v16_0.show_employee_name_in_links
 hrms.patches.v16_0.add_nda_activity_to_boarding_templates
+hrms.patches.v16_0.remove_shift_request_submit_from_ess
