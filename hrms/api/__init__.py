@@ -140,6 +140,9 @@ def are_push_notifications_enabled() -> bool:
 # Attendance
 @frappe.whitelist()
 def get_attendance_calendar_events(from_date: str, to_date: str) -> dict[str, str]:
+	from hrms.hr.utils import validate_date_range_length
+
+	validate_date_range_length(from_date, to_date)
 	employee = get_current_employee()
 	holidays = get_holidays_for_calendar(employee, from_date, to_date)
 	attendance = get_attendance_for_calendar(employee, from_date, to_date)
@@ -747,23 +750,23 @@ def upload_base64_file(
 
 	from frappe.handler import ALLOWED_MIMETYPES
 
+	frappe.has_permission(dt, "write", dn, throw=True)
+
 	decoded_content = base64.b64decode(content)
 	content_type = guess_type(filename)[0]
 	if content_type not in ALLOWED_MIMETYPES:
 		frappe.throw(_("You can only upload JPG, PNG, PDF, TXT or Microsoft documents."))
 
+	file_content = decoded_content
 	if content_type.startswith("image/jpeg"):
-		# transpose the image according to the orientation tag, and remove the orientation data
 		with Image.open(io.BytesIO(decoded_content)) as image:
-			transpose_img = ImageOps.exif_transpose(image)
-			# convert the image back to bytes
-			file_content = io.BytesIO()
-			transpose_img.save(file_content, format="JPEG")
-			file_content = file_content.getvalue()
-	else:
-		file_content = decoded_content
-
-	frappe.has_permission(dt, "write", dn, throw=True)
+			if image.width * image.height <= Image.MAX_IMAGE_PIXELS:
+				# transpose the image according to the orientation tag, and remove the orientation data
+				transpose_img = ImageOps.exif_transpose(image)
+				# convert the image back to bytes
+				file_content = io.BytesIO()
+				transpose_img.save(file_content, format="JPEG")
+				file_content = file_content.getvalue()
 
 	return frappe.get_doc(
 		{
