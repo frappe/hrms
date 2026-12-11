@@ -2,6 +2,11 @@
 # yarn lockfile v1
 
 
+"@frappe/cloud-sdk@^0.7.1":
+  version "0.7.1"
+  resolved "https://registry.yarnpkg.com/@frappe/cloud-sdk/-/cloud-sdk-0.7.1.tgz#e1d055e3ec4ac72bd9e11696797686b1c7637bf9"
+  integrity sha512-71kCm8FQ8aG3s2gKg5vfn5bfnHt7GCsJS4NyL2WGARxKuDgkJk+J9To2hvghsA9EAMdj6/449nmdx8anxkttuA==
+
 base64-arraybuffer@^1.0.2:
   version "1.0.2"
   resolved "https://registry.yarnpkg.com/base64-arraybuffer/-/base64-arraybuffer-1.0.2.tgz#1c37589a7c4b0746e34bd1feb951da2df01c1bdc"
