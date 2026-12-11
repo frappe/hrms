@@ -63,8 +63,9 @@
  "fields": [
   {
    "fieldname": "retirement_age",
-   "fieldtype": "Data",
-   "label": "Retirement Age (In Years)"
+   "fieldtype": "Int",
+   "label": "Retirement Age (In Years)",
+   "non_negative": 1
   },
   {
    "default": "Naming Series",
@@ -374,7 +375,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-10-27 16:22:38.481405",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "HR Settings",
