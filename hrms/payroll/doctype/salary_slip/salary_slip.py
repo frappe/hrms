@@ -366,6 +366,30 @@ class SalarySlip(TransactionBase):
 
 		delete_employee_benefit_ledger_entry("salary_slip", self.name)
 		self.delete_unsent_emails()
+		self.reset_payroll_entry_if_last_slip()
+
+	def reset_payroll_entry_if_last_slip(self):
+		if not self.payroll_entry:
+			return
+
+		payroll_entry = frappe.db.get_value(
+			"Payroll Entry",
+			self.payroll_entry,
+			["docstatus", "salary_slips_created", "salary_slips_submitted"],
+			as_dict=True,
+		)
+		if (
+			not payroll_entry
+			or payroll_entry.docstatus != 1
+			or not payroll_entry.salary_slips_created
+			or payroll_entry.salary_slips_submitted
+		):
+			return
+
+		if frappe.db.exists("Salary Slip", {"payroll_entry": self.payroll_entry, "name": ("!=", self.name)}):
+			return
+
+		frappe.db.set_value("Payroll Entry", self.payroll_entry, "salary_slips_created", 0)
 
 	def get_status(self):
 		if self.docstatus == 2:
