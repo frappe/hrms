@@ -111,6 +111,10 @@ class Interview(Document):
 	def reschedule_interview(
 		self, scheduled_on: datetime.date, from_time: datetime.time, to_time: datetime.time
 	) -> None:
+		self.check_permission("write")
+		if self.docstatus != 0:
+			frappe.throw(_("Only draft interviews can be rescheduled"), title=_("Not Allowed"))
+
 		if (
 			getdate(scheduled_on) == getdate(self.scheduled_on)
 			and get_time(from_time) == get_time(self.from_time)
