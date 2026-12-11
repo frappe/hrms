@@ -40,7 +40,8 @@
   {
    "fieldname": "longitude",
    "fieldtype": "Float",
-   "label": "Longitude"
+   "label": "Longitude",
+   "precision": "7"
   },
   {
    "fieldname": "section_break_xxli",
@@ -54,7 +55,8 @@
   {
    "fieldname": "latitude",
    "fieldtype": "Float",
-   "label": "Latitude"
+   "label": "Latitude",
+   "precision": "7"
   },
   {
    "fieldname": "fetch_geolocation",
@@ -69,7 +71,7 @@
    "link_fieldname": "shift_location"
   }
  ],
- "modified": "2026-10-05 15:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Shift Location",
