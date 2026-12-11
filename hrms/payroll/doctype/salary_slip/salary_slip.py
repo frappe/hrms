@@ -268,6 +268,9 @@ class SalarySlip(TransactionBase):
 
 	def publish_update(self):
 		employee_user = frappe.db.get_value("Employee", self.employee, "user_id", cache=True)
+		if not employee_user:
+			return
+
 		frappe.publish_realtime(
 			event="hrms:update_salary_slips",
 			message={"employee": self.employee},
