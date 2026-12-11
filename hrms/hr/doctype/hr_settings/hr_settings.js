@@ -17,6 +17,26 @@ frappe.ui.form.on("HR Settings", {
 				},
 			};
 		});
+		frm.trigger("add_cloud_settings_button");
+	},
+
+	add_cloud_settings_button(frm) {
+		if (!frappe.boot.cloud_settings?.enabled) return;
+
+		frm.add_custom_button(__("Cloud Settings"), async () => {
+			try {
+				await frappe.require("cloud_settings.bundle.js");
+				await hrms.cloud_settings.open({ tab: "billing" });
+			} catch (error) {
+				frappe.msgprint({
+					title: __("Cloud Settings"),
+					message: frappe.utils.escape_html(
+						error?.message || __("Could not open Cloud Settings."),
+					),
+					indicator: "red",
+				});
+			}
+		});
 	},
 });
 
