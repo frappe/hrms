@@ -15,6 +15,7 @@ from frappe.utils import (
 	add_months,
 	comma_and,
 	cstr,
+	date_diff,
 	flt,
 	format_datetime,
 	formatdate,
@@ -196,6 +197,16 @@ def validate_dates(doc, from_date, to_date, restrict_future_dates=True):
 		frappe.throw(_("From date can not be less than employee's joining date"))
 	elif relieving_date and getdate(to_date) > getdate(relieving_date):
 		frappe.throw(_("To date can not greater than employee's relieving date"))
+
+
+def validate_date_range_length(from_date, to_date, max_days=366):
+	if date_diff(to_date, from_date) + 1 > max_days:
+		frappe.throw(
+			_("The period from {0} to {1} cannot be longer than {2} days.").format(
+				formatdate(from_date), formatdate(to_date), max_days
+			),
+			title=_("Date Range Too Long"),
+		)
 
 
 def validate_overlap(doc, from_date, to_date, company=None):
