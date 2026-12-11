@@ -114,6 +114,7 @@ class JobOffer(Document):
 			and communication.communication_type == "Communication"
 			and communication.sent_or_received == "Sent"
 			and self.is_addressed_to_applicant(communication)
+			and self.has_permission("email")
 		):
 			self.db_set("status", "Awaiting Response")
 
