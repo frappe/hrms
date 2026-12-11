@@ -172,11 +172,13 @@ def get_employee_field_property(employee: str, fieldname: str):
 		return
 
 	doc = frappe.get_doc("Employee", employee, check_permission=True)
+	doc.apply_fieldlevel_read_permissions()
 	value = doc.get(fieldname)
+	masked = fieldname in (doc.flags.masked_fieldnames or ())
 
-	if field.fieldtype == "Date":
+	if field.fieldtype == "Date" and not masked:
 		value = formatdate(value)
-	elif field.fieldtype == "Datetime":
+	elif field.fieldtype == "Datetime" and not masked:
 		value = format_datetime(value)
 
 	return {
