@@ -53,7 +53,7 @@ createResource({
 	onSuccess(data) {
 		const approver = formFields.data?.find((field) => field.fieldname === "approver")
 		approver.documentList = data?.map((approver) => ({
-			label: approver.full_name ? `${approver.name} : ${approver.full_name}` : approver.name,
+			label: approver.full_name ? `${approver.email} : ${approver.full_name}` : approver.email,
 			value: approver.name,
 		}))
 		shiftRequest.value.approver = data[0]?.name

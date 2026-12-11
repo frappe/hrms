@@ -188,7 +188,7 @@ class TestInterview(HRMSTestSuite):
 				"user": feedback_1.interviewer,
 				"feedback": feedback_1.feedback,
 				"total_score": feedback_1.average_rating * 5,
-				"reviewer_name": None,
+				"reviewer_name": frappe.db.get_value("User", feedback_1.interviewer, "full_name"),
 				"reviewer_designation": None,
 			},
 			{
