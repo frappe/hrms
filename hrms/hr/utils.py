@@ -38,6 +38,7 @@ from erpnext.setup.doctype.employee.employee import InactiveEmployeeStatusError
 from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	calculate_pro_rated_leaves,
 )
+from hrms.overrides.employee_master import SELF_SERVICE_ROLES
 
 DateTimeLikeObject = str | datetime.date | datetime.datetime
 
@@ -279,6 +280,15 @@ def validate_tax_declaration(declarations):
 def get_total_exemption_amount(declarations):
 	exemptions = frappe._dict()
 	for d in declarations:
+		if sub_category := frappe.db.get_value(
+			"Employee Tax Exemption Sub Category",
+			d.exemption_sub_category,
+			["exemption_category", "max_amount"],
+			as_dict=True,
+		):
+			d.exemption_category = sub_category.exemption_category
+			d.max_amount = sub_category.max_amount
+
 		exemptions.setdefault(d.exemption_category, frappe._dict())
 		category_max_amount = exemptions.get(d.exemption_category).max_amount
 		if not category_max_amount:
@@ -812,6 +822,25 @@ def share_doc_with_approver(doc, user):
 		approver = approvers.get(doc.doctype)
 		if doc_before_save.get(approver) != doc.get(approver):
 			frappe.share.remove(doc.doctype, doc.name, doc_before_save.get(approver))
+
+
+def validate_own_employee(doc, employee_field):
+	if can_act_for_other_employees(doc.doctype):
+		return
+
+	employee = doc.get(employee_field)
+	if not employee or frappe.db.get_value("Employee", employee, "user_id") != frappe.session.user:
+		frappe.throw(
+			_("{0} must be your own Employee record").format(_(doc.meta.get_label(employee_field))),
+			frappe.PermissionError,
+		)
+
+
+def can_act_for_other_employees(doctype):
+	roles_with_write = {
+		perm.role for perm in frappe.get_meta(doctype).permissions if perm.write and not perm.permlevel
+	}
+	return bool((roles_with_write - SELF_SERVICE_ROLES) & set(frappe.get_roles()))
 
 
 def validate_active_employee(employee, method=None):

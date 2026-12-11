@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import flt, get_link_to_form
 
 from hrms.hr.doctype.appraisal_cycle.appraisal_cycle import validate_active_appraisal_cycle
-from hrms.hr.utils import validate_active_employee
+from hrms.hr.utils import validate_active_employee, validate_own_employee
 from hrms.mixins.appraisal import AppraisalMixin
 
 
@@ -55,6 +55,8 @@ class EmployeePerformanceFeedback(Document, AppraisalMixin):
 		self.update_avg_feedback_score_in_appraisal()
 
 	def validate_employee(self):
+		validate_own_employee(self, "reviewer")
+
 		if self.employee == self.reviewer:
 			frappe.throw(
 				_("Employees cannot give feedback to themselves. Use {0} instead: {1}").format(
