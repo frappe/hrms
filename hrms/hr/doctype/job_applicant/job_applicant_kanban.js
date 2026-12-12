@@ -1,71 +1,51 @@
 frappe.provide("frappe.kanban_v2.settings");
 
-// opened from an opening, the board shows that opening's title and status
-frappe.kanban_v2.settings["Job Applicant"] = {
-	hide_empty_fields: true,
-	boards: {
-		// a drop onto a stage that needs a record opens the step that creates it
-		"Hiring Pipeline": { callbacks: { onBeforeCardMove: before_hiring_move } },
-	},
+// only these stages are a plain save: they take several cards at once, and new applicants can start in them
+const PLAIN_STAGES = ["Applied", "Shortlisted"];
 
-	setup_page(board) {
-		const page = board.page;
-		const filter = board
-			.get_effective_filters()
-			.find(([, field, operator]) => field === "job_title" && operator === "=");
-		page.clear_secondary_action();
-		page.clear_indicator();
-		if (!filter) {
-			page.set_breadcrumbs(page.get_breadcrumbs().slice(-1));
-			return board.views_list?.refresh_trigger();
-		}
-		frappe
-			.call({
-				method: "hrms.hr.doctype.job_opening.job_opening.get_opening_header",
-				type: "GET",
-				args: { job_opening: filter[3] },
-			})
-			.then((response) => show_opening_header(board, response.message));
+frappe.kanban_v2.settings["Job Applicant"] = {
+	boards: {
+		"Hiring Pipeline": {
+			callbacks: { onBeforeCardMove: before_hiring_move, onAddCard: add_applicant },
+		},
 	},
 };
 
-function show_opening_header(board, opening) {
-	const page = board.page;
-	const is_open = opening.status === "Open";
-	page.clear_primary_action();
-	page.set_title(opening.display_title);
-	page.set_indicator(is_open ? __("Open") : __("Closed"), is_open ? "green" : "gray");
-	board.views_list?.set_trigger_content(frappe.views.get_view_label_map().Kanban);
-	if (!is_open) return;
-	page.set_secondary_action(
-		__("Add applicant"),
-		() =>
-			frappe.new_doc("Job Applicant", {
-				job_title: opening.name,
-				designation: opening.designation,
-			}),
-		"plus",
-	);
-}
-
-// only these stages are a plain save, so only these take several cards at once
-const BULK_MOVE_STAGES = ["Applied", "Shortlisted"];
-
-// a step that did the move itself (scheduled, offered, rejected) reloads the board instead of saving
-async function before_hiring_move(move, page) {
+// a step that did the move itself (scheduled, offered, rejected) saved the applicant, and the board
+// moves the card from that save's realtime update, so the drag itself is cancelled
+async function before_hiring_move(move) {
 	if (move.cardIds.length > 1) {
-		if (BULK_MOVE_STAGES.includes(move.toColumn)) return true;
+		if (PLAIN_STAGES.includes(move.toColumn)) return true;
 		frappe.msgprint(__("Move one applicant at a time to {0}", [__(move.toColumn)]));
 		return false;
 	}
+	const { message } = await frappe.db.get_value("Job Applicant", move.cardId, [
+		"applicant_name",
+		"designation",
+	]);
 	const applicant = {
 		name: move.cardId,
-		applicant_name: move.title || move.cardId,
-		designation: move.doc?.designation,
+		applicant_name: message?.applicant_name || move.cardId,
+		designation: message?.designation,
 	};
 	const outcome = await hrms.hiring
-		.move_to_stage(applicant, move.toColumn, { on_undo: () => page.board?.refresh() })
+		.move_to_stage(applicant, move.toColumn)
 		.catch(() => "cancel");
-	if (outcome === "done") page.board?.refresh();
 	return outcome === "move";
+}
+
+// Interviewing, Offered and Hired follow interviews and offers, so an applicant added there starts in
+// Applied; the board's filters, such as the job opening, carry over as on any column
+function add_applicant(column) {
+	const values = { stage: PLAIN_STAGES.includes(column) ? column : "Applied" };
+	for (const [field, value] of cur_list?.get_search_params?.() || []) {
+		if (!field.includes(".") && !value.startsWith("[")) values[field] = value;
+	}
+	if (values.stage !== column) {
+		frappe.show_alert({
+			message: __("New applicants start in Applied. Schedule an interview to move them on."),
+			indicator: "blue",
+		});
+	}
+	frappe.new_doc("Job Applicant", values);
 }
