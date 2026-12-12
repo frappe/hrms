@@ -247,9 +247,9 @@
   },
   {
    "fieldname": "rejection_reason",
-   "fieldtype": "Link",
+   "fieldtype": "Select",
    "label": "Rejection reason",
-   "options": "Rejection Reason"
+   "options": "\nNot qualified\nFailed interview\nWithdrew\nHired elsewhere\nSalary mismatch\nNo response\nPosition filled\nDeclined offer"
   },
   {
    "fieldname": "rejection_note",
@@ -261,7 +261,7 @@
  "idx": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-14 00:50:00.000000",
+ "modified": "2026-12-12 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Job Applicant",

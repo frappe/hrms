@@ -28,7 +28,6 @@ from hrms.hr.doctype.job_applicant.job_applicant import (
 	set_applicant_status,
 	update_linked_stages,
 )
-from hrms.hr.doctype.rejection_reason.rejection_reason import DECLINED_OFFER
 
 
 class JobOffer(Document):
@@ -288,6 +287,7 @@ class JobOffer(Document):
 
 
 OFFER_ANSWERS = ("Accepted", "Rejected")
+DECLINED_OFFER = "Declined offer"
 OFFER_STATUSES = ("Ready to Send", "Awaiting Response", *OFFER_ANSWERS)
 # where each submitted offer status may go; the reverse moves are the Undo of a change
 OFFER_TRANSITIONS = {
@@ -359,7 +359,8 @@ def update_job_applicant(status, job_applicant):
 	if job_applicant and status == "Rejected":
 		# the candidate said no; keep a reason someone gave before
 		has_reason = frappe.db.get_value("Job Applicant", job_applicant, "rejection_reason")
-		if not has_reason and frappe.db.exists("Rejection Reason", DECLINED_OFFER):
+		reasons = (frappe.get_meta("Job Applicant").get_options("rejection_reason") or "").split("\n")
+		if not has_reason and DECLINED_OFFER in reasons:
 			frappe.set_value("Job Applicant", job_applicant, "rejection_reason", DECLINED_OFFER)
 
 
