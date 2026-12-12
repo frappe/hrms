@@ -53,7 +53,17 @@ class JobApplicant(Document):
 		notes: DF.Data | None
 		phone_number: DF.Data | None
 		rejection_note: DF.SmallText | None
-		rejection_reason: DF.Link | None
+		rejection_reason: DF.Literal[
+			"",
+			"Not qualified",
+			"Failed interview",
+			"Withdrew",
+			"Hired elsewhere",
+			"Salary mismatch",
+			"No response",
+			"Position filled",
+			"Declined offer",
+		]
 		resume_attachment: DF.Attach | None
 		resume_link: DF.Data | None
 		source: DF.Link | None

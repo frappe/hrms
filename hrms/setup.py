@@ -10,7 +10,6 @@ from frappe.permissions import add_permission, update_permission_property
 
 from hrms.hr.doctype.appointment_letter_template.appointment_letter_template import create_default_template
 from hrms.hr.doctype.interview_type.interview_type import create_default_types
-from hrms.hr.doctype.rejection_reason.rejection_reason import create_default_reasons
 from hrms.overrides.company import delete_company_fixtures
 from hrms.subscription_utils import is_new_hr_site, set_hrms_as_default_app
 
@@ -31,7 +30,6 @@ def after_install():
 	create_default_role_profiles()
 	create_default_boarding_template()
 	setup_preboarding_candidate()
-	create_default_reasons()
 	create_default_types()
 	setup_email_template_scopes()
 	create_hiring_email_templates()

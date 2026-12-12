@@ -1,7 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from hrms.patches.v16_0.add_rejection_reasons_and_scope_email_templates import execute
+from hrms.patches.v16_0.add_hiring_email_templates import execute
 from hrms.patches.v16_0.replace_status_hiring_pipeline_board import execute as replace_status_board
 from hrms.patches.v16_0.set_interview_applicant_name import execute as set_interview_applicant_name
 from hrms.setup import HIRING_EMAIL_TEMPLATES, OFFER_EMAIL_TEMPLATES

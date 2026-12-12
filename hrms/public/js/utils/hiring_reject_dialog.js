@@ -45,6 +45,8 @@ hrms.hiring.open_reject_dialog = async ({ applicant, can_email = true, on_reject
 	const first_name = hrms.hiring.get_first_name(applicant.applicant_name);
 	const escape = frappe.utils.escape_html;
 	const template_name = can_email ? await find_rejection_template() : null;
+	await frappe.model.with_doctype("Job Applicant");
+	const reasons = frappe.meta.get_docfield("Job Applicant", "rejection_reason").options;
 	let dialog;
 	let is_rejecting = false;
 
@@ -76,10 +78,9 @@ hrms.hiring.open_reject_dialog = async ({ applicant, can_email = true, on_reject
 		fields: [
 			{
 				fieldname: "reason",
-				fieldtype: "Link",
+				fieldtype: "Select",
 				label: __("Reason"),
-				options: "Rejection Reason",
-				only_select: true,
+				options: reasons,
 				reqd: 1,
 				onchange: sync,
 			},
