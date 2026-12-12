@@ -263,8 +263,25 @@ frappe.ui.form.on("Interview", {
 		}));
 	},
 
+	// desk boot no longer carries every user's name, so fetch the panel's before showing it
+	async load_panel_users(frm) {
+		const users = [
+			...frm.doc.interview_details.map((row) => row.interviewer),
+			...frm.feedback.map((f) => f.user),
+		];
+		const missing = [...new Set(users)].filter((user) => user && !frappe.boot.user_info[user]);
+		if (!missing.length) return;
+		const info = await frappe.xcall(
+			"frappe.desk.form.load.get_user_info_for_viewers",
+			{ users: missing },
+			"QUERY",
+		);
+		frappe.update_user_info(info || {});
+	},
+
 	render_feedback(frm) {
-		frappe.require("interview.bundle.js", () => {
+		frappe.require("interview.bundle.js", async () => {
+			await frm.events.load_panel_users(frm);
 			const wrapper = $(frm.fields_dict.feedback_html.wrapper);
 			const panel = frm.events.get_panel(frm);
 			const feedback_html = frappe.render_template("interview_feedback", {
