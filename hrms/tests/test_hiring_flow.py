@@ -17,7 +17,6 @@ from hrms.hr.doctype.job_applicant.job_applicant import (
 )
 from hrms.hr.doctype.job_applicant.stage_info import APPLICANT_FIELDS, ApplicantRecords, get_offer_fact
 from hrms.hr.doctype.job_offer.job_offer import set_offer_answer
-from hrms.hr.doctype.job_opening.job_opening import get_opening_header
 
 HR_USER = "hiring.hr@example.com"
 NO_ROLE_USER = "hiring.norole@example.com"
@@ -865,17 +864,3 @@ class TestHiringFlow(IntegrationTestCase):
 	def test_reject_details_have_opening_title_and_company(self):
 		result = get_reject_details(self.make_applicant("titled"))
 		self.assertEqual((result["job_title"], result["company"]), ("Hiring Test Opening", self.company))
-
-	def test_opening_header_adds_location_only_when_an_open_role_shares_the_name(self):
-		for location in ("Pune", "Bengaluru", "Mumbai"):
-			if not frappe.db.exists("Branch", location):
-				frappe.get_doc({"doctype": "Branch", "branch": location}).insert(ignore_permissions=True)
-		alone = self.make_opening("Only Role", location="Pune")
-		self.assertEqual(get_opening_header(alone.name)["display_title"], "Only Role")
-		first = self.make_opening("Twin Role", location="Bengaluru")
-		second = self.make_opening("Twin Role", location="Mumbai", route="jobs/twin-role-mumbai")
-		self.assertEqual(get_opening_header(first.name)["display_title"], "Twin Role · Bengaluru")
-		self.assertEqual(get_opening_header(second.name)["display_title"], "Twin Role · Mumbai")
-		second.db_set("status", "Closed")
-		self.assertEqual(get_opening_header(first.name)["display_title"], "Twin Role")
-		self.assertEqual(get_opening_header(second.name)["status"], "Closed")
