@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Frappe HR VERSION\n"
 "Report-Msgid-Bugs-To: contact@frappe.io\n"
-"POT-Creation-Date: 2026-12-06 09:34+0000\n"
-"PO-Revision-Date: 2026-12-06 09:34+0000\n"
+"POT-Creation-Date: 2026-12-13 09:35+0000\n"
+"PO-Revision-Date: 2026-12-13 09:35+0000\n"
 "Last-Translator: contact@frappe.io\n"
 "Language-Team: contact@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -48,7 +48,7 @@ msgstr ""
 msgid "'employee_fieldname' must be one of {0}."
 msgstr ""
 
-#: hrms/hr/utils.py:249
+#: hrms/hr/utils.py:263
 #: hrms/payroll/doctype/payroll_period/payroll_period.py:65
 #, python-brace-format
 msgid ") for {0}"
@@ -76,24 +76,24 @@ msgstr ""
 msgid "1 claim"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:52
+#: islands/src/employee_profile/components/ProfileCard.vue:52
 msgid "1 direct report"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:33
+#: islands/src/employee_profile/components/ProfileCard.vue:33
 #, python-brace-format
 msgid "1 month at {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:142
+#: islands/src/employee_profile/employee_profile.vue:142
 msgid "1 open request"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:108
+#: islands/src/organizational_chart/components/DirectoryView.vue:108
 msgid "1 person"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:23
+#: islands/src/organizational_chart/components/EmployeePopover.vue:23
 msgid "1 report"
 msgstr ""
 
@@ -105,12 +105,12 @@ msgstr ""
 msgid "1 salary slip"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:28
+#: islands/src/employee_profile/components/ProfileCard.vue:28
 #, python-brace-format
 msgid "1 year at {0}"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:129
+#: islands/src/organizational_chart/components/DirectoryView.vue:129
 msgid "1 year today"
 msgstr ""
 
@@ -131,8 +131,8 @@ msgstr ""
 msgid "<b>Example:</b> SAL-{first_name}-{date_of_birth.year} <br>This will generate a password like SAL-Jane-1972"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:322
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:330
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:326
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:334
 msgid "<b>Total Leaves Allocated</b> are more than the number of days in the allocation period"
 msgstr ""
 
@@ -215,7 +215,7 @@ msgstr ""
 msgid "A cancelled cheque or a bank statement of the new account"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:79
+#: islands/src/employee_profile/components/BankSection.vue:79
 msgid "A cancelled cheque or a bank statement of this account"
 msgstr ""
 
@@ -224,7 +224,7 @@ msgstr ""
 msgid "A course you run for employees, with its trainer and what it covers. See [Training Program](https://docs.frappe.io/hr/training-program)."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:833
+#: hrms/hr/page/employee_profile/employee_profile.py:828
 msgid "A document can only be verified or rejected"
 msgstr ""
 
@@ -243,7 +243,7 @@ msgstr ""
 msgid "A measurable target for an employee, tracked against a KRA. See [Goal](https://docs.frappe.io/hr/goal)."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:610
+#: hrms/hr/page/employee_profile/employee_profile.py:605
 #, python-brace-format
 msgid "A profile can have at most {0} sections"
 msgstr ""
@@ -273,13 +273,13 @@ msgstr ""
 msgid "A shift's working hours and the rules for marking attendance from check-ins. See [Shift Type](https://docs.frappe.io/hr/shift-type)."
 msgstr ""
 
-#: hrms/hr/utils.py:245
+#: hrms/hr/utils.py:259
 #: hrms/payroll/doctype/payroll_period/payroll_period.py:61
 #, python-brace-format
 msgid "A {0} exists between {1} and {2} ("
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:135
+#: islands/src/employee_profile/components/PublicProfile.vue:135
 msgid "About me"
 msgstr ""
 
@@ -324,13 +324,13 @@ msgstr ""
 msgid "Account No"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:375
-#: hrms/hr/page/employee_profile/components/BankSection.vue:400
+#: islands/src/employee_profile/components/BankSection.vue:375
+#: islands/src/employee_profile/components/BankSection.vue:400
 msgid "Account change"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:39
-#: hrms/hr/page/employee_profile/components/BankSection.vue:65
+#: islands/src/employee_profile/components/BankSection.vue:39
+#: islands/src/employee_profile/components/BankSection.vue:65
 msgid "Account number"
 msgstr ""
 
@@ -387,7 +387,7 @@ msgstr ""
 msgid "Accrual Component must be set for Flexible Benefit Salary Components with accrual payout methods."
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:704
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:705
 #, python-brace-format
 msgid "Accrual Journal Entry for salaries from {0} to {1}"
 msgstr ""
@@ -430,7 +430,7 @@ msgstr ""
 msgid "Action on Submission"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:376
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:390
 msgid "Activities can only be planned while the onboarding is a draft"
 msgstr ""
 
@@ -477,8 +477,8 @@ msgid "Add Day-wise Dates"
 msgstr ""
 
 #. Label of an action in the Onboarding Step 'Add your employees'
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:400
 #: hrms/hr_setup/onboarding_step/create_employee/create_employee.json:3
+#: islands/src/organizational_chart/organizational_chart.vue:400
 msgid "Add Employee"
 msgstr ""
 
@@ -503,7 +503,7 @@ msgstr ""
 msgid "Add Tax"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:221
+#: islands/src/employee_profile/components/DocumentsSection.vue:221
 msgid "Add a document"
 msgstr ""
 
@@ -517,7 +517,7 @@ msgstr ""
 msgid "Add a leave type"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:187
+#: islands/src/employee_profile/components/PublicProfile.vue:187
 msgid "Add a line about you"
 msgstr ""
 
@@ -526,7 +526,7 @@ msgstr ""
 msgid "Add a salary component"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:79
+#: islands/src/employee_profile/components/SectionDialog.vue:79
 msgid "Add a topic"
 msgstr ""
 
@@ -539,8 +539,8 @@ msgstr ""
 msgid "Add an applicant"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:310
-#: hrms/hr/page/employee_profile/components/BankSection.vue:318
+#: islands/src/employee_profile/components/BankSection.vue:310
+#: islands/src/employee_profile/components/BankSection.vue:318
 msgid "Add bank details"
 msgstr ""
 
@@ -553,7 +553,7 @@ msgstr ""
 msgid "Add item"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:136
+#: islands/src/employee_profile/components/SectionDialog.vue:136
 msgid "Add link"
 msgstr ""
 
@@ -561,8 +561,12 @@ msgstr ""
 msgid "Add more now"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:178
+#: islands/src/employee_profile/components/SectionDialog.vue:178
 msgid "Add photo"
+msgstr ""
+
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:232
+msgid "Add the Send NDA activity to this onboarding to send an NDA"
 msgstr ""
 
 #: hrms/hr/employee_property_update.js:116
@@ -594,7 +598,7 @@ msgstr ""
 msgid "Added on Onboarding"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1812
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1815
 msgid "Added tax components from the Salary Component master as the salary structure didn't have any tax component."
 msgstr ""
 
@@ -658,7 +662,7 @@ msgstr ""
 msgid "Adjust Allocation"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:460
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:464
 msgid "Adjustment Created Successfully"
 msgstr ""
 
@@ -672,21 +676,21 @@ msgstr ""
 msgid "Advance"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:90
+#: hrms/hr/doctype/employee_advance/employee_advance.py:91
 msgid "Advance Account Required"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:95
+#: hrms/hr/doctype/employee_advance/employee_advance.py:96
 #, python-brace-format
 msgid "Advance Account is mandatory. Please set the {0} in the Company {1} and submit this document."
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:142
+#: hrms/hr/doctype/employee_advance/employee_advance.py:146
 #, python-brace-format
 msgid "Advance Account {} currency should be same as Salary Currency of Employee {}. Please select same currency Advance Account"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:122
+#: hrms/hr/doctype/employee_advance/employee_advance.py:123
 msgid "Advance Amount must be greater than zero."
 msgstr ""
 
@@ -732,11 +736,11 @@ msgstr ""
 msgid "All allocated assets should be returned before submission"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:30
+#: islands/src/organizational_chart/components/DirectoryView.vue:30
 msgid "All departments"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:31
+#: islands/src/organizational_chart/components/DirectoryView.vue:31
 msgid "All offices"
 msgstr ""
 
@@ -813,7 +817,7 @@ msgstr ""
 msgid "Allocation to Adjust"
 msgstr ""
 
-#: hrms/hr/utils.py:438
+#: hrms/hr/utils.py:464
 msgid "Allocation was skipped due to maximum leave allocation limit set in leave type. Please increase the limit and retry failed allocation."
 msgstr ""
 
@@ -1019,7 +1023,7 @@ msgstr ""
 msgid "Annual Allocation"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:414
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:418
 msgid "Annual Allocation Exceeded"
 msgstr ""
 
@@ -1033,7 +1037,7 @@ msgstr ""
 msgid "Annual Gross Earning"
 msgstr ""
 
-#: hrms/setup.py:643
+#: hrms/setup.py:665
 msgid "Annual Salary"
 msgstr ""
 
@@ -1171,7 +1175,7 @@ msgstr ""
 #: hrms/hr/doctype/appointment_letter/appointment_letter.json:227
 #: hrms/hr/doctype/employee_boarding_activity/employee_boarding_activity.json:46
 #: hrms/hr/doctype/employee_boarding_activity/employee_boarding_activity.json:70
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:217
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:219
 #: hrms/recruitment/sidebar/recruitment/recruitment.json:130
 #: hrms/workspace_sidebar/recruitment.json:100
 msgid "Appointment Letter"
@@ -1179,7 +1183,7 @@ msgstr ""
 
 #. Label of the appointment_letter_sent_on (Datetime) field in DocType
 #. 'Employee Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:222
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:224
 msgid "Appointment Letter Sent On"
 msgstr ""
 
@@ -1264,7 +1268,7 @@ msgstr ""
 #: hrms/hr/doctype/appraisal/appraisal.json:194
 #: hrms/hr/doctype/appraisal_template/appraisal_template.json:81
 #: hrms/hr/doctype/appraisee/appraisee.json:68
-#: hrms/performance/sidebar/performance/performance.json:120 hrms/setup.py:335
+#: hrms/performance/sidebar/performance/performance.json:120 hrms/setup.py:357
 #: hrms/workspace_sidebar/performance.json:120
 msgid "Appraisal Template"
 msgstr ""
@@ -1296,7 +1300,7 @@ msgstr ""
 msgid "Appraisal {0} already exists for Employee {1} for this Appraisal Cycle or overlapping period"
 msgstr ""
 
-#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.py:73
+#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.py:75
 #, python-brace-format
 msgid "Appraisal {0} does not belong to Employee {1}"
 msgstr ""
@@ -1321,7 +1325,7 @@ msgstr ""
 msgid "Appraisees: {0}"
 msgstr ""
 
-#: hrms/setup.py:635
+#: hrms/setup.py:657
 msgid "Apprentice"
 msgstr ""
 
@@ -1347,6 +1351,14 @@ msgstr ""
 msgid "Approval and funding for a work trip before it happens. See [Travel Request](https://docs.frappe.io/hr/travel-request)."
 msgstr ""
 
+#: frontend/src/components/RequestActionSheet.vue:108
+#: hrms/hr/doctype/shift_assignment_tool/shift_assignment_tool.js:119
+#: islands/src/employee_profile/components/AssetsSection.vue:501
+#: islands/src/employee_profile/components/BankSection.vue:254
+#: islands/src/employee_profile/components/BankSection.vue:432
+msgid "Approve"
+msgstr ""
+
 #. Title of an Onboarding Step
 #: hrms/leaves/onboarding_step/create_leave_application/create_leave_application.json:19
 msgid "Approve a leave request"
@@ -1367,7 +1379,7 @@ msgstr ""
 msgid "Approve or reject the request before submitting it"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:249
+#: islands/src/employee_profile/components/BankSection.vue:249
 msgid "Approve this change?"
 msgstr ""
 
@@ -1384,8 +1396,8 @@ msgstr ""
 #: hrms/hr/doctype/expense_claim/expense_claim.json:129
 #: hrms/hr/doctype/leave_application/leave_application.json:191
 #: hrms/hr/doctype/shift_request/shift_request.json:92
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:216
-#: hrms/hr/page/employee_profile/components/BankSection.vue:379
+#: islands/src/employee_profile/components/AssetsSection.vue:216
+#: islands/src/employee_profile/components/BankSection.vue:379
 msgid "Approved"
 msgstr ""
 
@@ -1394,7 +1406,7 @@ msgstr ""
 msgid "Approved Claims (This Month)"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:210
+#: islands/src/employee_profile/components/BankSection.vue:210
 #, python-brace-format
 msgid "Approved by {0}"
 msgstr ""
@@ -1415,8 +1427,8 @@ msgstr ""
 msgid "Approver"
 msgstr ""
 
-#: hrms/public/js/utils/employee_quick_entry.js:25 hrms/setup.py:306
-#: hrms/setup.py:471
+#: hrms/public/js/utils/employee_quick_entry.js:25 hrms/setup.py:328
+#: hrms/setup.py:493
 msgid "Approvers"
 msgstr ""
 
@@ -1475,30 +1487,30 @@ msgstr ""
 msgid "Arrival Datetime"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:49
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:50
 msgid "As per your assigned Salary Structure you cannot apply for benefits"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:221
+#: islands/src/employee_profile/components/DocumentsSection.vue:221
 msgid "Ask for a document"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:90
+#: islands/src/employee_profile/components/DocumentsSection.vue:90
 msgid "Ask for it again"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:391
+#: islands/src/employee_profile/components/DocumentsSection.vue:391
 #, python-brace-format
 msgid "Ask for {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:111
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:113
+#: islands/src/employee_profile/components/PublicProfile.vue:111
+#: islands/src/employee_profile/components/PublicProfile.vue:113
 msgid "Ask me about"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:239
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:472
+#: islands/src/employee_profile/components/AssetsSection.vue:239
+#: islands/src/employee_profile/components/AssetsSection.vue:472
 #, python-brace-format
 msgid "Asked on {0}"
 msgstr ""
@@ -1518,7 +1530,7 @@ msgstr ""
 msgid "Asset Request"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:727
+#: hrms/hr/page/employee_profile/employee_profile.py:722
 msgid "Asset request must be a set of fields"
 msgstr ""
 
@@ -1570,7 +1582,7 @@ msgstr ""
 msgid "Assign a shift"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:261
+#: islands/src/employee_profile/components/AssetsSection.vue:261
 msgid "Assign asset"
 msgstr ""
 
@@ -1720,8 +1732,8 @@ msgstr ""
 msgid "Attendance Settings"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:272
-#: hrms/hr/doctype/attendance_request/attendance_request.py:291
+#: hrms/hr/doctype/attendance_request/attendance_request.py:273
+#: hrms/hr/doctype/attendance_request/attendance_request.py:292
 msgid "Attendance Updated"
 msgstr ""
 
@@ -1729,7 +1741,7 @@ msgstr ""
 msgid "Attendance Warnings"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:97
+#: hrms/hr/doctype/attendance/attendance.py:98
 #, python-brace-format
 msgid "Attendance date {0} can not be less than employee {1}'s joining date: {2}"
 msgstr ""
@@ -1738,12 +1750,12 @@ msgstr ""
 msgid "Attendance for all the employees under this criteria has been marked already."
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:155
+#: hrms/hr/doctype/attendance/attendance.py:156
 #, python-brace-format
 msgid "Attendance for employee {0} is already marked for an overlapping shift {1}: {2}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:109
+#: hrms/hr/doctype/attendance/attendance.py:110
 #, python-brace-format
 msgid "Attendance for employee {0} is already marked for the date {1}: {2}"
 msgstr ""
@@ -1775,11 +1787,11 @@ msgstr ""
 msgid "Attendance is pending for these employees between the selected payroll dates. Mark attendance to proceed. Refer {0} for details."
 msgstr ""
 
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:291
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:284
 msgid "Attendance marked successfully"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:449
+#: hrms/hr/doctype/attendance/attendance.py:450
 msgid "Attendance marked successfully."
 msgstr ""
 
@@ -1788,12 +1800,12 @@ msgstr ""
 msgid "Attendance marking has been queued. It may take a few minutes. You can monitor the job status {0}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:310
+#: hrms/hr/doctype/attendance_request/attendance_request.py:311
 #, python-brace-format
 msgid "Attendance not submitted for {0} as it is a Holiday."
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:319
+#: hrms/hr/doctype/attendance_request/attendance_request.py:320
 #, python-brace-format
 msgid "Attendance not submitted for {0} as {1} is on leave."
 msgstr ""
@@ -1840,7 +1852,7 @@ msgstr ""
 msgid "Automated Based on Goal Progress"
 msgstr ""
 
-#: hrms/hr/utils.py:501
+#: hrms/hr/utils.py:527
 #, python-brace-format
 msgid "Automatic Leave Allocation has failed for the following Earned Leaves: {0}. Please check {1} for more details."
 msgstr ""
@@ -1891,11 +1903,11 @@ msgstr ""
 msgid "Avg Feedback Score"
 msgstr ""
 
-#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:231
+#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:241
 msgid "Avg Utilization"
 msgstr ""
 
-#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:237
+#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:247
 msgid "Avg Utilization (Billed Only)"
 msgstr ""
 
@@ -1906,7 +1918,7 @@ msgstr ""
 
 #. Option for the 'Boarding Status' (Select) field in DocType 'Employee
 #. Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:85
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:87
 msgid "Awaiting Employee Details"
 msgstr ""
 
@@ -1923,7 +1935,7 @@ msgstr ""
 msgid "Back to Login"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/utils.js:17
+#: islands/src/organizational_chart/utils.js:17
 #, python-brace-format
 msgid "Back {0}"
 msgstr ""
@@ -1947,7 +1959,7 @@ msgstr ""
 msgid "Bank Remittance"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:109
+#: islands/src/employee_profile/employee_profile.vue:109
 msgid "Bank account"
 msgstr ""
 
@@ -1956,11 +1968,11 @@ msgstr ""
 msgid "Bank and ID"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:695
+#: hrms/hr/page/employee_profile/employee_profile.py:690
 msgid "Bank details must be a set of fields"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:362
+#: hrms/hr/doctype/employee_advance/employee_advance.py:368
 msgid "Bank/Cash Account Not Set"
 msgstr ""
 
@@ -1969,7 +1981,7 @@ msgstr ""
 msgid "Bank/Cash Account Required"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:420
+#: hrms/hr/doctype/employee_advance/employee_advance.py:426
 #, python-brace-format
 msgid "Bank/Cash Account {0} must be a {1} Bank or Cash account of company {2}"
 msgstr ""
@@ -2050,17 +2062,17 @@ msgstr ""
 msgid "Benefit Ledger"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:62
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:87
 #, python-brace-format
 msgid "Benefit amount of component {0} exceeds {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:56
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:81
 #, python-brace-format
 msgid "Benefit amount of component {0} should be greater than 0"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_structure/salary_structure.py:529
+#: hrms/payroll/doctype/salary_structure/salary_structure.py:533
 #, python-brace-format
 msgid "Benefit amount {0} for Salary Component {1} should not be greater than maximum benefit amount {2} set in {3}"
 msgstr ""
@@ -2078,7 +2090,7 @@ msgstr ""
 msgid "Bill Amount"
 msgstr ""
 
-#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:262
+#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:272
 msgid "Billed Hours"
 msgstr ""
 
@@ -2107,7 +2119,7 @@ msgstr ""
 msgid "Birthday Reminder 🎂"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:128
+#: islands/src/organizational_chart/components/DirectoryView.vue:128
 msgid "Birthday today"
 msgstr ""
 
@@ -2131,13 +2143,13 @@ msgstr ""
 msgid "Block Holidays on important days."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:159
-#: hrms/hr/page/employee_profile/employee_profile.vue:267
+#: islands/src/employee_profile/employee_profile.vue:159
+#: islands/src/employee_profile/employee_profile.vue:267
 msgid "Blood group"
 msgstr ""
 
 #. Label of the boarding_status (Select) field in DocType 'Employee Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:84
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:86
 msgid "Boarding Status"
 msgstr ""
 
@@ -2166,7 +2178,7 @@ msgstr ""
 msgid "Bookkeeping for once-per-site activation telemetry. The document name is the event name, so the primary key makes claiming a milestone atomic across concurrent transactions."
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:293
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:294
 #, python-brace-format
 msgid "Branch: {0}"
 msgstr ""
@@ -2204,12 +2216,12 @@ msgstr ""
 msgid "Bulk Salary Structure Assignment"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:444
+#: hrms/hr/doctype/attendance/attendance.py:445
 #, python-brace-format
 msgid "Bulk attendance marking is already in progress for employee {0}. You can monitor the job status {1}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:440
+#: hrms/hr/doctype/attendance/attendance.py:441
 #, python-brace-format
 msgid "Bulk attendance marking is queued with a background job. It may take a while. You can monitor the job status {0}"
 msgstr ""
@@ -2276,20 +2288,20 @@ msgstr ""
 msgid "Calculated in days"
 msgstr ""
 
-#: hrms/setup.py:571
+#: hrms/setup.py:593
 msgid "Calls"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:245
-#: hrms/hr/page/employee_profile/components/BankSection.vue:418
+#: islands/src/employee_profile/components/BankSection.vue:245
+#: islands/src/employee_profile/components/BankSection.vue:418
 msgid "Cancel change"
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:840
+#: hrms/hr/doctype/expense_claim/expense_claim.py:841
 msgid "Cancel the Payment Entry made against it, correct the advance account to be of type Receivable, and create a new Payment Entry."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:238
+#: islands/src/employee_profile/components/BankSection.vue:238
 msgid "Cancel this change?"
 msgstr ""
 
@@ -2311,7 +2323,7 @@ msgstr ""
 msgid "Cannot Modify Time"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:365
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:369
 #, python-brace-format
 msgid "Cannot allocate leaves outside the allocation period {0} - {1}"
 msgstr ""
@@ -2339,20 +2351,20 @@ msgstr ""
 msgid "Cannot cancel Shift Assignment: {0} as it is linked to Employee Checkin: {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:390
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:393
 msgid "Cannot create Salary Slip for Employee joining after Payroll Period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:393
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:396
 msgid "Cannot create Salary Slip for Employee who has left before Payroll Period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2797
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2800
 #, python-brace-format
 msgid "Cannot create Salary Slip: no active Salary Structure is assigned to employee {0}."
 msgstr ""
 
-#: hrms/hr/doctype/job_applicant/job_applicant.py:88
+#: hrms/hr/doctype/job_applicant/job_applicant.py:100
 msgid "Cannot create a Job Applicant against a closed Job Opening"
 msgstr ""
 
@@ -2365,7 +2377,7 @@ msgstr ""
 msgid "Cannot find active Leave Period"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:189
+#: hrms/hr/doctype/attendance/attendance.py:190
 #, python-brace-format
 msgid "Cannot mark attendance for an Inactive employee {0}"
 msgstr ""
@@ -2374,7 +2386,7 @@ msgstr ""
 msgid "Cannot submit. Attendance is not marked for some employees."
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:173
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:175
 #, python-brace-format
 msgid "Cannot update allocation for {0} after submission"
 msgstr ""
@@ -2383,7 +2395,7 @@ msgstr ""
 msgid "Cannot update status of Goal groups"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:159
+#: islands/src/employee_profile/components/SectionDialog.vue:159
 msgid "Caption"
 msgstr ""
 
@@ -2402,7 +2414,7 @@ msgstr ""
 msgid "Carry Forwarded Leaves"
 msgstr ""
 
-#: hrms/setup.py:586 hrms/setup.py:587
+#: hrms/setup.py:608 hrms/setup.py:609
 msgid "Casual Leave"
 msgstr ""
 
@@ -2411,35 +2423,35 @@ msgstr ""
 msgid "Cause of Grievance"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:54
+#: islands/src/organizational_chart/components/DirectoryView.vue:54
 msgid "Celebrating"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:488
+#: islands/src/employee_profile/employee_profile.vue:488
 msgid "Change cover"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:356
-#: hrms/hr/page/employee_profile/components/BankSection.vue:362
+#: islands/src/employee_profile/components/AssetsSection.vue:356
+#: islands/src/employee_profile/components/BankSection.vue:362
 msgid "Change request"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:164
-#: hrms/hr/page/employee_profile/components/BankSection.vue:194
+#: islands/src/employee_profile/components/BankSection.vue:164
+#: islands/src/employee_profile/components/BankSection.vue:194
 msgid "Change requested"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:278
+#: hrms/hr/doctype/attendance_request/attendance_request.py:279
 #, python-brace-format
 msgid "Changed the Status for Other Half from {0} to {1} via Attendance Request as the status is Half Day"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:257
+#: hrms/hr/doctype/attendance_request/attendance_request.py:258
 #, python-brace-format
 msgid "Changed the status from {0} to {1} and Status for Other Half to {2} via Attendance Request"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:260
+#: hrms/hr/doctype/attendance_request/attendance_request.py:261
 #, python-brace-format
 msgid "Changed the status from {0} to {1} via Attendance Request"
 msgstr ""
@@ -2458,7 +2470,7 @@ msgstr ""
 msgid "Check <a href='/app/List/Error Log?reference_doctype={0}'>{1}</a> for more details"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1742
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1743
 #, python-brace-format
 msgid "Check Error Log {0} for more details."
 msgstr ""
@@ -2479,7 +2491,7 @@ msgstr ""
 msgid "Check Vacancies On Job Offer Creation"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:365
+#: islands/src/employee_profile/components/AssetsSection.vue:365
 msgid "Check back later, or ask HR directly."
 msgstr ""
 
@@ -2503,7 +2515,7 @@ msgid "Check the month's attendance"
 msgstr ""
 
 #: hrms/hr/doctype/leave_policy_assignment/leave_policy_assignment.py:581
-#: hrms/hr/utils.py:959
+#: hrms/hr/utils.py:1004
 #, python-brace-format
 msgid "Check {0} for more details"
 msgstr ""
@@ -2565,7 +2577,7 @@ msgstr ""
 msgid "Choose the date on which you want to create these components as arrears."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:741
+#: hrms/hr/page/employee_profile/employee_profile.py:736
 msgid "Choose whether to request or return an asset"
 msgstr ""
 
@@ -2599,12 +2611,12 @@ msgstr ""
 msgid "Claimed Amount"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:56
+#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:57
 #, python-brace-format
 msgid "Claimed amount of employee {0} exceeds maximum amount eligible for claim {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:52
+#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:53
 #, python-brace-format
 msgid "Claimed amount of employee {0} should be greater than 0"
 msgstr ""
@@ -2660,6 +2672,11 @@ msgstr ""
 msgid "Closing this Job Opening for {1} may not be according to the Staffing Plan {0}.<br><br>Do you want to close this Job Opening?"
 msgstr ""
 
+#: hrms/hr/doctype/hr_settings/hr_settings.js:26
+#: hrms/hr/doctype/hr_settings/hr_settings.js:32
+msgid "Cloud Settings"
+msgstr ""
+
 #. Description of the 'Weekly Off' (Data) field in DocType 'Job Offer'
 #: hrms/hr/doctype/job_offer/job_offer.json:303
 msgid "Comma separated, for example: Saturday, Sunday"
@@ -2691,11 +2708,11 @@ msgstr ""
 msgid "Compensatory Leave Requests"
 msgstr ""
 
-#: hrms/setup.py:595 hrms/setup.py:596
+#: hrms/setup.py:617 hrms/setup.py:618
 msgid "Compensatory Off"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:117
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:118
 #, python-brace-format
 msgid "Complete or skip {0} on onboarding {1} before creating the employee"
 msgstr ""
@@ -2704,6 +2721,11 @@ msgstr ""
 #. Detail'
 #: hrms/payroll/doctype/salary_detail/salary_detail.json:224
 msgid "Component properties and references "
+msgstr ""
+
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:70
+#, python-brace-format
+msgid "Component {0} is not a benefit in the Salary Structure Assignment {1}"
 msgstr ""
 
 #. Label of the configure_component_tab (Tab Break) field in DocType 'Salary
@@ -2784,7 +2806,7 @@ msgstr ""
 msgid "Contact and Address"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:141
+#: islands/src/employee_profile/employee_profile.vue:141
 msgid "Contact and emergency"
 msgstr ""
 
@@ -2792,8 +2814,8 @@ msgstr ""
 msgid "Contact and login"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:180
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:185
+#: islands/src/employee_profile/components/ProfileCard.vue:180
+#: islands/src/employee_profile/components/ProfileCard.vue:185
 msgid "Copy email"
 msgstr ""
 
@@ -2835,16 +2857,20 @@ msgstr ""
 msgid "Could not load the overview"
 msgstr ""
 
+#: hrms/hr/doctype/hr_settings/hr_settings.js:34
+msgid "Could not open Cloud Settings."
+msgstr ""
+
 #: hrms/public/js/record_tabs_dialog.js:183
 msgid "Could not save the document"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1822
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1823
 #, python-brace-format
 msgid "Could not submit some Salary Slips: {}"
 msgstr ""
 
-#: hrms/hr/doctype/goal/goal_tree.js:294
+#: hrms/hr/doctype/goal/goal_tree.js:296
 msgid "Could not update Goal"
 msgstr ""
 
@@ -2852,7 +2878,7 @@ msgstr ""
 msgid "Could not update goals"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:358
+#: hrms/hr/doctype/employee_advance/employee_advance.py:364
 #, python-brace-format
 msgid "Couldn't automatically pick a Bank/Cash Account for this return. Please set one in the Accounting Entries below, or set a Default Cash Account in the {0} to avoid this next time."
 msgstr ""
@@ -3086,16 +3112,16 @@ msgstr ""
 msgid "Create Travel Request"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:149
+#: hrms/public/js/onboarding_actions.js:161
 msgid "Create User For"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:128
-#: hrms/public/js/onboarding_actions.js:155
+#: hrms/public/js/onboarding_actions.js:140
+#: hrms/public/js/onboarding_actions.js:167
 msgid "Create User Login"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:179
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:183
 msgid "Create the user and the employee before setting roles"
 msgstr ""
 
@@ -3108,11 +3134,11 @@ msgstr ""
 msgid "Creating Appraisals"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:483
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:491
 msgid "Creating Payment Entries......"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1780
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1781
 msgid "Creating Salary Slips..."
 msgstr ""
 
@@ -3133,7 +3159,7 @@ msgstr ""
 msgid "Creation Date"
 msgstr ""
 
-#: hrms/hr/utils.py:968
+#: hrms/hr/utils.py:1013
 msgid "Creation Failed"
 msgstr ""
 
@@ -3226,13 +3252,13 @@ msgstr ""
 msgid "Current Work Experience"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:168
-#: hrms/hr/page/employee_profile/employee_profile.vue:290
+#: islands/src/employee_profile/employee_profile.vue:168
+#: islands/src/employee_profile/employee_profile.vue:290
 msgid "Current address"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:108
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:145
+#: islands/src/employee_profile/components/PublicProfile.vue:108
+#: islands/src/employee_profile/components/PublicProfile.vue:145
 msgid "Currently"
 msgstr ""
 
@@ -3261,12 +3287,16 @@ msgstr ""
 msgid "Date Range Exceeded"
 msgstr ""
 
+#: hrms/hr/utils.py:212
+msgid "Date Range Too Long"
+msgstr ""
+
 #: hrms/hr/doctype/leave_block_list/leave_block_list.py:38
 msgid "Date is repeated"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:154
-#: hrms/hr/page/employee_profile/employee_profile.vue:254
+#: islands/src/employee_profile/employee_profile.vue:154
+#: islands/src/employee_profile/employee_profile.vue:254
 msgid "Date of birth"
 msgstr ""
 
@@ -3286,7 +3316,7 @@ msgstr ""
 msgid "Dates Based On"
 msgstr ""
 
-#: hrms/setup.py:294
+#: hrms/setup.py:316
 msgid "Days for which Holidays are blocked for this department."
 msgstr ""
 
@@ -3304,6 +3334,7 @@ msgid "Days to Reverse must be greater than zero."
 msgstr ""
 
 #: hrms/hr/doctype/job_offer/job_offer.js:217
+#: hrms/public/js/onboarding_actions.js:305
 #: hrms/public/js/utils/appointment_letter_email.js:16
 #, python-brace-format
 msgid "Dear {0},"
@@ -3318,7 +3349,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:193
+#: hrms/hr/report/employee_exits/employee_exits.py:201
 msgid "Decision Pending"
 msgstr ""
 
@@ -3412,19 +3443,19 @@ msgstr ""
 msgid "Default Base Pay"
 msgstr ""
 
-#: hrms/setup.py:254
+#: hrms/setup.py:276
 msgid "Default Employee Advance Account"
 msgstr ""
 
-#: hrms/setup.py:245
+#: hrms/setup.py:267
 msgid "Default Expense Claim Payable Account"
 msgstr ""
 
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.py:72
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.py:76
 msgid "Default Onboarding"
 msgstr ""
 
-#: hrms/overrides/company.py:187 hrms/setup.py:269
+#: hrms/overrides/company.py:187 hrms/setup.py:291
 msgid "Default Payroll Payable Account"
 msgstr ""
 
@@ -3435,11 +3466,11 @@ msgid "Default Salary Structure"
 msgstr ""
 
 #: hrms/hr/doctype/shift_assignment_tool/shift_assignment_tool.js:204
-#: hrms/setup.py:443
+#: hrms/setup.py:465
 msgid "Default Shift"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:49
+#: hrms/public/js/onboarding_actions.js:61
 msgid "Default roles"
 msgstr ""
 
@@ -3494,12 +3525,12 @@ msgstr ""
 msgid "Department {0} does not belong to company: {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:581
+#: hrms/hr/page/employee_profile/employee_profile.py:576
 #, python-brace-format
 msgid "Department {0} is not in {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:295
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:296
 #, python-brace-format
 msgid "Department: {0}"
 msgstr ""
@@ -3548,18 +3579,18 @@ msgstr ""
 msgid "Designation Wise Salary(Last Month)"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:297
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:298
 #, python-brace-format
 msgid "Designation: {0}"
 msgstr ""
 
 #. Option for the 'Boarding Status' (Select) field in DocType 'Employee
 #. Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:85
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:87
 msgid "Details Submitted"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:547
+#: hrms/hr/page/employee_profile/employee_profile.py:538
 msgid "Details must be a set of fields"
 msgstr ""
 
@@ -3578,7 +3609,7 @@ msgstr ""
 msgid "Determine Check-in and Check-out"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:55
+#: islands/src/organizational_chart/organizational_chart.vue:55
 msgid "Directory"
 msgstr ""
 
@@ -3627,7 +3658,7 @@ msgstr ""
 msgid "Document Number"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:382
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:396
 #: hrms/public/js/employee_onboarding_checklist.bundle.js:167
 msgid "Document submission required"
 msgstr ""
@@ -3650,7 +3681,7 @@ msgstr ""
 msgid "Domestic"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:62
+#: hrms/public/js/onboarding_actions.js:74
 #, python-brace-format
 msgid "Draft {0} to submit"
 msgstr ""
@@ -3659,12 +3690,12 @@ msgstr ""
 msgid "Due date"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:47
+#: islands/src/employee_profile/components/DocumentsSection.vue:47
 #, python-brace-format
 msgid "Due {0}"
 msgstr ""
 
-#: hrms/hr/doctype/job_applicant/job_applicant.py:97
+#: hrms/hr/doctype/job_applicant/job_applicant.py:109
 msgid "Duplicate Application"
 msgstr ""
 
@@ -3672,11 +3703,11 @@ msgstr ""
 msgid "Duplicate Assignment"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:114
+#: hrms/hr/doctype/attendance/attendance.py:115
 msgid "Duplicate Attendance"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:79
+#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:80
 msgid "Duplicate Claim Detected"
 msgstr ""
 
@@ -3752,7 +3783,7 @@ msgstr ""
 msgid "Earned Leave Schedule"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:174
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:176
 msgid "Earned Leaves"
 msgstr ""
 
@@ -3760,7 +3791,7 @@ msgstr ""
 msgid "Earned Leaves are allocated as per the configured frequency via scheduler."
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:178
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:180
 #, python-brace-format
 msgid "Earned Leaves are auto-allocated via scheduler based on the annual allocation set in the Leave Policy: {0}"
 msgstr ""
@@ -3820,23 +3851,23 @@ msgstr ""
 msgid "Edit Expense Tax"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:195
+#: islands/src/employee_profile/components/PublicProfile.vue:195
 msgid "Edit bio"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:423
+#: islands/src/employee_profile/components/AssetsSection.vue:423
 #, python-brace-format
 msgid "Edit request for {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:330
+#: islands/src/employee_profile/components/AssetsSection.vue:330
 #, python-brace-format
 msgid "Edit return of {0}"
 msgstr ""
 
 #. Description of the 'Employee Boarding Template' (Link) field in DocType
 #. 'Employee Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:101
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:103
 msgid "Edit the template to add your own tasks, owners and due dates."
 msgstr ""
 
@@ -3867,7 +3898,7 @@ msgstr ""
 
 #. Label of the notify_users_by_email (Check) field in DocType 'Employee
 #. Boarding Template'
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:80
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:81
 msgid "Email Assignees"
 msgstr ""
 
@@ -3885,12 +3916,12 @@ msgstr ""
 msgid "Email Salary Slips"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:78
+#: islands/src/employee_profile/components/ProfileCard.vue:78
 msgid "Email copied"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:136
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:143
+#: islands/src/organizational_chart/components/EmployeePopover.vue:136
+#: islands/src/organizational_chart/components/EmployeePopover.vue:143
 #, python-brace-format
 msgid "Email {0}"
 msgstr ""
@@ -3904,9 +3935,9 @@ msgstr ""
 #. Label of the emergency_section (Section Break) field in DocType 'Employee
 #. Request'
 #: hrms/hr/doctype/employee_request/employee_request.json:214
-#: hrms/hr/page/employee_profile/employee_profile.vue:658
-#: hrms/hr/page/employee_profile/employee_profile.vue:670
 #: hrms/public/js/utils/employee_quick_entry.js:29
+#: islands/src/employee_profile/employee_profile.vue:658
+#: islands/src/employee_profile/employee_profile.vue:670
 msgid "Emergency contact"
 msgstr ""
 
@@ -3915,7 +3946,7 @@ msgid "Employee A/C Number"
 msgstr ""
 
 #: hrms/patches/v16_0/create_custom_field_for_employee_advance_in_employee_master.py:11
-#: hrms/setup.py:506
+#: hrms/setup.py:528
 msgid "Employee Advance Account"
 msgstr ""
 
@@ -3943,22 +3974,22 @@ msgstr ""
 msgid "Employee Advance {0} has {1} available for return. {2} has already been scheduled for deduction in {3}."
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:830
+#: hrms/hr/doctype/expense_claim/expense_claim.py:831
 #, python-brace-format
 msgid "Employee Advance {0} is in currency {1} and can only be claimed in an Expense Claim of the same currency. This Expense Claim is in {2}."
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:857
+#: hrms/hr/doctype/expense_claim/expense_claim.py:858
 #, python-brace-format
 msgid "Employee Advance {0} is linked to account {1}, which is not of type Receivable. Please correct the account type before making a payment against it."
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:848
+#: hrms/hr/doctype/expense_claim/expense_claim.py:849
 #, python-brace-format
 msgid "Employee Advance {0} is linked to account {1}, which is not of type Receivable. {2}"
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:875
+#: hrms/hr/doctype/expense_claim/expense_claim.py:876
 #, python-brace-format
 msgid "Employee Advance {0}'s payment does not match its Receivable account. This can happen if the account's type was changed after the payment was made. {1}"
 msgstr ""
@@ -4009,7 +4040,7 @@ msgstr ""
 #. Label of the employee_benefits_section (Section Break) field in DocType
 #. 'Salary Structure Assignment'
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.json:239
-#: hrms/setup.py:645
+#: hrms/setup.py:667
 msgid "Employee Benefits"
 msgstr ""
 
@@ -4038,8 +4069,8 @@ msgstr ""
 #. Label of the employee_boarding_template (Link) field in DocType 'Employee
 #. Separation'
 #. Label of a Sidebar Item
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:117
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:104
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:125
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:106
 #: hrms/hr/doctype/employee_separation/employee_separation.json:76
 #: hrms/tenure/sidebar/tenure/tenure.json:96
 msgid "Employee Boarding Template"
@@ -4097,7 +4128,7 @@ msgstr ""
 #. Label of the section_break_24 (Section Break) field in DocType 'Payroll
 #. Entry'
 #: frontend/src/views/Profile.vue:166
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:162
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:164
 #: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.json:120
 #: hrms/hr/doctype/exit_interview/exit_interview.json:147
 #: hrms/hr/doctype/full_and_final_statement/full_and_final_statement.json:150
@@ -4184,9 +4215,9 @@ msgstr ""
 #. Assignment'
 #. Label of a Workspace Sidebar Item
 #: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.json:125
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:68
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:69
 #: hrms/hr/doctype/employee_grade/employee_grade.json:47
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:132
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:134
 #: hrms/hr/doctype/employee_separation/employee_separation.json:116
 #: hrms/hr/doctype/job_offer/job_offer.json:173
 #: hrms/hr/doctype/leave_control_panel/leave_control_panel.json:73
@@ -4258,7 +4289,7 @@ msgstr ""
 msgid "Employee Leave Balance Summary"
 msgstr ""
 
-#: hrms/setup.py:1013
+#: hrms/setup.py:1035
 msgid "Employee Loan"
 msgstr ""
 
@@ -4274,7 +4305,7 @@ msgstr ""
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
 #: hrms/hr/doctype/appointment_letter/appointment_letter.json:57
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:247
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:262
 #: hrms/hr/doctype/employee_request/employee_request.json:350
 #: hrms/hr/doctype/job_offer/job_offer.js:111
 #: hrms/hr/doctype/job_offer/job_offer.js:132
@@ -4283,7 +4314,7 @@ msgstr ""
 msgid "Employee Onboarding"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:125
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:129
 #, python-brace-format
 msgid "Employee Onboarding: {0} already exists for Job Offer: {1}"
 msgstr ""
@@ -4335,10 +4366,10 @@ msgstr ""
 #. Label of the employee_referral (Link) field in DocType 'Job Applicant'
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
-#: hrms/hr/doctype/employee_referral/employee_referral.json:213
+#: hrms/hr/doctype/employee_referral/employee_referral.json:214
 #: hrms/hr/doctype/job_applicant/job_applicant.json:168
 #: hrms/hr/doctype/job_requisition/job_requisition.js:18
-#: hrms/recruitment/sidebar/recruitment/recruitment.json:253 hrms/setup.py:639
+#: hrms/recruitment/sidebar/recruitment/recruitment.json:253 hrms/setup.py:661
 #: hrms/workspace_sidebar/recruitment.json:146
 msgid "Employee Referral"
 msgstr ""
@@ -4411,7 +4442,7 @@ msgstr ""
 msgid "Employee Skills"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:194
+#: hrms/hr/report/employee_exits/employee_exits.py:202
 #: hrms/hr/report/employee_leave_balance/employee_leave_balance.js:50
 #: hrms/hr/report/employee_leave_balance_summary/employee_leave_balance_summary.js:47
 #: hrms/hr/report/leave_ledger/leave_ledger.js:41
@@ -4474,18 +4505,18 @@ msgstr ""
 msgid "Employee Transfer cannot be submitted before Transfer Date"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:131
-#: hrms/hr/doctype/employee_advance/employee_advance.py:202
+#: hrms/hr/doctype/employee_advance/employee_advance.py:135
+#: hrms/hr/doctype/employee_advance/employee_advance.py:206
 #, python-brace-format
 msgid "Employee advance account {0} should be of type {1}."
 msgstr ""
 
-#: hrms/hr/doctype/hr_settings/hr_settings.js:27
+#: hrms/hr/doctype/hr_settings/hr_settings.js:47
 msgid "Employee can be named by Employee ID if you assign one, or via Naming Series. Select your preference here."
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:393
-#: hrms/hr/doctype/attendance/attendance.py:424
+#: hrms/hr/doctype/attendance/attendance.py:394
+#: hrms/hr/doctype/attendance/attendance.py:425
 msgid "Employee must be a non-empty string."
 msgstr ""
 
@@ -4494,7 +4525,7 @@ msgstr ""
 msgid "Employee name"
 msgstr ""
 
-#: hrms/api/__init__.py:95
+#: hrms/api/__init__.py:96
 msgid "Employee not found"
 msgstr ""
 
@@ -4521,7 +4552,7 @@ msgstr ""
 msgid "Employee {0} : {1}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:199
+#: hrms/hr/doctype/attendance_request/attendance_request.py:200
 #, python-brace-format
 msgid "Employee {0} already has an Attendance Request {1} that overlaps with this period"
 msgstr ""
@@ -4531,12 +4562,12 @@ msgstr ""
 msgid "Employee {0} already has an active Shift {1}: {2} that overlaps within this period."
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:82
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:107
 #, python-brace-format
 msgid "Employee {0} already submitted an application {1} for the payroll period {2}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:410
+#: hrms/hr/doctype/attendance/attendance.py:411
 #, python-brace-format
 msgid "Employee {0} does not belong to Company {1}"
 msgstr ""
@@ -4556,17 +4587,17 @@ msgstr ""
 msgid "Employee {0} has already applied for {1} between {2} and {3} : {4}"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:71
+#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:72
 #, python-brace-format
 msgid "Employee {0} has already claimed the benefit '{1}' for {2} ({3}).<br>To prevent overpayments, only one claim per benefit type is allowed in each payroll cycle."
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:251
+#: hrms/hr/doctype/attendance/attendance.py:252
 #, python-brace-format
 msgid "Employee {0} is not active or does not exist"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:224
+#: hrms/hr/doctype/attendance/attendance.py:225
 #, python-brace-format
 msgid "Employee {0} is on Leave on {1}"
 msgstr ""
@@ -4576,12 +4607,12 @@ msgstr ""
 msgid "Employee {0} not found in Training Event Participants."
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:217
+#: hrms/hr/doctype/attendance/attendance.py:218
 #, python-brace-format
 msgid "Employee {0} on Half day on {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:786
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:789
 #, python-brace-format
 msgid "Employee {0} relieved on {1} must be set as 'Left'"
 msgstr ""
@@ -4589,6 +4620,19 @@ msgstr ""
 #: hrms/payroll/doctype/gratuity/gratuity.py:190
 #, python-brace-format
 msgid "Employee: {0} have to complete minimum {1} years for gratuity"
+msgstr ""
+
+#. Label of the employees_section (Section Break) field in DocType 'Appraisal
+#. Cycle'
+#. Label of the employees (Table) field in DocType 'Training Event'
+#. Label of the employees (Table) field in DocType 'Training Result'
+#. Label of the employees_tab (Tab Break) field in DocType 'Payroll Entry'
+#: hrms/hr/dashboard_chart_source/employees_by_age/employees_by_age.py:42
+#: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.json:122
+#: hrms/hr/doctype/training_event/training_event.json:180
+#: hrms/hr/doctype/training_result/training_result.json:34
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.json:311
+msgid "Employees"
 msgstr ""
 
 #. Label of the employees_html (HTML) field in DocType 'Leave Control Panel'
@@ -4645,7 +4689,7 @@ msgstr ""
 msgid "Employees by branch, department, designation or grade."
 msgstr ""
 
-#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.py:60
+#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.py:62
 #, python-brace-format
 msgid "Employees cannot give feedback to themselves. Use {0} instead: {1}"
 msgstr ""
@@ -4677,7 +4721,7 @@ msgid "Employees working on a holiday"
 msgstr ""
 
 #. Option for the 'Type' (Select) field in DocType 'Salary Component'
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:800
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:801
 #: hrms/payroll/doctype/salary_component/salary_component.json:73
 msgid "Employer Contribution"
 msgstr ""
@@ -4691,12 +4735,12 @@ msgstr ""
 msgid "Employer Contributions"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:795
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:796
 #, python-brace-format
 msgid "Employer contribution accrual for salaries from {0} to {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:120
+#: islands/src/employee_profile/employee_profile.vue:120
 msgid "Employment"
 msgstr ""
 
@@ -4727,7 +4771,7 @@ msgstr ""
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:88
 #: hrms/hr/report/shift_attendance/shift_attendance.js:35
 #: hrms/payroll/doctype/bulk_salary_structure_assignment/bulk_salary_structure_assignment.json:123
-#: hrms/setup.py:410 hrms/templates/generators/job_opening.html:141
+#: hrms/setup.py:432 hrms/templates/generators/job_opening.html:141
 msgid "Employment Type"
 msgstr ""
 
@@ -4818,7 +4862,7 @@ msgstr ""
 msgid "End Date cannot be before Start Date"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:301
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:302
 #, python-brace-format
 msgid "End date: {0}"
 msgstr ""
@@ -4827,7 +4871,7 @@ msgstr ""
 msgid "End time cannot be before start time"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:367
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:381
 msgid "Enter a name for the activity"
 msgstr ""
 
@@ -4835,15 +4879,15 @@ msgstr ""
 msgid "Enter a non-zero value to adjust."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/CardEditor.vue:94
+#: islands/src/employee_profile/components/CardEditor.vue:94
 msgid "Enter a phone number of 7 to 15 digits"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/CardEditor.vue:90
+#: islands/src/employee_profile/components/CardEditor.vue:90
 msgid "Enter a whole number"
 msgstr ""
 
-#: hrms/hr/doctype/hr_settings/hr_settings.js:34
+#: hrms/hr/doctype/hr_settings/hr_settings.js:54
 msgid "Enter the Standard Working Hours for a normal work day. These hours will be used in calculations of reports such as Employee Hours Utilization and Project Profitability analysis."
 msgstr ""
 
@@ -4865,6 +4909,12 @@ msgstr ""
 
 #: frontend/src/views/ForgotPassword.vue:22
 msgid "Enter your email address and we'll send you a link to reset your password."
+msgstr ""
+
+#: frontend/src/components/FormField.vue:40
+#: frontend/src/components/FormField.vue:52
+#, python-brace-format
+msgid "Enter {0}"
 msgstr ""
 
 #: frontend/src/components/FormView.vue:575
@@ -4890,7 +4940,7 @@ msgstr ""
 msgid "Error in calculating project profitability"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1519
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1522
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:482
 msgid "Error in formula or condition"
 msgstr ""
@@ -4948,6 +4998,14 @@ msgstr ""
 msgid "Event Location"
 msgstr ""
 
+#. Label of the event_name (Data) field in DocType 'Training Event'
+#. Label of the event_name (Data) field in DocType 'Training Feedback'
+#: hrms/hr/doctype/training_event/training_event.json:44
+#: hrms/hr/doctype/training_feedback/training_feedback.json:72
+#: hrms/templates/emails/training_event.html:5
+msgid "Event Name"
+msgstr ""
+
 #. Label of the event_status (Select) field in DocType 'Training Event'
 #: hrms/hr/doctype/training_event/training_event.json:61
 msgid "Event Status"
@@ -4986,13 +5044,13 @@ msgstr ""
 msgid "Every salary slip in a period, component by component."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:131
-#: hrms/hr/page/employee_profile/employee_profile.vue:537
+#: islands/src/employee_profile/employee_profile.vue:131
+#: islands/src/employee_profile/employee_profile.vue:537
 #, python-brace-format
 msgid "Everyone at {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:604
+#: islands/src/employee_profile/employee_profile.vue:604
 #, python-brace-format
 msgid "Everyone at {0} sees this"
 msgstr ""
@@ -5091,7 +5149,7 @@ msgstr ""
 
 #. Option for the 'Final Decision' (Select) field in DocType 'Exit Interview'
 #: hrms/hr/doctype/exit_interview/exit_interview.json:203
-#: hrms/hr/report/employee_exits/employee_exits.py:193
+#: hrms/hr/report/employee_exits/employee_exits.py:201
 msgid "Exit Confirmed"
 msgstr ""
 
@@ -5131,8 +5189,8 @@ msgstr ""
 
 #: hrms/hr/doctype/exit_interview/test_exit_interview.py:133
 #: hrms/hr/doctype/exit_interview/test_exit_interview.py:143
-#: hrms/hr/doctype/exit_interview/test_exit_interview.py:145 hrms/setup.py:714
-#: hrms/setup.py:716 hrms/setup.py:735
+#: hrms/hr/doctype/exit_interview/test_exit_interview.py:145 hrms/setup.py:736
+#: hrms/setup.py:738 hrms/setup.py:757
 msgid "Exit Questionnaire Notification"
 msgstr ""
 
@@ -5167,7 +5225,7 @@ msgid "Expected Average Rating"
 msgstr ""
 
 #. Label of the expected_by (Date) field in DocType 'Job Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:144
+#: hrms/hr/doctype/job_requisition/job_requisition.json:145
 msgid "Expected By"
 msgstr ""
 
@@ -5197,8 +5255,8 @@ msgstr ""
 #: hrms/hr/doctype/employee_advance/employee_advance.json:279
 #: hrms/hr/doctype/expense_claim/expense_claim.json:120
 #: hrms/hr/doctype/expense_claim/expense_claim.json:553
-#: hrms/patches/v15_0/update_approver_custom_fields.py:11 hrms/setup.py:326
-#: hrms/setup.py:477
+#: hrms/patches/v15_0/update_approver_custom_fields.py:11 hrms/setup.py:348
+#: hrms/setup.py:499
 msgid "Expense Approver"
 msgstr ""
 
@@ -5237,7 +5295,7 @@ msgstr ""
 #. Label of the expense_type (Data) field in DocType 'Expense Claim Type'
 #. Label of a Workspace Sidebar Item
 #: hrms/expenses/sidebar/expenses/expenses.json:97
-#: hrms/hr/doctype/expense_claim/expense_claim.py:806
+#: hrms/hr/doctype/expense_claim/expense_claim.py:807
 #: hrms/hr/doctype/expense_claim_detail/expense_claim_detail.json:45
 #: hrms/hr/doctype/expense_claim_type/expense_claim_type.json:22
 #: hrms/hr/doctype/expense_claim_type/expense_claim_type.json:55
@@ -5324,7 +5382,7 @@ msgstr ""
 msgid "Expire Carry Forwarded Leaves (Days)"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:585
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:589
 msgid "Expire Leaves"
 msgstr ""
 
@@ -5337,12 +5395,12 @@ msgstr ""
 msgid "Expired Leaves"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:127
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:429
+#: islands/src/employee_profile/components/DocumentsSection.vue:127
+#: islands/src/employee_profile/components/DocumentsSection.vue:429
 msgid "Expires on"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:43
+#: islands/src/employee_profile/components/DocumentsSection.vue:43
 #, python-brace-format
 msgid "Expires {0}"
 msgstr ""
@@ -5352,12 +5410,12 @@ msgstr ""
 msgid "Explanation"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:468
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:472
+#: islands/src/organizational_chart/organizational_chart.vue:468
+#: islands/src/organizational_chart/organizational_chart.vue:472
 msgid "Export as image"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:293
+#: islands/src/organizational_chart/organizational_chart.vue:293
 msgid "Exporting..."
 msgstr ""
 
@@ -5365,7 +5423,7 @@ msgstr ""
 msgid "Failed to create your holiday list"
 msgstr ""
 
-#: hrms/hr/utils.py:956
+#: hrms/hr/utils.py:1001
 #, python-brace-format
 msgid "Failed to create/submit {0} for employees:"
 msgstr ""
@@ -5379,7 +5437,7 @@ msgstr ""
 msgid "Failed to download PDF"
 msgstr ""
 
-#: hrms/api/__init__.py:803
+#: hrms/api/__init__.py:808
 #, python-brace-format
 msgid "Failed to download PDF: {0}"
 msgstr ""
@@ -5392,7 +5450,7 @@ msgstr ""
 msgid "Failed to send reset link"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:151
+#: hrms/hr/doctype/interview/interview.py:155
 msgid "Failed to send the Interview Reschedule notification. Please configure your email account."
 msgstr ""
 
@@ -5405,7 +5463,7 @@ msgstr ""
 msgid "Failed to update password"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:246
+#: hrms/hr/doctype/interview/interview.py:250
 msgid "Failed to update the Job Applicant status"
 msgstr ""
 
@@ -5426,7 +5484,7 @@ msgstr ""
 msgid "Failure Reason"
 msgstr ""
 
-#: hrms/hr/utils.py:499
+#: hrms/hr/utils.py:525
 msgid "Failure of Automatic Allocation of Earned Leaves"
 msgstr ""
 
@@ -5458,7 +5516,7 @@ msgstr ""
 msgid "Feedback Reminder Notification Template"
 msgstr ""
 
-#: hrms/hr/report/appraisal_overview/appraisal_overview.py:135
+#: hrms/hr/report/appraisal_overview/appraisal_overview.py:148
 msgid "Feedback Score"
 msgstr ""
 
@@ -5522,7 +5580,7 @@ msgstr ""
 msgid "File Preview"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:675
+#: hrms/hr/page/employee_profile/employee_profile.py:670
 msgid "Files must be uploaded from your profile"
 msgstr ""
 
@@ -5567,7 +5625,7 @@ msgstr ""
 #. Label of the final_score (Float) field in DocType 'Appraisal'
 #: hrms/hr/doctype/appraisal/appraisal.json:294
 #: hrms/hr/report/appraisal_overview/appraisal_overview.py:58
-#: hrms/hr/report/appraisal_overview/appraisal_overview.py:136
+#: hrms/hr/report/appraisal_overview/appraisal_overview.py:149
 msgid "Final Score"
 msgstr ""
 
@@ -5576,12 +5634,12 @@ msgstr ""
 msgid "Final Score Formula"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:432
+#: islands/src/organizational_chart/organizational_chart.vue:432
 msgid "Find a person"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:452
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:456
+#: islands/src/organizational_chart/organizational_chart.vue:452
+#: islands/src/organizational_chart/organizational_chart.vue:456
 msgid "Find me"
 msgstr ""
 
@@ -5601,17 +5659,17 @@ msgstr ""
 msgid "First Name "
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1725
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1726
 #, python-brace-format
 msgid "Fiscal Year {0} not found"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/ChartCanvas.vue:356
-#: hrms/hr/page/organizational_chart/components/ChartCanvas.vue:360
+#: islands/src/organizational_chart/components/ChartCanvas.vue:356
+#: islands/src/organizational_chart/components/ChartCanvas.vue:360
 msgid "Fit to screen"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:394
+#: islands/src/employee_profile/components/BankSection.vue:394
 msgid "Fix what HR asked for and request the change again."
 msgstr ""
 
@@ -5662,7 +5720,7 @@ msgstr ""
 msgid "FnF Pending"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:142
+#: islands/src/employee_profile/components/PublicProfile.vue:142
 msgid "Focus hours, how you prefer feedback, the best way to reach you."
 msgstr ""
 
@@ -5671,7 +5729,7 @@ msgstr ""
 msgid "Follow via Email"
 msgstr ""
 
-#: hrms/setup.py:572
+#: hrms/setup.py:594
 msgid "Food"
 msgstr ""
 
@@ -5685,6 +5743,13 @@ msgstr ""
 #: hrms/hr/doctype/attendance/attendance_list.js:28
 #: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.json:81
 msgid "For Employee"
+msgstr ""
+
+#. Label of the formula (Code) field in DocType 'Salary Component'
+#. Label of the formula (Code) field in DocType 'Salary Detail'
+#: hrms/payroll/doctype/salary_component/salary_component.json:190
+#: hrms/payroll/doctype/salary_detail/salary_detail.json:151
+msgid "Formula"
 msgstr ""
 
 #: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:260
@@ -5758,7 +5823,7 @@ msgstr ""
 msgid "From and to dates are madatory for recurring type additional salaries."
 msgstr ""
 
-#: hrms/hr/utils.py:197
+#: hrms/hr/utils.py:201
 msgid "From date can not be less than employee's joining date"
 msgstr ""
 
@@ -5770,11 +5835,11 @@ msgstr ""
 msgid "From here, you can enable encashment for the balance leaves."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:184
+#: islands/src/employee_profile/components/BankSection.vue:184
 msgid "From the first payroll after HR approves"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:216
+#: islands/src/employee_profile/components/BankSection.vue:216
 #, python-brace-format
 msgid "From the first payroll after {0}"
 msgstr ""
@@ -5824,7 +5889,7 @@ msgstr ""
 msgid "Full and Final Outstanding Statement"
 msgstr ""
 
-#: hrms/setup.py:628
+#: hrms/setup.py:650
 msgid "Full-time"
 msgstr ""
 
@@ -5845,7 +5910,7 @@ msgstr ""
 msgid "Future Income Tax"
 msgstr ""
 
-#: hrms/hr/utils.py:195
+#: hrms/hr/utils.py:199
 msgid "Future dates not allowed"
 msgstr ""
 
@@ -5952,7 +6017,7 @@ msgid "Goal Completion (%)"
 msgstr ""
 
 #: hrms/hr/report/appraisal_overview/appraisal_overview.py:56
-#: hrms/hr/report/appraisal_overview/appraisal_overview.py:133
+#: hrms/hr/report/appraisal_overview/appraisal_overview.py:146
 msgid "Goal Score"
 msgstr ""
 
@@ -5982,8 +6047,14 @@ msgstr ""
 msgid "Goal should belong to the same Appraisal Cycle as its parent goal."
 msgstr ""
 
-#: hrms/hr/doctype/goal/goal_tree.js:290
+#: hrms/hr/doctype/goal/goal_tree.js:292
 msgid "Goal updated successfully"
+msgstr ""
+
+#. Label of the goals (Table) field in DocType 'Appraisal'
+#: hrms/hr/doctype/appraisal/appraisal.json:228
+#: hrms/hr/doctype/appraisal/appraisal.py:170
+msgid "Goals"
 msgstr ""
 
 #. Label of a number card in the Performance Workspace
@@ -5999,12 +6070,11 @@ msgstr ""
 #. Label of the grade (Link) field in DocType 'Payroll Entry'
 #. Label of the grade (Link) field in DocType 'Salary Structure Assignment'
 #: hrms/hr/doctype/training_result_employee/training_result_employee.json:61
-#: hrms/hr/page/employee_profile/employee_profile.vue:194
-#: hrms/hr/page/employee_profile/employee_profile.vue:340
 #: hrms/payroll/doctype/bulk_salary_structure_assignment/bulk_salary_structure_assignment.js:173
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.json:326
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.json:200
-#: hrms/setup.py:436
+#: hrms/setup.py:458 islands/src/employee_profile/employee_profile.vue:194
+#: islands/src/employee_profile/employee_profile.vue:340
 msgid "Grade"
 msgstr ""
 
@@ -6084,7 +6154,7 @@ msgstr ""
 #. Label of the gross_pay (Currency) field in DocType 'Salary Slip'
 #: frontend/src/components/SalarySlipItem.vue:13
 #: hrms/hr/doctype/job_offer/job_offer.json:282
-#: hrms/hr/doctype/job_offer/job_offer.py:404
+#: hrms/hr/doctype/job_offer/job_offer.py:405
 #: hrms/payroll/doctype/salary_slip/salary_slip.json:337
 #: hrms/payroll/report/income_tax_deductions/income_tax_deductions.py:54
 #: hrms/payroll/report/salary_payments_via_ecs/salary_payments_via_ecs.py:44
@@ -6124,15 +6194,15 @@ msgstr ""
 msgid "Group goal's progress is auto-calculated based on the child goals."
 msgstr ""
 
-#: hrms/setup.py:561
+#: hrms/setup.py:583
 msgid "HR"
 msgstr ""
 
-#: hrms/setup.py:231
+#: hrms/setup.py:253
 msgid "HR & Payroll"
 msgstr ""
 
-#: hrms/setup.py:237
+#: hrms/setup.py:259
 msgid "HR & Payroll Settings"
 msgstr ""
 
@@ -6160,28 +6230,28 @@ msgstr ""
 msgid "HR Telemetry Milestone"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:179
+#: islands/src/employee_profile/components/BankSection.vue:179
 msgid "HR checks the proof before approving"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:231
+#: islands/src/employee_profile/components/AssetsSection.vue:231
 msgid "HR hands it over next"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:887
+#: hrms/hr/page/employee_profile/employee_profile.py:882
 #, python-brace-format
 msgid "HR has verified {0}. Ask HR to remove it."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:222
+#: islands/src/employee_profile/components/BankSection.vue:222
 msgid "HR rejected the change"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:209
+#: islands/src/employee_profile/components/BankSection.vue:209
 msgid "HR verified the new account"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:178
+#: islands/src/employee_profile/components/BankSection.vue:178
 msgid "HR verifies the new account"
 msgstr ""
 
@@ -6240,19 +6310,19 @@ msgstr ""
 msgid "Half Day Records"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/utils.js:7
+#: islands/src/organizational_chart/utils.js:7
 msgid "Half day"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:62
+#: hrms/hr/doctype/attendance_request/attendance_request.py:63
 msgid "Half day date should be in between from date and to date"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:232
+#: islands/src/employee_profile/components/AssetsSection.vue:232
 msgid "Hand it back to HR"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:409
+#: islands/src/employee_profile/components/AssetsSection.vue:409
 msgid "Hand over"
 msgstr ""
 
@@ -6282,7 +6352,7 @@ msgstr ""
 msgid "Headline"
 msgstr ""
 
-#: hrms/setup.py:451
+#: hrms/setup.py:473
 msgid "Health Insurance"
 msgstr ""
 
@@ -6292,11 +6362,11 @@ msgstr ""
 msgid "Health Insurance Name"
 msgstr ""
 
-#: hrms/setup.py:465
+#: hrms/setup.py:487
 msgid "Health Insurance No"
 msgstr ""
 
-#: hrms/setup.py:457
+#: hrms/setup.py:479
 msgid "Health Insurance Provider"
 msgstr ""
 
@@ -6310,21 +6380,21 @@ msgstr ""
 msgid "Hey, {0} 👋"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:200
+#: islands/src/employee_profile/components/ProfileCard.vue:200
 msgid "Hide mobile"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:146
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:149
+#: islands/src/organizational_chart/components/EmployeePopover.vue:146
+#: islands/src/organizational_chart/components/EmployeePopover.vue:149
 msgid "Hide team"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/TeamToggle.vue:17
+#: islands/src/organizational_chart/components/TeamToggle.vue:17
 #, python-brace-format
 msgid "Hide the team of {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PropertyRow.vue:67
+#: islands/src/employee_profile/components/PropertyRow.vue:67
 #, python-brace-format
 msgid "Hide {0}"
 msgstr ""
@@ -6391,7 +6461,7 @@ msgstr ""
 msgid "Holiday List for Optional Leave"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:197
+#: islands/src/employee_profile/employee_profile.vue:197
 msgid "Holiday list"
 msgstr ""
 
@@ -6442,7 +6512,7 @@ msgstr ""
 msgid "House rented dates should be atleast 15 days apart"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:140
+#: islands/src/employee_profile/components/PublicProfile.vue:140
 msgid "How I like to work"
 msgstr ""
 
@@ -6477,9 +6547,9 @@ msgstr ""
 msgid "I have a passport"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:45
-#: hrms/hr/page/employee_profile/components/BankSection.vue:71
 #: hrms/payroll/report/salary_payments_via_ecs/salary_payments_via_ecs.py:62
+#: islands/src/employee_profile/components/BankSection.vue:45
+#: islands/src/employee_profile/components/BankSection.vue:71
 msgid "IFSC"
 msgstr ""
 
@@ -6494,7 +6564,7 @@ msgstr ""
 msgid "IN"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:301
+#: islands/src/employee_profile/components/PublicProfile.vue:301
 msgid "Ideas for your profile"
 msgstr ""
 
@@ -6657,8 +6727,8 @@ msgstr ""
 msgid "In case of any error during this background process, the system will add a comment about the error on this Payroll Entry and revert to the Submitted status"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:401
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:30
+#: islands/src/employee_profile/components/BankSection.vue:401
+#: islands/src/employee_profile/components/DocumentsSection.vue:30
 msgid "In review"
 msgstr ""
 
@@ -6775,12 +6845,12 @@ msgstr ""
 msgid "Income Tax Slab is mandatory since the Salary Structure {0} has a tax component {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2108
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2111
 #, python-brace-format
 msgid "Income Tax Slab must be effective on or before Payroll Period Start Date: {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2096
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2099
 #, python-brace-format
 msgid "Income Tax Slab not set in Salary Structure Assignment: {0}"
 msgstr ""
@@ -6789,7 +6859,7 @@ msgstr ""
 msgid "Income Tax Slab: "
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2104
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2107
 #, python-brace-format
 msgid "Income Tax Slab: {0} is disabled"
 msgstr ""
@@ -6844,7 +6914,7 @@ msgstr ""
 msgid "Interest Income Account"
 msgstr ""
 
-#: hrms/setup.py:634
+#: hrms/setup.py:656
 msgid "Intern"
 msgstr ""
 
@@ -6890,25 +6960,25 @@ msgstr ""
 #: hrms/hr/doctype/interview/test_interview.py:338
 #: hrms/hr/doctype/interview/test_interview.py:347
 #: hrms/hr/doctype/interview/test_interview.py:349
-#: hrms/hr/doctype/interview/test_interview.py:356 hrms/setup.py:700
-#: hrms/setup.py:702 hrms/setup.py:733
+#: hrms/hr/doctype/interview/test_interview.py:356 hrms/setup.py:722
+#: hrms/setup.py:724 hrms/setup.py:755
 msgid "Interview Feedback Reminder"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:382
+#: hrms/hr/doctype/interview/interview.py:386
 #, python-brace-format
 msgid "Interview Feedback {0} submitted successfully"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:120
+#: hrms/hr/doctype/interview/interview.py:124
 msgid "Interview Not Rescheduled"
 msgstr ""
 
 #: hrms/hr/doctype/interview/test_interview.py:322
 #: hrms/hr/doctype/interview/test_interview.py:331
 #: hrms/hr/doctype/interview/test_interview.py:333
-#: hrms/hr/doctype/interview/test_interview.py:355 hrms/setup.py:688
-#: hrms/setup.py:690 hrms/setup.py:729
+#: hrms/hr/doctype/interview/test_interview.py:355 hrms/setup.py:710
+#: hrms/setup.py:712 hrms/setup.py:751
 msgid "Interview Reminder"
 msgstr ""
 
@@ -6918,7 +6988,7 @@ msgstr ""
 msgid "Interview Reminder Notification Template"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:155
+#: hrms/hr/doctype/interview/interview.py:159
 msgid "Interview Rescheduled successfully"
 msgstr ""
 
@@ -6962,12 +7032,12 @@ msgstr ""
 msgid "Interview Type Name"
 msgstr ""
 
-#: hrms/hr/doctype/job_applicant/job_applicant.py:235
+#: hrms/hr/doctype/job_applicant/job_applicant.py:247
 #, python-brace-format
 msgid "Interview Type {0} is only applicable for Designation {1}"
 msgstr ""
 
-#: hrms/hr/doctype/job_applicant/job_applicant.py:199
+#: hrms/hr/doctype/job_applicant/job_applicant.py:211
 #, python-brace-format
 msgid "Interview Type {0} is only applicable for the Designation {1}"
 msgstr ""
@@ -6981,7 +7051,7 @@ msgstr ""
 msgid "Interview scheduled successfully"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:136
+#: hrms/hr/doctype/interview/interview.py:140
 #, python-brace-format
 msgid "Interview: {0} Rescheduled"
 msgstr ""
@@ -7030,15 +7100,15 @@ msgstr ""
 msgid "Invalid Arrear Component"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_structure/salary_structure.py:544
+#: hrms/payroll/doctype/salary_structure/salary_structure.py:548
 msgid "Invalid Benefit Amounts"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:368
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:372
 msgid "Invalid Dates"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2862
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2865
 msgid "Invalid LWP Days Reversed"
 msgstr ""
 
@@ -7051,7 +7121,7 @@ msgstr ""
 msgid "Invalid Payroll Payable Account. The account currency must be {0} or {1}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:103
+#: hrms/hr/doctype/attendance_request/attendance_request.py:104
 msgid "Invalid Shift"
 msgstr ""
 
@@ -7065,7 +7135,7 @@ msgstr ""
 msgid "Invalid employee filter: {0}"
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:1110
+#: hrms/hr/doctype/expense_claim/expense_claim.py:1111
 msgid "Invalid parameters provided. Please pass the required arguments."
 msgstr ""
 
@@ -7194,7 +7264,7 @@ msgstr ""
 msgid "Is Tax Applicable"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:360
+#: islands/src/employee_profile/components/DocumentsSection.vue:360
 msgid "It comes off their record, with the file they gave."
 msgstr ""
 
@@ -7210,14 +7280,14 @@ msgstr ""
 #. Label of the job_applicant (Link) field in DocType 'Job Offer'
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:54
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:56
 #: hrms/hr/doctype/interview/interview.json:41
 #: hrms/hr/doctype/interview_feedback/interview_feedback.json:108
 #: hrms/hr/doctype/job_applicant/job_applicant.json:223
 #: hrms/hr/doctype/job_offer/job_offer.json:89
 #: hrms/hr/report/recruitment_analytics/recruitment_analytics.py:38
 #: hrms/patches/v16_0/set_job_offer_in_employee.py:13
-#: hrms/recruitment/sidebar/recruitment/recruitment.json:82 hrms/setup.py:418
+#: hrms/recruitment/sidebar/recruitment/recruitment.json:82 hrms/setup.py:440
 #: hrms/workspace_sidebar/recruitment.json:64
 msgid "Job Applicant"
 msgstr ""
@@ -7236,7 +7306,7 @@ msgstr ""
 msgid "Job Applicant Source"
 msgstr ""
 
-#: hrms/hr/doctype/employee_referral/employee_referral.py:100
+#: hrms/hr/doctype/employee_referral/employee_referral.py:101
 #, python-brace-format
 msgid "Job Applicant {0} created successfully."
 msgstr ""
@@ -7269,7 +7339,7 @@ msgstr ""
 #. Label of the job_description_tab (Tab Break) field in DocType 'Job
 #. Requisition'
 #. Label of the description (Text Editor) field in DocType 'Job Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:156 hrms/setup.py:649
+#: hrms/hr/doctype/job_requisition/job_requisition.json:157 hrms/setup.py:671
 msgid "Job Description"
 msgstr ""
 
@@ -7279,11 +7349,11 @@ msgstr ""
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
 #: hrms/hr/doctype/appointment_letter/appointment_letter.json:50
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:45
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:47
 #: hrms/hr/doctype/job_offer/job_offer.json:519
 #: hrms/hr/report/recruitment_analytics/recruitment_analytics.py:52
 #: hrms/patches/v16_0/set_job_offer_in_employee.py:22
-#: hrms/recruitment/sidebar/recruitment/recruitment.json:114 hrms/setup.py:427
+#: hrms/recruitment/sidebar/recruitment/recruitment.json:114 hrms/setup.py:449
 #: hrms/workspace_sidebar/recruitment.json:88
 msgid "Job Offer"
 msgstr ""
@@ -7298,7 +7368,7 @@ msgstr ""
 msgid "Job Offer Status"
 msgstr ""
 
-#: hrms/overrides/employee_master.py:77
+#: hrms/overrides/employee_master.py:117
 msgid "Job Offer Status Not Updated"
 msgstr ""
 
@@ -7327,7 +7397,7 @@ msgstr ""
 msgid "Job Offer status"
 msgstr ""
 
-#: hrms/hr/doctype/job_offer/job_offer.py:171
+#: hrms/hr/doctype/job_offer/job_offer.py:172
 #, python-brace-format
 msgid "Job Offer {0} already exists for {1}"
 msgstr ""
@@ -7392,7 +7462,7 @@ msgstr ""
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
 #: hrms/hr/doctype/job_opening/job_opening.json:189
-#: hrms/hr/doctype/job_requisition/job_requisition.json:213
+#: hrms/hr/doctype/job_requisition/job_requisition.json:214
 #: hrms/recruitment/sidebar/recruitment/recruitment.json:222
 #: hrms/workspace_sidebar/recruitment.json:123
 msgid "Job Requisition"
@@ -7403,8 +7473,8 @@ msgstr ""
 msgid "Job Requisition {0} has been associated with Job Opening {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:145
-#: hrms/hr/page/employee_profile/employee_profile.vue:754
+#: islands/src/employee_profile/employee_profile.vue:145
+#: islands/src/employee_profile/employee_profile.vue:754
 msgid "Job details"
 msgstr ""
 
@@ -7414,12 +7484,12 @@ msgstr ""
 msgid "Job profile, qualifications required etc."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:189
-#: hrms/hr/page/employee_profile/employee_profile.vue:333
+#: islands/src/employee_profile/employee_profile.vue:189
+#: islands/src/employee_profile/employee_profile.vue:333
 msgid "Joined"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:36
+#: islands/src/employee_profile/components/ProfileCard.vue:36
 #, python-brace-format
 msgid "Joined {0} recently"
 msgstr ""
@@ -7486,7 +7556,7 @@ msgstr ""
 msgid "KRAs"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:366
+#: islands/src/employee_profile/components/DocumentsSection.vue:366
 msgid "Keep"
 msgstr ""
 
@@ -7494,16 +7564,16 @@ msgstr ""
 msgid "Keep Current Roles"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:244
+#: islands/src/employee_profile/components/BankSection.vue:244
 msgid "Keep request"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:369
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:383
 #, python-brace-format
 msgid "Keep the activity name within {0} characters"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:778
+#: islands/src/employee_profile/employee_profile.vue:778
 msgid "Kept by HR. To change something here, talk to your manager or HR."
 msgstr ""
 
@@ -7522,7 +7592,7 @@ msgstr ""
 msgid "Key Result Area"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2860
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2863
 #, python-brace-format
 msgid "LWP Days Reversed ({0}) does not match actual Payroll Corrections total ({1}) for employee {2} from {3} to {4}"
 msgstr ""
@@ -7667,7 +7737,7 @@ msgstr ""
 msgid "Leave Application Cancelled"
 msgstr ""
 
-#: hrms/setup.py:671
+#: hrms/setup.py:693
 msgid "Leave Application Notification"
 msgstr ""
 
@@ -7692,8 +7762,8 @@ msgstr ""
 #: hrms/hr/doctype/leave_application/leave_application.json:171
 #: hrms/hr/doctype/leave_application/leave_application.json:328
 #: hrms/hr/doctype/overtime_slip/overtime_slip.json:211
-#: hrms/patches/v15_0/update_approver_custom_fields.py:19 hrms/setup.py:319
-#: hrms/setup.py:485
+#: hrms/patches/v15_0/update_approver_custom_fields.py:19 hrms/setup.py:341
+#: hrms/setup.py:507
 msgid "Leave Approver"
 msgstr ""
 
@@ -7745,7 +7815,7 @@ msgstr ""
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
 #: hrms/hr/doctype/leave_block_list/leave_block_list.json:96
-#: hrms/leaves/sidebar/leaves/leaves.json:238 hrms/setup.py:298
+#: hrms/leaves/sidebar/leaves/leaves.json:238 hrms/setup.py:320
 #: hrms/workspace_sidebar/leaves.json:192
 msgid "Leave Block List"
 msgstr ""
@@ -7778,7 +7848,7 @@ msgstr ""
 msgid "Leave Block List Name"
 msgstr ""
 
-#: hrms/hr/doctype/leave_application/leave_application.py:1464
+#: hrms/hr/doctype/leave_application/leave_application.py:1463
 msgid "Leave Blocked"
 msgstr ""
 
@@ -7947,7 +8017,7 @@ msgstr ""
 #: frontend/src/views/leave/List.vue:42
 #: hrms/hr/doctype/attendance/attendance.json:107
 #: hrms/hr/doctype/compensatory_leave_request/compensatory_leave_request.json:57
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:179
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:171
 #: hrms/hr/doctype/leave_adjustment/leave_adjustment.json:67
 #: hrms/hr/doctype/leave_allocation/leave_allocation.json:92
 #: hrms/hr/doctype/leave_application/leave_application.json:91
@@ -7984,12 +8054,12 @@ msgstr ""
 msgid "Leave Type is mandatory"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:218
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:220
 #, python-brace-format
 msgid "Leave Type {0} cannot be allocated since it is leave without pay"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:574
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:578
 #, python-brace-format
 msgid "Leave Type {0} cannot be carry-forwarded"
 msgstr ""
@@ -8001,12 +8071,12 @@ msgstr ""
 
 #. Label of the leave_without_pay (Float) field in DocType 'Salary Slip'
 #: hrms/payroll/doctype/salary_slip/salary_slip.json:264
-#: hrms/payroll/report/salary_register/salary_register.py:229 hrms/setup.py:620
-#: hrms/setup.py:621
+#: hrms/payroll/report/salary_register/salary_register.py:229 hrms/setup.py:642
+#: hrms/setup.py:643
 msgid "Leave Without Pay"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:621
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:624
 #, python-brace-format
 msgid "Leave Without Pay does not match with approved {} records"
 msgstr ""
@@ -8030,7 +8100,7 @@ msgstr ""
 msgid "Leave application is linked with leave allocations {0}. Leave application cannot be set as leave without pay"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:266
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:268
 #, python-brace-format
 msgid "Leave cannot be allocated before {0}, as leave balance has already been carry-forwarded in the future leave allocation record {1}"
 msgstr ""
@@ -8040,7 +8110,7 @@ msgstr ""
 msgid "Leave cannot be applied/cancelled before {0}, as leave balance has already been carry-forwarded in the future leave allocation record {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:106
+#: islands/src/employee_profile/components/BankSection.vue:106
 #, python-brace-format
 msgid "Leave empty to keep {0}"
 msgstr ""
@@ -8112,7 +8182,7 @@ msgstr ""
 msgid "Leaves Allocated"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:579
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:583
 msgid "Leaves Expired"
 msgstr ""
 
@@ -8125,7 +8195,7 @@ msgstr ""
 msgid "Leaves for the Leave Type {0} won't be carry-forwarded since carry-forwarding is disabled."
 msgstr ""
 
-#: hrms/setup.py:651
+#: hrms/setup.py:673
 msgid "Leaves per Year"
 msgstr ""
 
@@ -8146,7 +8216,7 @@ msgctxt "Employee"
 msgid "Left"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:63
+#: islands/src/organizational_chart/organizational_chart.vue:63
 msgid "Left to right"
 msgstr ""
 
@@ -8195,17 +8265,17 @@ msgstr ""
 msgid "Link the cycle and tag KRA to your goal to update the appraisal's goal score based on the goal progress"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:124
+#: islands/src/employee_profile/components/SectionDialog.vue:124
 #, python-brace-format
 msgid "Link {0} URL"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:119
+#: islands/src/employee_profile/components/SectionDialog.vue:119
 #, python-brace-format
 msgid "Link {0} title"
 msgstr ""
 
-#: hrms/overrides/employee_master.py:75
+#: hrms/overrides/employee_master.py:115
 #, python-brace-format
 msgid "Linked Job Offer {0} was {1}. Please update the Job Offer status if this hire was intended."
 msgstr ""
@@ -8215,7 +8285,7 @@ msgstr ""
 msgid "Linked Project {} and Tasks deleted."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:644
+#: hrms/hr/page/employee_profile/employee_profile.py:639
 msgid "Links must start with http:// or https://"
 msgstr ""
 
@@ -8230,7 +8300,7 @@ msgid "Loan Product"
 msgstr ""
 
 #: hrms/payroll/report/salary_register/salary_register.py:283
-#: hrms/setup.py:1006
+#: hrms/setup.py:1028
 msgid "Loan Repayment"
 msgstr ""
 
@@ -8239,7 +8309,7 @@ msgstr ""
 msgid "Loan Repayment Entry"
 msgstr ""
 
-#: hrms/hr/utils.py:844
+#: hrms/hr/utils.py:889
 #, python-brace-format
 msgid "Loan cannot be repayed from salary for Employee {0} because salary is processed in currency {1}"
 msgstr ""
@@ -8311,7 +8381,8 @@ msgstr ""
 msgid "MICR"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:200
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:202
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:227
 msgid "Make Bank Entry"
 msgstr ""
 
@@ -8327,7 +8398,7 @@ msgstr ""
 msgid "Manage time off"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:147
+#: islands/src/employee_profile/components/ProfileCard.vue:147
 msgid "Manages"
 msgstr ""
 
@@ -8341,7 +8412,7 @@ msgstr ""
 msgid "Mandatory fields required for this action:"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:238
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:246
 #, python-brace-format
 msgid "Mandatory fields required in {0}"
 msgstr ""
@@ -8363,8 +8434,8 @@ msgstr ""
 msgid "Mar"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:160
-#: hrms/hr/page/employee_profile/employee_profile.vue:274
+#: islands/src/employee_profile/employee_profile.vue:160
+#: islands/src/employee_profile/employee_profile.vue:274
 msgid "Marital status"
 msgstr ""
 
@@ -8372,7 +8443,7 @@ msgstr ""
 #: hrms/hr/doctype/attendance/attendance_list.js:16
 #: hrms/hr/doctype/attendance/attendance_list.js:24
 #: hrms/hr/doctype/attendance/attendance_list.js:125
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:232
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:225
 #: hrms/hr/doctype/shift_type/shift_type.js:13
 #: hrms/shift_and_attendance/onboarding_step/create_attendance/create_attendance.json:3
 msgid "Mark Attendance"
@@ -8384,13 +8455,13 @@ msgstr ""
 msgid "Mark Auto Attendance on Holidays"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:81
+#: hrms/public/js/onboarding_actions.js:93
 msgid "Mark Done"
 msgstr ""
 
 #: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.js:58
 #: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.js:62
-#: hrms/hr/doctype/goal/goal_tree.js:258
+#: hrms/hr/doctype/goal/goal_tree.js:260
 msgid "Mark as Completed"
 msgstr ""
 
@@ -8423,7 +8494,7 @@ msgstr ""
 msgid "Mark attendance for existing check-in/out logs before changing shift settings"
 msgstr ""
 
-#: hrms/hr/doctype/goal/goal_tree.js:264
+#: hrms/hr/doctype/goal/goal_tree.js:266
 #, python-brace-format
 msgid "Mark {0} as Completed?"
 msgstr ""
@@ -8449,7 +8520,7 @@ msgstr ""
 msgid "Marked attendance in this period"
 msgstr ""
 
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:286
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:279
 msgid "Marking Attendance"
 msgstr ""
 
@@ -8594,7 +8665,7 @@ msgstr ""
 msgid "Meal Preference"
 msgstr ""
 
-#: hrms/setup.py:573
+#: hrms/setup.py:595
 msgid "Medical"
 msgstr ""
 
@@ -8621,7 +8692,7 @@ msgstr ""
 msgid "Minimum calendar days required since Date of Joining to apply for this leave"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:102
+#: hrms/hr/doctype/employee_advance/employee_advance.py:103
 msgid "Missing Advance Account"
 msgstr ""
 
@@ -8629,7 +8700,7 @@ msgstr ""
 msgid "Missing Configuration"
 msgstr ""
 
-#: hrms/hr/utils.py:940
+#: hrms/hr/utils.py:985
 msgid "Missing Field"
 msgstr ""
 
@@ -8645,7 +8716,7 @@ msgstr ""
 msgid "Missing Relieving Date"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2099
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2102
 msgid "Missing Tax Slab"
 msgstr ""
 
@@ -8697,12 +8768,12 @@ msgstr ""
 msgid "More about you"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:277
+#: islands/src/employee_profile/components/DocumentsSection.vue:277
 #, python-brace-format
 msgid "More for {0}"
 msgstr ""
 
-#: hrms/hr/utils.py:275
+#: hrms/hr/utils.py:289
 #, python-brace-format
 msgid "More than one selection for {0} not allowed"
 msgstr ""
@@ -8741,12 +8812,34 @@ msgstr ""
 msgid "My Requests"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:66
+#: islands/src/organizational_chart/components/DirectoryView.vue:66
 msgid "My team"
 msgstr ""
 
+#. Option for the 'Action' (Select) field in DocType 'Employee Boarding
+#. Activity'
+#: hrms/hr/doctype/employee_boarding_activity/employee_boarding_activity.json:46
+msgid "NDA"
+msgstr ""
+
+#. Label of the nda_print_format (Link) field in DocType 'Employee Boarding
+#. Template'
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:86
+msgid "NDA Print Format"
+msgstr ""
+
+#. Label of the nda_sent_on (Datetime) field in DocType 'Employee Onboarding'
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:237
+msgid "NDA Sent On"
+msgstr ""
+
+#: hrms/public/js/onboarding_actions.js:284
+#, python-brace-format
+msgid "NDA sent to {0}"
+msgstr ""
+
 #: hrms/payroll/doctype/income_tax_slab/income_tax_slab.py:128
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1505
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1508
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:468
 msgid "Name error"
 msgstr ""
@@ -8756,9 +8849,9 @@ msgstr ""
 msgid "Name of Organizer"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:59
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:122
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:165
+#: islands/src/employee_profile/components/AssetsSection.vue:59
+#: islands/src/employee_profile/components/AssetsSection.vue:122
+#: islands/src/employee_profile/components/DocumentsSection.vue:165
 msgid "Needed by"
 msgstr ""
 
@@ -8851,20 +8944,20 @@ msgstr ""
 msgid "New Leaves Allocated (In Days)"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:352
+#: islands/src/employee_profile/components/BankSection.vue:352
 msgid "New account"
 msgstr ""
 
 #: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.py:81
-#: hrms/hr/page/employee_profile/components/BankSection.vue:147
+#: islands/src/employee_profile/components/BankSection.vue:147
 msgid "New bank"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:314
+#: islands/src/organizational_chart/components/DirectoryView.vue:314
 msgid "New joiner"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:60
+#: islands/src/organizational_chart/components/DirectoryView.vue:60
 msgid "New joiners"
 msgstr ""
 
@@ -8878,7 +8971,7 @@ msgstr ""
 msgid "New shift assignments will be created after this date."
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:454
+#: hrms/hr/doctype/employee_advance/employee_advance.py:460
 #, python-brace-format
 msgid "No Bank/Cash Account found for currency {0}. Please create one under company {1}."
 msgstr ""
@@ -8892,7 +8985,7 @@ msgstr ""
 msgid "No Employee found for the given employee field value. '{}': {}"
 msgstr ""
 
-#: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.py:137 hrms/hr/utils.py:946
+#: hrms/hr/doctype/appraisal_cycle/appraisal_cycle.py:137 hrms/hr/utils.py:991
 msgid "No Employees Selected"
 msgstr ""
 
@@ -8924,12 +9017,12 @@ msgstr ""
 msgid "No Salary Slips with {0} found for employee {1} for payroll period {2}."
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:95
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:120
 #, python-brace-format
 msgid "No Salary Structure Assignment found for employee {0} on date {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_withholding/salary_withholding.py:148
+#: hrms/payroll/doctype/salary_withholding/salary_withholding.py:156
 #, python-brace-format
 msgid "No Salary Structure Assignment found for employee {0} on or before {1}"
 msgstr ""
@@ -8961,12 +9054,12 @@ msgstr ""
 msgid "No active employee found associated with the email ID {0}. Try logging in with your employee email ID or contact your HR manager for access."
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:333
+#: islands/src/organizational_chart/organizational_chart.vue:333
 #, python-brace-format
 msgid "No active employees in {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:527
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:530
 #, python-brace-format
 msgid "No active or default Salary Structure found for employee {0} for the given dates"
 msgstr ""
@@ -9007,11 +9100,11 @@ msgstr ""
 msgid "No arrear details found"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:348
+#: islands/src/employee_profile/components/AssetsSection.vue:348
 msgid "No assets assigned"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:247
+#: hrms/public/js/onboarding_actions.js:335
 #, python-brace-format
 msgid "No assignment is available for {0}"
 msgstr ""
@@ -9033,11 +9126,11 @@ msgstr ""
 msgid "No attendance records found."
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:80
+#: hrms/hr/doctype/attendance_request/attendance_request.py:81
 msgid "No attendance records to create due to following reasons"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:120
+#: hrms/hr/doctype/interview/interview.py:124
 msgid "No changes found in timings."
 msgstr ""
 
@@ -9045,7 +9138,7 @@ msgstr ""
 msgid "No check-ins yet"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:336
+#: islands/src/organizational_chart/organizational_chart.vue:336
 msgid "No company found"
 msgstr ""
 
@@ -9053,7 +9146,7 @@ msgstr ""
 msgid "No date"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:104
+#: islands/src/organizational_chart/components/DirectoryView.vue:104
 msgid "No department"
 msgstr ""
 
@@ -9061,20 +9154,20 @@ msgstr ""
 msgid "No documents requested"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:323
 #: hrms/public/js/create_employee_dialog.js:104
+#: islands/src/employee_profile/components/DocumentsSection.vue:323
 msgid "No documents yet"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:712
+#: islands/src/employee_profile/employee_profile.vue:712
 msgid "No emergency contact yet"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:302
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:303
 msgid "No employees found"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:286
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:287
 #, python-brace-format
 msgid "No employees found for the mentioned criteria:<br>Company: {0}<br> Currency: {1}<br>Payroll Payable Account: {2}"
 msgstr ""
@@ -9108,7 +9201,7 @@ msgstr ""
 msgid "No leave allocation found for {0} for {1} on given date."
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:234
+#: hrms/hr/doctype/attendance/attendance.py:235
 #, python-brace-format
 msgid "No leave record found for employee {0} on {1}"
 msgstr ""
@@ -9126,12 +9219,12 @@ msgstr ""
 msgid "No of. Positions"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:240
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:433
+#: islands/src/organizational_chart/components/DirectoryView.vue:240
+#: islands/src/organizational_chart/organizational_chart.vue:433
 msgid "No one found"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1809
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1810
 msgid "No salary slip found to submit for the above selected criteria OR salary slip already submitted"
 msgstr ""
 
@@ -9179,12 +9272,24 @@ msgstr ""
 msgid "Non Taxable Earnings"
 msgstr ""
 
-#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:263
+#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:273
 msgid "Non-Billed Hours"
 msgstr ""
 
 #: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:74
 msgid "Non-Billed Hours (NB)"
+msgstr ""
+
+#. Label of the nda_section (Section Break) field in DocType 'Employee
+#. Onboarding'
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:232
+msgid "Non-Disclosure Agreement"
+msgstr ""
+
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:217
+#: hrms/public/js/onboarding_actions.js:267
+#, python-brace-format
+msgid "Non-Disclosure Agreement - {0}"
 msgstr ""
 
 #. Label of the non_encashable_leaves (Int) field in DocType 'Leave Type'
@@ -9198,11 +9303,11 @@ msgstr ""
 msgid "Non-Vegetarian"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:144
+#: islands/src/employee_profile/employee_profile.vue:144
 msgid "None assigned"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:441
+#: hrms/hr/page/employee_profile/employee_profile.py:430
 msgid "Not permitted to see this bank account"
 msgstr ""
 
@@ -9214,8 +9319,8 @@ msgstr ""
 msgid "Not uploaded"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:253
-#: hrms/hr/page/employee_profile/components/BankSection.vue:262
+#: islands/src/employee_profile/components/BankSection.vue:253
+#: islands/src/employee_profile/components/BankSection.vue:262
 msgid "Not yet"
 msgstr ""
 
@@ -9224,12 +9329,12 @@ msgstr ""
 msgid "Note: Shift will not be overwritten in existing attendance records"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:190
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:192
 #, python-brace-format
 msgid "Note: Total allocated leaves {0} shouldn't be less than already approved leaves {1} for the period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2413
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2416
 #, python-brace-format
 msgid "Note: Your salary slip is password protected, the password to unlock the PDF is of the format {0}."
 msgstr ""
@@ -9239,7 +9344,7 @@ msgstr ""
 msgid "Nothing awaiting approval"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:143
+#: islands/src/employee_profile/employee_profile.vue:143
 msgid "Nothing due"
 msgstr ""
 
@@ -9251,7 +9356,7 @@ msgstr ""
 msgid "Nothing to reimburse"
 msgstr ""
 
-#: hrms/setup.py:652
+#: hrms/setup.py:674
 msgid "Notice Period"
 msgstr ""
 
@@ -9266,8 +9371,8 @@ msgstr ""
 msgid "Notice Period During Probation (Days)"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:202
-#: hrms/hr/page/employee_profile/employee_profile.vue:344
+#: islands/src/employee_profile/employee_profile.vue:202
+#: islands/src/employee_profile/employee_profile.vue:344
 msgid "Notice period"
 msgstr ""
 
@@ -9279,7 +9384,7 @@ msgstr ""
 #. Onboarding'
 #. Label of the notify_users_by_email (Check) field in DocType 'Employee
 #. Separation'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:94
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:96
 #: hrms/hr/doctype/employee_separation/employee_separation.json:67
 msgid "Notify users by email"
 msgstr ""
@@ -9372,7 +9477,7 @@ msgstr ""
 
 #. Label of the offboarding_tab (Tab Break) field in DocType 'Employee Boarding
 #. Template'
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:91
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:99
 msgid "Off-boarding"
 msgstr ""
 
@@ -9421,38 +9526,38 @@ msgstr ""
 msgid "On Leave"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:31
+#: islands/src/employee_profile/components/DocumentsSection.vue:31
 msgid "On file"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:48
-#: hrms/hr/page/organizational_chart/utils.js:8
+#: islands/src/organizational_chart/components/DirectoryView.vue:48
+#: islands/src/organizational_chart/utils.js:8
 msgid "On leave"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:120
+#: hrms/hr/doctype/attendance_request/attendance_request.py:121
 msgid "On submission, attendance will be marked under this shift."
 msgstr ""
 
 #. Label of the onboarding_tab (Tab Break) field in DocType 'Employee Boarding
 #. Template'
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:74
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:75
 msgid "On-boarding"
 msgstr ""
 
 #. Label of the table_for_activity (Section Break) field in DocType 'Employee
 #. Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:140
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:142
 msgid "Onboarding Activities"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:120
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:121
 msgid "Onboarding Activities Pending"
 msgstr ""
 
 #. Label of the boarding_begins_on (Date) field in DocType 'Employee
 #. Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:171
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:173
 #: hrms/hr/doctype/job_offer/job_offer.js:251
 msgid "Onboarding Begins On"
 msgstr ""
@@ -9466,7 +9571,7 @@ msgstr ""
 msgid "One employee's ratings for a cycle. The cycle can create these for everyone in it. See [Appraisal](https://docs.frappe.io/hr/appraisal)."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:170
+#: islands/src/employee_profile/components/PublicProfile.vue:170
 msgid "One line about you, at the top of your profile"
 msgstr ""
 
@@ -9483,7 +9588,7 @@ msgstr ""
 msgid "Only Completed documents can be submitted"
 msgstr ""
 
-#: hrms/hr/doctype/employee_grievance/employee_grievance.py:42
+#: hrms/hr/doctype/employee_grievance/employee_grievance.py:47
 #, python-brace-format
 msgid "Only Employee Grievance with status {0} or {1} can be submitted"
 msgstr ""
@@ -9500,7 +9605,7 @@ msgstr ""
 msgid "Only HR can change the requested documents"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:364
+#: hrms/hr/doctype/interview/interview.py:368
 msgid "Only Interviewer Are allowed to submit Interview Feedback"
 msgstr ""
 
@@ -9516,16 +9621,20 @@ msgstr ""
 msgid "Only Shift Request with status 'Approved' and 'Rejected' can be submitted"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:340
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:354
 msgid "Only activities added on this onboarding can be removed; skip the others"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:776
+#: hrms/hr/page/employee_profile/employee_profile.py:771
 msgid "Only bank details and asset requests can be approved or rejected here"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:756
+#: hrms/hr/page/employee_profile/employee_profile.py:751
 msgid "Only bank details and asset requests can be withdrawn here"
+msgstr ""
+
+#: hrms/hr/doctype/interview/interview.py:116
+msgid "Only draft interviews can be rescheduled"
 msgstr ""
 
 #: hrms/hr/doctype/leave_ledger_entry/leave_ledger_entry.py:60
@@ -9545,15 +9654,15 @@ msgstr ""
 msgid "Only users with the {0} role can create backdated leave applications"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:555
+#: islands/src/employee_profile/employee_profile.vue:555
 msgid "Only you and HR"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:606
+#: islands/src/employee_profile/employee_profile.vue:606
 msgid "Only you and HR see this"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:766
+#: hrms/hr/page/employee_profile/employee_profile.py:761
 msgid "Only your own open requests can be changed"
 msgstr ""
 
@@ -9562,12 +9671,12 @@ msgstr ""
 msgid "Only {0} Goals can be {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:556
+#: islands/src/employee_profile/employee_profile.vue:556
 #, python-brace-format
 msgid "Only {0} and HR"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:607
+#: islands/src/employee_profile/employee_profile.vue:607
 #, python-brace-format
 msgid "Only {0} and HR see this"
 msgstr ""
@@ -9582,7 +9691,7 @@ msgstr ""
 msgid "Open Appraisal Overview"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:71
+#: hrms/public/js/onboarding_actions.js:83
 msgid "Open Draft"
 msgstr ""
 
@@ -9596,7 +9705,7 @@ msgstr ""
 msgid "Open Employee Leave Balance"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:86
+#: islands/src/employee_profile/employee_profile.vue:86
 msgid "Open Employee record"
 msgstr ""
 
@@ -9698,7 +9807,7 @@ msgstr ""
 msgid "Open a job, add an applicant and make them an offer."
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:131
+#: islands/src/organizational_chart/components/EmployeePopover.vue:131
 msgid "Open profile"
 msgstr ""
 
@@ -9728,20 +9837,20 @@ msgstr ""
 msgid "Optional. Leave blank to use the Mode of Payment set on this Advance, or the Company's Default Cash Account."
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:56
+#: islands/src/organizational_chart/organizational_chart.vue:56
 msgid "Org chart"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/ChartCanvas.vue:288
+#: islands/src/organizational_chart/components/ChartCanvas.vue:288
 msgid "Org chart. Drag to move, plus and minus to zoom, 0 to fit."
 msgstr ""
 
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:295
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:344
 #: hrms/hr_setup/sidebar/hr_setup/hr_setup.json:52
 #: hrms/workspace_sidebar/hr_setup.json:52
+#: islands/src/organizational_chart/organizational_chart.vue:295
+#: islands/src/organizational_chart/organizational_chart.vue:344
 msgid "Organizational Chart"
 msgstr ""
 
@@ -9749,6 +9858,10 @@ msgstr ""
 #. Slab'
 #: hrms/payroll/doctype/income_tax_slab/income_tax_slab.json:98
 msgid "Other Taxes and Charges"
+msgstr ""
+
+#: hrms/setup.py:596
+msgid "Others"
 msgstr ""
 
 #. Label of the out_time (Datetime) field in DocType 'Attendance'
@@ -9764,7 +9877,7 @@ msgstr ""
 msgid "Outgoing Salary"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:333
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:337
 msgid "Over Allocation"
 msgstr ""
 
@@ -9772,11 +9885,11 @@ msgstr ""
 msgid "Overall Average Rating"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:204
+#: hrms/hr/doctype/attendance_request/attendance_request.py:205
 msgid "Overlapping Attendance Request"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:160
+#: hrms/hr/doctype/attendance/attendance.py:161
 msgid "Overlapping Shift Attendance"
 msgstr ""
 
@@ -9871,11 +9984,11 @@ msgstr ""
 msgid "Overtime Slip created for {0} employee(s)"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1434
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1435
 msgid "Overtime Slip creation is queued. It may take a few minutes"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1460
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1461
 msgid "Overtime Slip submission is queued. It may take a few minutes"
 msgstr ""
 
@@ -9935,11 +10048,11 @@ msgstr ""
 msgid "PAN Number"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:328
+#: islands/src/employee_profile/components/DocumentsSection.vue:328
 msgid "PDF or image. A document you upload for them counts as on file at once."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:329
+#: islands/src/employee_profile/components/DocumentsSection.vue:329
 msgid "PDF or image. HR checks each upload before it counts as on file."
 msgstr ""
 
@@ -9959,7 +10072,7 @@ msgstr ""
 msgid "Parent Goal"
 msgstr ""
 
-#: hrms/setup.py:629
+#: hrms/setup.py:651
 msgid "Part-time"
 msgstr ""
 
@@ -9974,7 +10087,7 @@ msgstr ""
 msgid "Partly Claimed and Returned"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:354
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:368
 msgid "Pass every activity of this onboarding once to reorder them"
 msgstr ""
 
@@ -10036,7 +10149,14 @@ msgstr ""
 msgid "Pay via Salary Slip"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:486
+#. Label of the payment_account (Link) field in DocType 'Payroll Entry'
+#. Label of the payment_account (Link) field in DocType 'Salary Structure'
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.json:175
+#: hrms/payroll/doctype/salary_structure/salary_structure.json:228
+msgid "Payment Account"
+msgstr ""
+
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:494
 msgid "Payment Account is mandatory"
 msgstr ""
 
@@ -10072,7 +10192,7 @@ msgstr ""
 msgid "Payment and Accounting"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1294
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1295
 #, python-brace-format
 msgid "Payment of {0} from {1} to {2}"
 msgstr ""
@@ -10123,7 +10243,7 @@ msgstr ""
 msgid "Payroll Correction Child"
 msgstr ""
 
-#: hrms/setup.py:284 hrms/setup.py:520
+#: hrms/setup.py:306 hrms/setup.py:542
 msgid "Payroll Cost Center"
 msgstr ""
 
@@ -10187,7 +10307,7 @@ msgstr ""
 #: hrms/payroll/doctype/bulk_salary_structure_assignment/bulk_salary_structure_assignment.json:65
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.json:241
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.json:179
-#: hrms/setup.py:1079
+#: hrms/setup.py:1101
 msgid "Payroll Payable Account"
 msgstr ""
 
@@ -10242,7 +10362,7 @@ msgstr ""
 msgid "Payroll date can not be less than employee's joining date."
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:47
+#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:48
 msgid "Payroll date cannot be in the past. This is to ensure that claims are made for the current or future payroll cycles."
 msgstr ""
 
@@ -10260,11 +10380,11 @@ msgstr ""
 msgid "Pending Asset Returns"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:227
+#: hrms/hr/report/employee_exits/employee_exits.py:235
 msgid "Pending FnF"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:221
+#: hrms/hr/report/employee_exits/employee_exits.py:229
 msgid "Pending Interviews"
 msgstr ""
 
@@ -10272,7 +10392,7 @@ msgstr ""
 msgid "Pending Items"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:233
+#: hrms/hr/report/employee_exits/employee_exits.py:241
 msgid "Pending Questionnaires"
 msgstr ""
 
@@ -10306,8 +10426,8 @@ msgstr ""
 msgid "Performance Management"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:170
-#: hrms/hr/page/employee_profile/employee_profile.vue:296
+#: islands/src/employee_profile/employee_profile.vue:170
+#: islands/src/employee_profile/employee_profile.vue:296
 msgid "Permanent address"
 msgstr ""
 
@@ -10322,12 +10442,12 @@ msgstr ""
 msgid "Permanently submit {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:624
+#: islands/src/employee_profile/employee_profile.vue:624
 msgid "Personal details"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:167
-#: hrms/hr/page/employee_profile/employee_profile.vue:284
+#: islands/src/employee_profile/employee_profile.vue:167
+#: islands/src/employee_profile/employee_profile.vue:284
 msgid "Personal email"
 msgstr ""
 
@@ -10339,8 +10459,8 @@ msgstr ""
 #. Option for the 'Section Type' (Select) field in DocType 'Employee Profile
 #. Section'
 #: hrms/hr/doctype/employee_profile_section/employee_profile_section.json:21
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:116
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:118
+#: islands/src/employee_profile/components/PublicProfile.vue:116
+#: islands/src/employee_profile/components/PublicProfile.vue:118
 msgid "Photos"
 msgstr ""
 
@@ -10353,13 +10473,17 @@ msgstr ""
 msgid "Pick an approved claim from the list this opens and use Create > Payment on it. The payment is then linked to the claim and marks it paid. See [Expense Claim](https://docs.frappe.io/hr/expense-claim#payment-for-expense-claim)."
 msgstr ""
 
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:561
+msgid "Pick an enabled print format for Employee Onboarding to send as the NDA"
+msgstr ""
+
 #. Description of the 'Appointment Letter Template' (Link) field in DocType
 #. 'Appointment Letter'
 #: hrms/hr/doctype/appointment_letter/appointment_letter.json:153
 msgid "Picking a template replaces the letter body with the template's text."
 msgstr ""
 
-#: hrms/setup.py:633
+#: hrms/setup.py:655
 msgid "Piecework"
 msgstr ""
 
@@ -10386,7 +10510,7 @@ msgstr ""
 msgid "Please Select Company First"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:995
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:998
 #, python-brace-format
 msgid "Please assign a Salary Structure for Employee {0} applicable from or before {1} first"
 msgstr ""
@@ -10425,6 +10549,11 @@ msgstr ""
 msgid "Please fill in Employee, Posting Date, and Company before fetching overtime details."
 msgstr ""
 
+#: hrms/public/js/onboarding_actions.js:306
+#, python-brace-format
+msgid "Please find attached the non-disclosure agreement with {0}."
+msgstr ""
+
 #: hrms/public/js/utils/appointment_letter_email.js:19
 #, python-brace-format
 msgid "Please find attached your letter of appointment with {0}, which sets out the terms and conditions of your employment."
@@ -10439,11 +10568,11 @@ msgstr ""
 msgid "Please review the letter and confirm your acceptance at the earliest."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2401
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2404
 msgid "Please see attachment"
 msgstr ""
 
-#: hrms/hr/doctype/staffing_plan/staffing_plan.py:286
+#: hrms/hr/doctype/staffing_plan/staffing_plan.py:291
 msgid "Please select Company and Designation"
 msgstr ""
 
@@ -10476,11 +10605,11 @@ msgstr ""
 msgid "Please select Shift Type and assignment date(s)."
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:431
+#: hrms/hr/doctype/attendance/attendance.py:432
 msgid "Please select a date."
 msgstr ""
 
-#: hrms/hr/utils.py:834
+#: hrms/hr/utils.py:879
 msgid "Please select an Applicant"
 msgstr ""
 
@@ -10492,7 +10621,7 @@ msgstr ""
 msgid "Please select at least one Shift Request to perform this action."
 msgstr ""
 
-#: hrms/hr/utils.py:945
+#: hrms/hr/utils.py:990
 msgid "Please select at least one employee to perform this action."
 msgstr ""
 
@@ -10512,7 +10641,7 @@ msgstr ""
 msgid "Please select employees to create appraisals for"
 msgstr ""
 
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:256
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:249
 msgid "Please select half day attendance status."
 msgstr ""
 
@@ -10524,11 +10653,11 @@ msgstr ""
 msgid "Please select the Appraisal Cycle first."
 msgstr ""
 
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:250
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:243
 msgid "Please select the attendance status."
 msgstr ""
 
-#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:243
+#: hrms/hr/doctype/employee_attendance_tool/employee_attendance_tool.js:236
 msgid "Please select the employees you want to mark attendance for."
 msgstr ""
 
@@ -10536,7 +10665,7 @@ msgstr ""
 msgid "Please select the salary slips to email"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:116
+#: hrms/hr/doctype/attendance_request/attendance_request.py:117
 #, python-brace-format
 msgid "Please select {0}."
 msgstr ""
@@ -10560,7 +10689,7 @@ msgstr ""
 msgid "Please set Leave Approver for the Employee: {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:602
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:605
 msgid "Please set Payroll based on in Payroll settings"
 msgstr ""
 
@@ -10584,7 +10713,7 @@ msgstr ""
 msgid "Please set a {0} on this document, or a Default Bank/Cash Account in the Company {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:419
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:420
 #, python-brace-format
 msgid "Please set account in Salary Component {0}"
 msgstr ""
@@ -10598,12 +10727,12 @@ msgstr ""
 msgid "Please set employee's total cost to company to see CTC breakup."
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:821
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:822
 #, python-brace-format
 msgid "Please set expense and liability accounts in Salary Component {0}"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:86
+#: hrms/hr/doctype/employee_advance/employee_advance.py:87
 #, python-brace-format
 msgid "Please set the Advance Account {0} or in {1}"
 msgstr ""
@@ -10617,7 +10746,7 @@ msgstr ""
 msgid "Please set the Company"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:386
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:389
 #, python-brace-format
 msgid "Please set the Date Of Joining for employee {0}"
 msgstr ""
@@ -10646,7 +10775,7 @@ msgstr ""
 msgid "Please set {0} for Employee {1}"
 msgstr ""
 
-#: hrms/hr/doctype/department_approver/department_approver.py:126
+#: hrms/hr/doctype/department_approver/department_approver.py:129
 #, python-brace-format
 msgid "Please set {0} for the Employee: {1}"
 msgstr ""
@@ -10662,7 +10791,7 @@ msgstr ""
 msgid "Please set {0}."
 msgstr ""
 
-#: hrms/overrides/employee_master.py:18
+#: hrms/overrides/employee_master.py:28
 msgid "Please setup Employee Naming System in Human Resource > HR Settings"
 msgstr ""
 
@@ -10670,11 +10799,15 @@ msgstr ""
 msgid "Please share your feedback to the training by clicking on 'Training Feedback' and then 'New'"
 msgstr ""
 
+#: hrms/public/js/onboarding_actions.js:307
+msgid "Please sign and return a copy of it."
+msgstr ""
+
 #: hrms/public/js/utils/appointment_letter_email.js:21
 msgid "Please sign and return a copy of the letter as a token of your acceptance."
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:232
+#: hrms/hr/doctype/interview/interview.py:236
 msgid "Please specify the job applicant to be updated."
 msgstr ""
 
@@ -10780,11 +10913,11 @@ msgstr ""
 msgid "Printed On {0}"
 msgstr ""
 
-#: hrms/setup.py:612 hrms/setup.py:613
+#: hrms/setup.py:634 hrms/setup.py:635
 msgid "Privilege Leave"
 msgstr ""
 
-#: hrms/setup.py:630
+#: hrms/setup.py:652
 msgid "Probation"
 msgstr ""
 
@@ -10793,7 +10926,7 @@ msgstr ""
 msgid "Probation Period (Days)"
 msgstr ""
 
-#: hrms/setup.py:644
+#: hrms/setup.py:666
 msgid "Probationary Period"
 msgstr ""
 
@@ -10806,7 +10939,7 @@ msgstr ""
 #. Label of the process_payroll_accounting_entry_based_on_employee (Check)
 #. field in DocType 'Payroll Settings'
 #: hrms/payroll/doctype/payroll_settings/payroll_settings.json:114
-#: hrms/setup.py:1090
+#: hrms/setup.py:1112
 msgid "Process Payroll Accounting Entry based on Employee"
 msgstr ""
 
@@ -10849,15 +10982,15 @@ msgstr ""
 msgid "Proficiency"
 msgstr ""
 
-#: hrms/setup.py:374
+#: hrms/setup.py:396
 msgid "Profile Sections"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:524
+#: islands/src/employee_profile/employee_profile.vue:524
 msgid "Profile sections"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:606
+#: hrms/hr/page/employee_profile/employee_profile.py:601
 msgid "Profile sections must be a list"
 msgstr ""
 
@@ -10888,13 +11021,13 @@ msgstr ""
 #. Change Request'
 #. Label of the proof (Attach) field in DocType 'Bank Details Change Request'
 #: hrms/hr/doctype/bank_details_change_request/bank_details_change_request.json:112
-#: hrms/hr/page/employee_profile/components/BankSection.vue:75
-#: hrms/hr/page/employee_profile/components/BankSection.vue:151
+#: islands/src/employee_profile/components/BankSection.vue:75
+#: islands/src/employee_profile/components/BankSection.vue:151
 msgid "Proof"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:172
-#: hrms/hr/page/employee_profile/components/BankSection.vue:200
+#: islands/src/employee_profile/components/BankSection.vue:172
+#: islands/src/employee_profile/components/BankSection.vue:200
 msgid "Proof added"
 msgstr ""
 
@@ -10922,8 +11055,8 @@ msgstr ""
 msgid "Public Holidays"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:129
-#: hrms/hr/page/employee_profile/employee_profile.vue:542
+#: islands/src/employee_profile/employee_profile.vue:129
+#: islands/src/employee_profile/employee_profile.vue:542
 msgid "Public profile"
 msgstr ""
 
@@ -11036,7 +11169,7 @@ msgstr ""
 msgid "Re-allocate Leaves"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:241
+#: islands/src/employee_profile/components/PublicProfile.vue:241
 msgid "Read more"
 msgstr ""
 
@@ -11052,7 +11185,7 @@ msgid "Reason for Adjustment"
 msgstr ""
 
 #. Label of the reason_for_requesting (Text) field in DocType 'Job Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:175
+#: hrms/hr/doctype/job_requisition/job_requisition.json:176
 msgid "Reason for Requesting"
 msgstr ""
 
@@ -11130,7 +11263,7 @@ msgstr ""
 msgid "Reduction is more than {0}'s available leave balance {1} for leave type {2}"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:413
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:417
 #: hrms/hr/doctype/leave_application/leave_application.py:580
 #: hrms/payroll/doctype/additional_salary/additional_salary.py:222
 #: hrms/payroll/doctype/payroll_entry/payroll_entry.py:155
@@ -11140,13 +11273,13 @@ msgstr ""
 
 #. Label of the referral_payment_status (Select) field in DocType 'Employee
 #. Referral'
-#: hrms/hr/doctype/employee_referral/employee_referral.json:192
+#: hrms/hr/doctype/employee_referral/employee_referral.json:193
 msgid "Referral Bonus Payment Status"
 msgstr ""
 
 #. Label of the referral_details_section (Section Break) field in DocType
 #. 'Employee Referral'
-#: hrms/hr/doctype/employee_referral/employee_referral.json:199
+#: hrms/hr/doctype/employee_referral/employee_referral.json:200
 msgid "Referral Details"
 msgstr ""
 
@@ -11157,7 +11290,7 @@ msgid "Referrer Details"
 msgstr ""
 
 #. Label of the referrer_name (Data) field in DocType 'Employee Referral'
-#: hrms/hr/doctype/employee_referral/employee_referral.json:181
+#: hrms/hr/doctype/employee_referral/employee_referral.json:182
 msgid "Referrer Name"
 msgstr ""
 
@@ -11173,11 +11306,23 @@ msgstr ""
 msgid "Refuelling Details"
 msgstr ""
 
+#: frontend/src/components/RequestActionSheet.vue:96
+#: hrms/hr/doctype/job_applicant/job_applicant.js:74
+#: hrms/hr/doctype/shift_assignment_tool/shift_assignment_tool.js:126
+#: islands/src/employee_profile/components/AssetsSection.vue:491
+#: islands/src/employee_profile/components/AssetsSection.vue:497
+#: islands/src/employee_profile/components/BankSection.vue:263
+#: islands/src/employee_profile/components/BankSection.vue:428
+#: islands/src/employee_profile/components/DocumentsSection.vue:450
+#: islands/src/employee_profile/components/DocumentsSection.vue:457
+msgid "Reject"
+msgstr ""
+
 #: hrms/hr/doctype/employee_referral/employee_referral.js:7
 msgid "Reject Employee Referral"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:258
+#: islands/src/employee_profile/components/BankSection.vue:258
 msgid "Reject this change?"
 msgstr ""
 
@@ -11186,12 +11331,12 @@ msgstr ""
 msgid "Rejected Claims (This Month)"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:223
+#: islands/src/employee_profile/components/BankSection.vue:223
 #, python-brace-format
 msgid "Rejected by {0}: {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:227
+#: islands/src/employee_profile/components/AssetsSection.vue:227
 #, python-brace-format
 msgid "Rejected on {0}"
 msgstr ""
@@ -11213,7 +11358,8 @@ msgstr ""
 msgid "Rejection Reason Missing"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:209
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:211
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:228
 msgid "Release Withheld Salaries"
 msgstr ""
 
@@ -11255,7 +11401,7 @@ msgstr ""
 msgid "Reminders"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:471
+#: islands/src/employee_profile/employee_profile.vue:471
 msgid "Remove cover"
 msgstr ""
 
@@ -11265,15 +11411,15 @@ msgstr ""
 msgid "Remove if Zero Valued"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:129
+#: islands/src/employee_profile/components/SectionDialog.vue:129
 msgid "Remove link"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:155
+#: islands/src/employee_profile/components/SectionDialog.vue:155
 msgid "Remove photo"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:355
+#: islands/src/employee_profile/components/DocumentsSection.vue:355
 #, python-brace-format
 msgid "Remove {0}?"
 msgstr ""
@@ -11287,11 +11433,11 @@ msgstr ""
 msgid "Reopen Job Opening"
 msgstr ""
 
-#: hrms/setup.py:1063 hrms/setup.py:1072
+#: hrms/setup.py:1085 hrms/setup.py:1094
 msgid "Repay From Salary"
 msgstr ""
 
-#: hrms/hr/utils.py:849
+#: hrms/hr/utils.py:894
 msgid "Repay From Salary can be selected only for term loans"
 msgstr ""
 
@@ -11310,13 +11456,24 @@ msgstr ""
 msgid "Repeated Salary Component"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:85
+#: islands/src/employee_profile/components/DocumentsSection.vue:85
 msgid "Replace for them"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:89
+#: islands/src/employee_profile/components/BankSection.vue:89
 #, python-brace-format
 msgid "Replaces {0}"
+msgstr ""
+
+#. Label of the reports_to (Link) field in DocType 'Employee Grievance'
+#. Label of the reports_to (Link) field in DocType 'Exit Interview'
+#. Label of the reports_to (Link) field in DocType 'Job Offer'
+#: hrms/hr/doctype/employee_grievance/employee_grievance.json:148
+#: hrms/hr/doctype/exit_interview/exit_interview.json:140
+#: hrms/hr/doctype/job_offer/job_offer.json:199
+#: hrms/hr/report/employee_exits/employee_exits.js:59
+#: hrms/hr/report/employee_exits/employee_exits.py:79
+msgid "Reports To"
 msgstr ""
 
 #: hrms/public/js/utils/employee_quick_entry.js:14
@@ -11325,7 +11482,7 @@ msgstr ""
 
 #. Label of the request_tab (Tab Break) field in DocType 'Employee Request'
 #: hrms/hr/doctype/employee_request/employee_request.json:344
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:128
+#: islands/src/employee_profile/components/AssetsSection.vue:128
 msgid "Request"
 msgstr ""
 
@@ -11333,7 +11490,7 @@ msgstr ""
 msgid "Request Attendance"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:780
+#: hrms/hr/page/employee_profile/employee_profile.py:775
 msgid "Request Closed"
 msgstr ""
 
@@ -11359,11 +11516,11 @@ msgstr ""
 msgid "Request an Advance"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:356
+#: islands/src/employee_profile/components/AssetsSection.vue:356
 msgid "Request an asset"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:253
+#: islands/src/employee_profile/components/AssetsSection.vue:253
 msgid "Request asset"
 msgstr ""
 
@@ -11372,19 +11529,19 @@ msgstr ""
 msgid "Request attendance"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:318
+#: islands/src/employee_profile/components/BankSection.vue:318
 msgid "Request change"
 msgstr ""
 
 #. Label of the requested_by (Link) field in DocType 'Job Requisition'
 #. Label of the section_break_7 (Section Break) field in DocType 'Job
 #. Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:87
+#: hrms/hr/doctype/job_requisition/job_requisition.json:88
 msgid "Requested By"
 msgstr ""
 
 #. Label of the requested_by_name (Data) field in DocType 'Job Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:96
+#: hrms/hr/doctype/job_requisition/job_requisition.json:97
 msgid "Requested By (Name)"
 msgstr ""
 
@@ -11397,11 +11554,11 @@ msgstr ""
 #. Boarding Template'
 #. Label of the required_documents (Table) field in DocType 'Employee Boarding
 #. Template'
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:102
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.json:110
 msgid "Required Documents"
 msgstr ""
 
-#: hrms/setup.py:343
+#: hrms/setup.py:365
 msgid "Required Skills"
 msgstr ""
 
@@ -11424,11 +11581,11 @@ msgstr ""
 msgid "Resend Offer Letter"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/ChartCanvas.vue:339
+#: islands/src/organizational_chart/components/ChartCanvas.vue:339
 msgid "Reset to 100%"
 msgstr ""
 
-#: hrms/setup.py:650
+#: hrms/setup.py:672
 msgid "Responsibilities"
 msgstr ""
 
@@ -11445,7 +11602,7 @@ msgstr ""
 
 #. Label of the resume_link (Data) field in DocType 'Employee Referral'
 #. Label of a field in the job-application Web Form
-#: hrms/hr/doctype/employee_referral/employee_referral.json:187
+#: hrms/hr/doctype/employee_referral/employee_referral.json:188
 #: hrms/hr/web_form/job_application/job_application.json:133
 msgid "Resume Link"
 msgstr ""
@@ -11455,7 +11612,7 @@ msgstr ""
 msgid "Resume link"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:193
+#: hrms/hr/report/employee_exits/employee_exits.py:201
 msgid "Retained"
 msgstr ""
 
@@ -11487,23 +11644,23 @@ msgstr ""
 msgid "Return Advance"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:248
+#: hrms/hr/doctype/employee_advance/employee_advance.py:252
 msgid "Return amount cannot be greater than unclaimed amount"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:216
+#: islands/src/employee_profile/components/AssetsSection.vue:216
 msgid "Return approved"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:210
+#: islands/src/employee_profile/components/AssetsSection.vue:210
 msgid "Return rejected"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:221
+#: islands/src/employee_profile/components/AssetsSection.vue:221
 msgid "Return requested"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:437
+#: islands/src/employee_profile/components/AssetsSection.vue:437
 #, python-brace-format
 msgid "Return {0}"
 msgstr ""
@@ -11513,7 +11670,7 @@ msgstr ""
 msgid "Returns {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:465
+#: islands/src/employee_profile/components/AssetsSection.vue:465
 msgid "Review asset request"
 msgstr ""
 
@@ -11524,7 +11681,7 @@ msgstr ""
 msgid "Review performance"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:464
+#: islands/src/employee_profile/components/AssetsSection.vue:464
 msgid "Review return request"
 msgstr ""
 
@@ -11538,13 +11695,19 @@ msgstr ""
 msgid "Review them while creating the employee: {0}"
 msgstr ""
 
-#: hrms/hr/doctype/hr_settings/hr_settings.js:41
+#: hrms/hr/doctype/hr_settings/hr_settings.js:61
 msgid "Review various other settings related to Employee Leaves and Expense Claim"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:412
+#: islands/src/employee_profile/components/DocumentsSection.vue:412
 #, python-brace-format
 msgid "Review {0}"
+msgstr ""
+
+#. Label of the reviewer (Link) field in DocType 'Employee Performance
+#. Feedback'
+#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.json:105
+msgid "Reviewer"
 msgstr ""
 
 #. Label of the reviewer_name (Data) field in DocType 'Employee Performance
@@ -11558,7 +11721,7 @@ msgstr ""
 msgid "Revised CTC"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:63
+#: islands/src/organizational_chart/organizational_chart.vue:63
 msgid "Right to left"
 msgstr ""
 
@@ -11584,7 +11747,7 @@ msgid "Role, pay, leave, probation and notice print from this offer."
 msgstr ""
 
 #. Label of the roles_set_on (Datetime) field in DocType 'Employee Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:209
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:211
 msgid "Roles Set On"
 msgstr ""
 
@@ -11639,22 +11802,22 @@ msgstr ""
 msgid "Row #{0}: Timesheet amount will overwrite the Earning component amount for the Salary Component {1}"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:549
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:572
 #, python-brace-format
 msgid "Row #{0}: {1} cannot be required for creating the employee"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:539
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:553
 #, python-brace-format
 msgid "Row #{0}: {1} is already on {2}"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:556
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:579
 #, python-brace-format
 msgid "Row #{0}: {1} needs the employee, so it cannot be required for creating the employee"
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:1079
+#: hrms/hr/doctype/expense_claim/expense_claim.py:1080
 #, python-brace-format
 msgid "Row No {0}: Amount cannot be greater than the Outstanding Amount against Expense Claim {1}. Outstanding Amount is {2}"
 msgstr ""
@@ -11674,7 +11837,7 @@ msgstr ""
 msgid "Row {0}# Paid Amount cannot be greater than Total amount"
 msgstr ""
 
-#: hrms/hr/doctype/employee_advance/employee_advance.py:240
+#: hrms/hr/doctype/employee_advance/employee_advance.py:244
 #, python-brace-format
 msgid "Row {0}# Paid Amount cannot be greater than requested advance amount"
 msgstr ""
@@ -11775,7 +11938,7 @@ msgstr ""
 msgid "Salary Component for timesheet based payroll."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_structure/salary_structure.py:517
+#: hrms/payroll/doctype/salary_structure/salary_structure.py:521
 #, python-brace-format
 msgid "Salary Component {0} cannot be selected more than once in Employee Benefits"
 msgstr ""
@@ -11858,7 +12021,7 @@ msgstr ""
 #: hrms/payroll/doctype/employee_benefit_ledger/employee_benefit_ledger.json:114
 #: hrms/payroll/doctype/payroll_settings/payroll_settings.json:123
 #: hrms/payroll/doctype/salary_slip/salary_slip.json:785
-#: hrms/payroll/sidebar/payroll/payroll.json:82 hrms/setup.py:548
+#: hrms/payroll/sidebar/payroll/payroll.json:82 hrms/setup.py:570
 #: hrms/workspace_sidebar/payroll.json:67
 msgid "Salary Slip"
 msgstr ""
@@ -11907,7 +12070,7 @@ msgstr ""
 msgid "Salary Slip already exists for {0} for the given dates"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:350
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:351
 msgid "Salary Slip creation is queued. It may take a few minutes"
 msgstr ""
 
@@ -11915,21 +12078,21 @@ msgstr ""
 msgid "Salary Slip not found."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:420
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:423
 #, python-brace-format
 msgid "Salary Slip of employee {0} already created for this period"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:426
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:429
 #, python-brace-format
 msgid "Salary Slip of employee {0} already created for time sheet {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:397
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:398
 msgid "Salary Slip submission is queued. It may take a few minutes"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1730
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1731
 #, python-brace-format
 msgid "Salary Slip {0} failed for Payroll Entry {1}"
 msgstr ""
@@ -11953,12 +12116,12 @@ msgstr ""
 msgid "Salary Slips Submitted"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1788
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1789
 #, python-brace-format
 msgid "Salary Slips already exist for employees {}, and will not be processed by this payroll."
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1814
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1815
 #, python-brace-format
 msgid "Salary Slips submitted for period from {0} to {1}"
 msgstr ""
@@ -12005,12 +12168,12 @@ msgstr ""
 msgid "Salary Structure Assignment for Employee already exists"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:248
+#: hrms/payroll/doctype/employee_benefit_claim/employee_benefit_claim.py:254
 #, python-brace-format
 msgid "Salary Structure Assignment not found for employee {0} on date {1}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:530
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:533
 msgid "Salary Structure Missing"
 msgstr ""
 
@@ -12060,8 +12223,8 @@ msgstr ""
 msgid "Salary Withholding {0} already exists for employee {1} for the selected period"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:305
-#: hrms/hr/page/employee_profile/employee_profile.vue:142
+#: islands/src/employee_profile/components/BankSection.vue:305
+#: islands/src/employee_profile/employee_profile.vue:142
 msgid "Salary account"
 msgstr ""
 
@@ -12086,26 +12249,26 @@ msgstr ""
 msgid "Salary components should be part of the Salary Structure."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:251
+#: islands/src/employee_profile/components/BankSection.vue:251
 #, python-brace-format
 msgid "Salary goes to {0} from the next payroll."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:347
+#: islands/src/employee_profile/components/BankSection.vue:347
 msgid "Salary is paid into this account."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:260
+#: islands/src/employee_profile/components/BankSection.vue:260
 #, python-brace-format
 msgid "Salary keeps going to {0}."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:183
-#: hrms/hr/page/employee_profile/components/BankSection.vue:215
+#: islands/src/employee_profile/components/BankSection.vue:183
+#: islands/src/employee_profile/components/BankSection.vue:215
 msgid "Salary moves to the new account"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2885
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2895
 #, python-brace-format
 msgid "Salary slip emails have been enqueued for sending. Check {0} for status."
 msgstr ""
@@ -12114,8 +12277,8 @@ msgstr ""
 msgid "Salary slips, attendance, leaves and expense claims for this employee will show up here."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/CardEditor.vue:235
-#: hrms/hr/page/employee_profile/employee_profile.vue:174
+#: islands/src/employee_profile/components/CardEditor.vue:235
+#: islands/src/employee_profile/employee_profile.vue:174
 msgid "Same as current address"
 msgstr ""
 
@@ -12137,17 +12300,17 @@ msgstr ""
 msgid "Sanctioned Amount cannot be greater than Claim Amount in Row {0}."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:195
+#: islands/src/employee_profile/components/DocumentsSection.vue:195
 msgid "Say what is wrong, so they can fix it"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:787
+#: hrms/hr/page/employee_profile/employee_profile.py:782
 #, python-brace-format
 msgid "Say why the request is rejected, so {0} knows"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:145
-#: hrms/hr/page/employee_profile/components/BankSection.vue:274
+#: islands/src/employee_profile/components/AssetsSection.vue:145
+#: islands/src/employee_profile/components/BankSection.vue:274
 msgid "Say why, so they know what to do next"
 msgstr ""
 
@@ -12191,7 +12354,7 @@ msgstr ""
 msgid "Search for Jobs"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:150
+#: islands/src/organizational_chart/components/DirectoryView.vue:150
 msgid "Search name, role or office"
 msgstr ""
 
@@ -12237,7 +12400,7 @@ msgstr ""
 msgid "Select Payment Account to make Bank Entry"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1972
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1977
 msgid "Select Payroll Frequency."
 msgstr ""
 
@@ -12262,7 +12425,7 @@ msgstr ""
 msgid "Select an employee to get the employee advance."
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:348
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:395
 msgid "Select at least one role profile"
 msgstr ""
 
@@ -12332,7 +12495,7 @@ msgstr ""
 
 #. Label of the self_appraisal_tab (Tab Break) field in DocType 'Appraisal'
 #: hrms/hr/doctype/appraisal/appraisal.json:153
-#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.py:61
+#: hrms/hr/doctype/employee_performance_feedback/employee_performance_feedback.py:63
 msgid "Self Appraisal"
 msgstr ""
 
@@ -12346,7 +12509,7 @@ msgid "Self Appraisal Score"
 msgstr ""
 
 #: hrms/hr/report/appraisal_overview/appraisal_overview.py:57
-#: hrms/hr/report/appraisal_overview/appraisal_overview.py:134
+#: hrms/hr/report/appraisal_overview/appraisal_overview.py:147
 msgid "Self Score"
 msgstr ""
 
@@ -12387,6 +12550,10 @@ msgstr ""
 msgid "Send Interview Reminder"
 msgstr ""
 
+#: hrms/public/js/onboarding_actions.js:241
+msgid "Send NDA"
+msgstr ""
+
 #: frontend/src/views/ForgotPassword.vue:45
 msgid "Send Reset Link"
 msgstr ""
@@ -12396,11 +12563,11 @@ msgstr ""
 msgid "Send an appointment letter"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:373
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:446
-#: hrms/hr/page/employee_profile/components/BankSection.vue:334
-#: hrms/hr/page/employee_profile/components/BankSection.vue:355
-#: hrms/hr/page/employee_profile/components/BankSection.vue:366
+#: islands/src/employee_profile/components/AssetsSection.vue:373
+#: islands/src/employee_profile/components/AssetsSection.vue:446
+#: islands/src/employee_profile/components/BankSection.vue:334
+#: islands/src/employee_profile/components/BankSection.vue:355
+#: islands/src/employee_profile/components/BankSection.vue:366
 msgid "Send to HR"
 msgstr ""
 
@@ -12420,8 +12587,14 @@ msgid "Sent Successfully: {0}"
 msgstr ""
 
 #: hrms/public/js/onboarding_actions.js:23
+#: hrms/public/js/onboarding_actions.js:37
 #, python-brace-format
 msgid "Sent on {0}"
+msgstr ""
+
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:225
+#, python-brace-format
+msgid "Sent the NDA to {0}"
 msgstr ""
 
 #: hrms/hr/report/monthly_attendance_sheet/monthly_attendance_sheet.js:44
@@ -12522,7 +12695,7 @@ msgstr ""
 msgid "Set status"
 msgstr ""
 
-#: hrms/hr/doctype/expense_claim/expense_claim.py:805
+#: hrms/hr/doctype/expense_claim/expense_claim.py:806
 #, python-brace-format
 msgid "Set the default account for the {0} {1}"
 msgstr ""
@@ -12553,7 +12726,7 @@ msgstr ""
 msgid "Set the status to {0} if required."
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:153
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:157
 #, python-brace-format
 msgid "Set the {0} to create a user"
 msgstr ""
@@ -12578,7 +12751,7 @@ msgstr ""
 msgid "Set your holidays and leave types, give leave and approve a request."
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:277
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:324
 msgid "Set your password before you log in:"
 msgstr ""
 
@@ -12615,7 +12788,7 @@ msgstr ""
 msgid "Settle employee expenses"
 msgstr ""
 
-#: hrms/hr/utils.py:797
+#: hrms/hr/utils.py:823
 #, python-brace-format
 msgid "Shared document with the user {0} with 'Submit' permission"
 msgstr ""
@@ -12738,7 +12911,7 @@ msgstr ""
 msgid "Shift Location"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:106
+#: hrms/hr/doctype/attendance_request/attendance_request.py:107
 msgid "Shift Not Assigned"
 msgstr ""
 
@@ -12754,8 +12927,8 @@ msgstr ""
 msgid "Shift Request"
 msgstr ""
 
-#: hrms/patches/v15_0/update_approver_custom_fields.py:27 hrms/setup.py:312
-#: hrms/setup.py:498
+#: hrms/patches/v15_0/update_approver_custom_fields.py:27 hrms/setup.py:334
+#: hrms/setup.py:520
 msgid "Shift Request Approver"
 msgstr ""
 
@@ -12881,7 +13054,7 @@ msgstr ""
 msgid "Shift has been successfully updated to {0}."
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:109
+#: hrms/hr/doctype/attendance_request/attendance_request.py:110
 #, python-brace-format
 msgid "Shift {0} is not assigned to Employee {1} for this period."
 msgstr ""
@@ -12929,16 +13102,16 @@ msgstr ""
 msgid "Show Unread"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:200
+#: islands/src/employee_profile/components/ProfileCard.vue:200
 msgid "Show mobile"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:146
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:149
+#: islands/src/organizational_chart/components/EmployeePopover.vue:146
+#: islands/src/organizational_chart/components/EmployeePopover.vue:149
 msgid "Show team"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/TeamToggle.vue:18
+#: islands/src/organizational_chart/components/TeamToggle.vue:18
 #, python-brace-format
 msgid "Show the team of {0}"
 msgstr ""
@@ -12947,7 +13120,7 @@ msgstr ""
 msgid "Showing"
 msgstr ""
 
-#: hrms/setup.py:604 hrms/setup.py:605
+#: hrms/setup.py:626 hrms/setup.py:627
 msgid "Sick Leave"
 msgstr ""
 
@@ -12961,7 +13134,7 @@ msgstr ""
 msgid "Sign to show on offer letter"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:281
+#: islands/src/employee_profile/components/AssetsSection.vue:281
 #, python-brace-format
 msgid "Since {0}"
 msgstr ""
@@ -12969,6 +13142,21 @@ msgstr ""
 #: hrms/hr/doctype/leave_policy/leave_policy.js:9
 #: hrms/payroll/doctype/salary_structure/salary_structure.js:126
 msgid "Single Assignment"
+msgstr ""
+
+#. Label of the skill (Link) field in DocType 'Designation Skill'
+#. Label of the skill (Link) field in DocType 'Employee Skill'
+#. Label of the skill (Link) field in DocType 'Expected Skill Set'
+#. Name of a DocType
+#. Label of the skill (Link) field in DocType 'Skill Assessment'
+#. Label of a Sidebar Item
+#: hrms/hr/doctype/designation_skill/designation_skill.json:15
+#: hrms/hr/doctype/employee_skill/employee_skill.json:17
+#: hrms/hr/doctype/expected_skill_set/expected_skill_set.json:16
+#: hrms/hr/doctype/skill/skill.json:34
+#: hrms/hr/doctype/skill_assessment/skill_assessment.json:16
+#: hrms/recruitment/sidebar/recruitment/recruitment.json:314
+msgid "Skill"
 msgstr ""
 
 #. Label of the section_break_4 (Section Break) field in DocType 'Interview
@@ -12983,6 +13171,13 @@ msgstr ""
 #. Label of the skill_name (Data) field in DocType 'Skill'
 #: hrms/hr/doctype/skill/skill.json:19
 msgid "Skill Name"
+msgstr ""
+
+#. Label of the skills_section (Section Break) field in DocType 'Employee Skill
+#. Map'
+#: hrms/hr/doctype/employee_skill_map/employee_skill_map.json:41
+#: hrms/setup.py:371
+msgid "Skills"
 msgstr ""
 
 #. Label of the skip_auto_attendance (Check) field in DocType 'Employee
@@ -13087,7 +13282,7 @@ msgstr ""
 msgid "Start an appraisal cycle"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2015
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2018
 #, python-brace-format
 msgid "Start and end dates not in a valid Payroll Period, cannot calculate {0}."
 msgstr ""
@@ -13100,7 +13295,7 @@ msgstr ""
 msgid "Start date cannot be greater than end date."
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:299
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:300
 #, python-brace-format
 msgid "Start date: {0}"
 msgstr ""
@@ -13125,11 +13320,11 @@ msgstr ""
 msgid "Status for Other Half"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:430
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:444
 msgid "Status must be In Progress or Stuck"
 msgstr ""
 
-#: hrms/setup.py:647
+#: hrms/setup.py:669
 msgid "Stock Options"
 msgstr ""
 
@@ -13196,7 +13391,7 @@ msgstr ""
 msgid "Submit proof of exemptions"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:381
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:395
 #: hrms/public/js/employee_onboarding_checklist.bundle.js:168
 msgid "Submit the onboarding to start its activities"
 msgstr ""
@@ -13216,11 +13411,11 @@ msgstr ""
 msgid "Submitted via Payroll Entry"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:455
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:463
 msgid "Submitting Salary Slips and creating Journal Entry..."
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1875
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.py:1876
 msgid "Submitting Salary Slips..."
 msgstr ""
 
@@ -13229,7 +13424,7 @@ msgstr ""
 msgid "Subsidiary companies have already planned for {1} vacancies at a budget of {2}. Staffing Plan for {0} should allocate more vacancies and budget for {3} than planned for its subsidiary companies"
 msgstr ""
 
-#: hrms/hr/utils.py:973
+#: hrms/hr/utils.py:1018
 #, python-brace-format
 msgid "Successfully created {0} for employees:"
 msgstr ""
@@ -13245,7 +13440,7 @@ msgstr ""
 msgid "Sum of all previous slabs"
 msgstr ""
 
-#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:70
+#: hrms/payroll/doctype/employee_benefit_application/employee_benefit_application.py:95
 #, python-brace-format
 msgid "Sum of benefit amounts {0} exceeds maximum limit of {1}"
 msgstr ""
@@ -13259,7 +13454,7 @@ msgstr ""
 msgid "Sync {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1512
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1515
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:475
 msgid "Syntax error"
 msgstr ""
@@ -13275,11 +13470,11 @@ msgstr ""
 msgid "Take Exact Completed Years"
 msgstr ""
 
-#: hrms/hr/doctype/job_offer/job_offer.py:412
+#: hrms/hr/doctype/job_offer/job_offer.py:413
 msgid "Take Home* (Income Tax applicable as per IT Act)"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:311
+#: islands/src/employee_profile/components/AssetsSection.vue:311
 msgid "Take back"
 msgstr ""
 
@@ -13425,10 +13620,10 @@ msgstr ""
 #. Title of a Workspace Sidebar
 #: hrms/desktop_icon/tenure.json:10
 #: hrms/hr/doctype/hr_settings/hr_settings.json:323
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:164
 #: hrms/tenure/sidebar/tenure/tenure.json:347
 #: hrms/tenure/workspace/tenure/tenure.json:19
 #: hrms/workspace_sidebar/tenure.json:231
+#: islands/src/employee_profile/components/ProfileCard.vue:164
 msgid "Tenure"
 msgstr ""
 
@@ -13447,12 +13642,12 @@ msgstr ""
 msgid "Thank you for applying."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2817
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2820
 #, python-brace-format
 msgid "The Assigned Salary Structure {0} for the employee {1} does not have a Salary Component configured for Salary Slip based on Timesheet."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2811
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2814
 #, python-brace-format
 msgid "The Assigned Salary Structure {0} for the employee {1} is not configured for Salary Slip based on Timesheet."
 msgstr ""
@@ -13467,7 +13662,7 @@ msgstr ""
 msgid "The amount exceeds the available balance for Employee Advance {0}. Available amount for return: {1}."
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:299
+#: islands/src/organizational_chart/organizational_chart.vue:299
 msgid "The chart could not be exported. Try again, or with fewer teams open."
 msgstr ""
 
@@ -13506,16 +13701,16 @@ msgstr ""
 msgid "The earnings and deductions that make up a salary, and how each is calculated. See [Salary Structure](https://docs.frappe.io/hr/salary-structure)."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:261
+#: islands/src/employee_profile/components/BankSection.vue:261
 msgid "The employee can send their bank details again."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:480
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:439
+#: islands/src/employee_profile/components/AssetsSection.vue:480
+#: islands/src/employee_profile/components/DocumentsSection.vue:439
 msgid "The employee sees this"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/utils.js:19
+#: islands/src/employee_profile/utils.js:19
 msgid "The file could not be uploaded"
 msgstr ""
 
@@ -13524,7 +13719,7 @@ msgstr ""
 msgid "The financial year that tax is calculated over. See [Payroll Period](https://docs.frappe.io/hr/payroll-period)."
 msgstr ""
 
-#: hrms/setup.py:303
+#: hrms/setup.py:325
 msgid "The first Approver in the list will be set as the default Approver."
 msgstr ""
 
@@ -13558,7 +13753,7 @@ msgstr ""
 msgid "The metrics for this report are calculated based on {0}. Please set {0} in {1}."
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:390
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:404
 msgid "The onboarding is cancelled"
 msgstr ""
 
@@ -13569,6 +13764,11 @@ msgstr ""
 #. Description of the Onboarding Step 'Add your employees'
 #: hrms/hr_setup/onboarding_step/create_employee/create_employee.json:5
 msgid "The people you manage, with their joining date, department and reporting manager. See [Employee](https://docs.frappe.io/hr/employee)."
+msgstr ""
+
+#: hrms/hr/utils.py:209
+#, python-brace-format
+msgid "The period from {0} to {1} cannot be longer than {2} days."
 msgstr ""
 
 #. Description of the Onboarding Step 'Start an appraisal cycle'
@@ -13625,11 +13825,11 @@ msgstr ""
 msgid "Theory"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:599
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:602
 msgid "There are more holidays than working days this month."
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:97
+#: hrms/hr/doctype/attendance_request/attendance_request.py:98
 msgid "There are multiple shifts assigned to the employee for the same period. Please mention the shift"
 msgstr ""
 
@@ -13637,7 +13837,7 @@ msgstr ""
 msgid "There are no arrear differences between existing and new salary structure components."
 msgstr ""
 
-#: hrms/hr/doctype/job_offer/job_offer.py:225
+#: hrms/hr/doctype/job_offer/job_offer.py:226
 #, python-brace-format
 msgid "There are no vacancies under staffing plan {0}"
 msgstr ""
@@ -13660,7 +13860,7 @@ msgstr ""
 msgid "These leaves are holidays permitted by the company however, availing it is optional for an Employee."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:123
+#: islands/src/employee_profile/components/PublicProfile.vue:123
 msgid "Things I wrote"
 msgstr ""
 
@@ -13682,17 +13882,17 @@ msgstr ""
 msgid "This employee already has a log with the same timestamp.{0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1520
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1523
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:483
 msgid "This error can be due to invalid formula or condition."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1513
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1516
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:476
 msgid "This error can be due to invalid syntax."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:1506
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:1509
 #: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.py:469
 msgid "This error can be due to missing or deleted field."
 msgstr ""
@@ -13709,12 +13909,16 @@ msgstr ""
 msgid "This is based on the attendance of this Employee"
 msgstr ""
 
+#: hrms/hr/doctype/job_applicant/job_applicant.py:93
+msgid "This job opening is not accepting applications"
+msgstr ""
+
 #: hrms/hr/doctype/job_offer/job_offer.js:225
 #, python-brace-format
 msgid "This offer is valid until {0}. Please review the letter and confirm your acceptance by then."
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:214
+#: islands/src/organizational_chart/organizational_chart.vue:214
 msgid "This person is not in this chart"
 msgstr ""
 
@@ -13723,7 +13927,7 @@ msgstr ""
 msgid "This will overwrite the tax component {0} in the salary slip and tax won't be calculated based on the Income Tax Slabs"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:446
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:454
 msgid "This will submit Salary Slips and create accrual Journal Entry. Do you want to proceed?"
 msgstr ""
 
@@ -13735,22 +13939,22 @@ msgstr ""
 
 #. Description of the 'Time to Fill' (Duration) field in DocType 'Job
 #. Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:184
+#: hrms/hr/doctype/job_requisition/job_requisition.json:185
 msgid "Time taken to fill the open positions"
 msgstr ""
 
 #. Label of the time_to_fill (Duration) field in DocType 'Job Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:188
+#: hrms/hr/doctype/job_requisition/job_requisition.json:189
 msgid "Time to Fill"
 msgstr ""
 
-#: hrms/overrides/employee_master.py:165
+#: hrms/overrides/employee_master.py:205
 msgid "Timeline data is only available for Employee"
 msgstr ""
 
 #. Label of the timelines_tab (Section Break) field in DocType 'Job
 #. Requisition'
-#: hrms/hr/doctype/job_requisition/job_requisition.json:127
+#: hrms/hr/doctype/job_requisition/job_requisition.json:128
 msgid "Timelines"
 msgstr ""
 
@@ -13763,6 +13967,10 @@ msgstr ""
 #. Slip'
 #: hrms/payroll/doctype/salary_slip/salary_slip.json:709
 msgid "Timesheet Details"
+msgstr ""
+
+#: hrms/hr/notification/training_scheduled/training_scheduled.html:29
+msgid "Timing"
 msgstr ""
 
 #. Label of the to_amount (Currency) field in DocType 'Taxable Salary Slab'
@@ -13792,15 +14000,15 @@ msgstr ""
 msgid "To date can not be greater than employee's relieving date."
 msgstr ""
 
-#: hrms/hr/utils.py:193
+#: hrms/hr/utils.py:197
 msgid "To date can not be less than from date"
 msgstr ""
 
-#: hrms/hr/utils.py:199
+#: hrms/hr/utils.py:203
 msgid "To date can not greater than employee's relieving date"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:213
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:215
 #: hrms/hr/doctype/leave_application/leave_application.py:218
 msgid "To date cannot be before from date"
 msgstr ""
@@ -13834,11 +14042,19 @@ msgstr ""
 msgid "Today {0} completed {1} {2} at our Company! 🎉"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.py:131
+#: hrms/hr/page/organizational_chart/organizational_chart.py:150
 msgid "Too Many Employees"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:60
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2887
+msgid "Too Many Salary Slips"
+msgstr ""
+
+#: hrms/payroll/doctype/salary_withholding/salary_withholding.py:97
+msgid "Too Many Withholding Cycles"
+msgstr ""
+
+#: islands/src/organizational_chart/organizational_chart.vue:60
 msgid "Top to bottom"
 msgstr ""
 
@@ -13924,11 +14140,11 @@ msgstr ""
 
 #. Label of the ctc (Currency) field in DocType 'Job Offer'
 #: hrms/hr/doctype/job_offer/job_offer.json:272
-#: hrms/hr/doctype/job_offer/job_offer.py:409
+#: hrms/hr/doctype/job_offer/job_offer.py:410
 msgid "Total Cost to Company (CTC)"
 msgstr ""
 
-#: hrms/hr/doctype/job_offer/job_offer.py:407
+#: hrms/hr/doctype/job_offer/job_offer.py:408
 msgid "Total Cost to Company (CTC)* (Includes Statutory Contributions)"
 msgstr ""
 
@@ -13952,7 +14168,7 @@ msgstr ""
 #. Label of the total_deduction (Currency) field in DocType 'Salary Structure'
 #: hrms/payroll/doctype/salary_slip/salary_slip.json:417
 #: hrms/payroll/doctype/salary_structure/salary_structure.json:198
-#: hrms/payroll/report/salary_payments_based_on_payment_mode/salary_payments_based_on_payment_mode.py:155
+#: hrms/payroll/report/salary_payments_based_on_payment_mode/salary_payments_based_on_payment_mode.py:162
 #: hrms/payroll/report/salary_register/salary_register.py:294
 msgid "Total Deduction"
 msgstr ""
@@ -14012,11 +14228,11 @@ msgstr ""
 msgid "Total Exemption Amount"
 msgstr ""
 
-#: hrms/setup.py:538
+#: hrms/setup.py:560
 msgid "Total Expense Claim (via Expense Claim)"
 msgstr ""
 
-#: hrms/setup.py:529
+#: hrms/setup.py:551
 msgid "Total Expense Claim (via Expense Claims)"
 msgstr ""
 
@@ -14026,7 +14242,7 @@ msgstr ""
 msgid "Total Goal Score"
 msgstr ""
 
-#: hrms/payroll/report/salary_payments_based_on_payment_mode/salary_payments_based_on_payment_mode.py:148
+#: hrms/payroll/report/salary_payments_based_on_payment_mode/salary_payments_based_on_payment_mode.py:155
 msgid "Total Gross Pay"
 msgstr ""
 
@@ -14044,7 +14260,7 @@ msgstr ""
 msgid "Total Income Tax"
 msgstr ""
 
-#: hrms/setup.py:1036
+#: hrms/setup.py:1058
 msgid "Total Interest Amount"
 msgstr ""
 
@@ -14078,15 +14294,15 @@ msgstr ""
 msgid "Total Leaves Encashed"
 msgstr ""
 
-#: hrms/setup.py:1050
+#: hrms/setup.py:1072
 msgid "Total Loan Repayment"
 msgstr ""
 
-#: hrms/payroll/report/salary_payments_based_on_payment_mode/salary_payments_based_on_payment_mode.py:162
+#: hrms/payroll/report/salary_payments_based_on_payment_mode/salary_payments_based_on_payment_mode.py:169
 msgid "Total Net Pay"
 msgstr ""
 
-#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:241
+#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:251
 msgid "Total Non-Billed Hours"
 msgstr ""
 
@@ -14125,7 +14341,7 @@ msgstr ""
 msgid "Total Present (This Month)"
 msgstr ""
 
-#: hrms/setup.py:1027
+#: hrms/setup.py:1049
 msgid "Total Principal Amount"
 msgstr ""
 
@@ -14135,7 +14351,7 @@ msgstr ""
 msgid "Total Receivable Amount"
 msgstr ""
 
-#: hrms/hr/report/employee_exits/employee_exits.py:215
+#: hrms/hr/report/employee_exits/employee_exits.py:223
 msgid "Total Resignations"
 msgstr ""
 
@@ -14176,12 +14392,12 @@ msgstr ""
 msgid "Total advance amount cannot be greater than total sanctioned amount"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:107
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:109
 #, python-brace-format
 msgid "Total allocated leaves are more than maximum allocation allowed for {0} leave type for employee {1} in the period"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:196
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:198
 #, python-brace-format
 msgid "Total allocated leaves {0} cannot be less than already approved leaves {1} for the period"
 msgstr ""
@@ -14196,17 +14412,17 @@ msgstr ""
 msgid "Total in words (Company Currency)"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:409
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:413
 #, python-brace-format
 msgid "Total leaves allocated cannot exceed annual allocation of {0}."
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:294
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:298
 #, python-brace-format
 msgid "Total leaves allocated is mandatory for Leave Type {0}"
 msgstr ""
 
-#: hrms/payroll/doctype/salary_structure/salary_structure.py:541
+#: hrms/payroll/doctype/salary_structure/salary_structure.py:545
 #, python-brace-format
 msgid "Total of all employee benefits cannot be greater that Max Benefits Amount {0}"
 msgstr ""
@@ -14393,7 +14609,7 @@ msgstr ""
 msgid "Trainings (This Week)"
 msgstr ""
 
-#: hrms/hr/utils.py:820
+#: hrms/hr/utils.py:865
 #, python-brace-format
 msgid "Transactions cannot be created for an Inactive Employee {0}."
 msgstr ""
@@ -14405,7 +14621,7 @@ msgstr ""
 
 #. Label of a Sidebar Item
 #. Label of a Workspace Sidebar Item
-#: hrms/expenses/sidebar/expenses/expenses.json:113 hrms/setup.py:575
+#: hrms/expenses/sidebar/expenses/expenses.json:113 hrms/setup.py:597
 #: hrms/workspace_sidebar/expenses.json:63
 msgid "Travel"
 msgstr ""
@@ -14458,7 +14674,7 @@ msgstr ""
 msgid "Travel Type"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:433
+#: islands/src/organizational_chart/organizational_chart.vue:433
 msgid "Type a name"
 msgstr ""
 
@@ -14502,21 +14718,21 @@ msgstr ""
 msgid "Under Review"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:300
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:312
 #, python-brace-format
 msgid "Unknown activity {0}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:622
+#: hrms/hr/page/employee_profile/employee_profile.py:617
 msgid "Unknown profile section"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:271
+#: hrms/hr/doctype/attendance/attendance.py:272
 #, python-brace-format
 msgid "Unlinked Attendance record from Employee Checkins: {}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:274
+#: hrms/hr/doctype/attendance/attendance.py:275
 msgid "Unlinked logs"
 msgstr ""
 
@@ -14550,7 +14766,7 @@ msgstr ""
 msgid "Unmarked days"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:426
+#: hrms/hr/doctype/attendance/attendance.py:427
 msgid "Unmarked days must be a list of dates."
 msgstr ""
 
@@ -14581,7 +14797,7 @@ msgstr ""
 msgid "Unsubmitted Appraisals"
 msgstr ""
 
-#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:264
+#: hrms/hr/report/employee_hours_utilization_based_on_timesheet/employee_hours_utilization_based_on_timesheet.py:274
 msgid "Untracked Hours"
 msgstr ""
 
@@ -14614,7 +14830,7 @@ msgstr ""
 msgid "Update Job Applicant"
 msgstr ""
 
-#: hrms/hr/doctype/goal/goal_tree.js:232 hrms/hr/doctype/goal/goal_tree.js:239
+#: hrms/hr/doctype/goal/goal_tree.js:234 hrms/hr/doctype/goal/goal_tree.js:241
 msgid "Update Progress"
 msgstr ""
 
@@ -14634,36 +14850,36 @@ msgstr ""
 msgid "Update Tax"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:284
+#: hrms/hr/doctype/attendance_request/attendance_request.py:285
 #, python-brace-format
 msgid "Updated Status for Other Half from {0} to {1} for date {2} in the attendance record {3}"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:266
+#: hrms/hr/doctype/attendance_request/attendance_request.py:267
 #, python-brace-format
 msgid "Updated status from {0} to {1} for date {2} in the attendance record {3}"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:239
+#: hrms/hr/doctype/interview/interview.py:243
 #, python-brace-format
 msgid "Updated the Job Applicant status to {0}"
 msgstr ""
 
-#: hrms/overrides/employee_master.py:100
+#: hrms/overrides/employee_master.py:140
 #, python-brace-format
 msgid "Updated the status of Job Offer {0} for {1} to {2}"
 msgstr ""
 
-#: hrms/overrides/employee_master.py:87
+#: hrms/overrides/employee_master.py:127
 #, python-brace-format
 msgid "Updated the status of linked Job Applicant {0} to {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/utils.js:18
+#: islands/src/employee_profile/utils.js:18
 msgid "Upload failed"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:85
+#: islands/src/employee_profile/components/DocumentsSection.vue:85
 msgid "Upload for them"
 msgstr ""
 
@@ -14715,7 +14931,7 @@ msgstr ""
 
 #. Label of the user_section (Section Break) field in DocType 'Employee
 #. Onboarding'
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:179
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.json:181
 msgid "User Account"
 msgstr ""
 
@@ -14723,11 +14939,11 @@ msgstr ""
 msgid "User denied location prompt. Please allow access to your location in your browser settings and try again."
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:179
+#: hrms/public/js/onboarding_actions.js:191
 msgid "User linked"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:142
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:146
 #, python-brace-format
 msgid "User {0} is already linked"
 msgstr ""
@@ -14752,7 +14968,7 @@ msgstr ""
 msgid "Validate Attendance"
 msgstr ""
 
-#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:429
+#: hrms/payroll/doctype/payroll_entry/payroll_entry.js:437
 msgid "Validating Employee Attendance..."
 msgstr ""
 
@@ -14763,6 +14979,15 @@ msgstr ""
 
 #: hrms/hr/employee_property_update.js:196
 msgid "Value missing"
+msgstr ""
+
+#. Label of the variable (Currency) field in DocType 'Job Offer'
+#. Label of the variable (Currency) field in DocType 'Salary Structure
+#. Assignment'
+#: hrms/hr/doctype/job_offer/job_offer.json:264
+#: hrms/payroll/doctype/bulk_salary_structure_assignment/bulk_salary_structure_assignment.js:185
+#: hrms/payroll/doctype/salary_structure_assignment/salary_structure_assignment.json:144
+msgid "Variable"
 msgstr ""
 
 #. Label of the variable_based_on_taxable_salary (Check) field in DocType
@@ -14849,8 +15074,17 @@ msgstr ""
 msgid "View Salary Slips"
 msgstr ""
 
+#. Option for the 'Roster Color' (Select) field in DocType 'Shift Type'
+#: hrms/hr/doctype/shift_type/shift_type.json:199
+msgid "Violet"
+msgstr ""
+
 #: hrms/patches/v15_0/notify_about_loan_app_separation.py:16
 msgid "WARNING: Loan Management module has been separated from ERPNext."
+msgstr ""
+
+#: hrms/setup.py:660
+msgid "Walk In"
 msgstr ""
 
 #: hrms/hr/doctype/leave_application/leave_application.py:479
@@ -14886,17 +15120,17 @@ msgstr ""
 msgid "We look forward to welcoming you to the team."
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:194
+#: hrms/public/js/onboarding_actions.js:206
 #, python-brace-format
 msgid "We sent a welcome email to {0} to set their password."
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:195
+#: hrms/public/js/onboarding_actions.js:207
 #, python-brace-format
 msgid "We sent a welcome email to {0} with a link to the preboarding page where they submit their details and upload required documents."
 msgstr ""
 
-#: hrms/setup.py:637
+#: hrms/setup.py:659
 msgid "Website Listing"
 msgstr ""
 
@@ -14929,11 +15163,11 @@ msgstr ""
 msgid "What do you use for HR today?"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:437
+#: islands/src/employee_profile/components/DocumentsSection.vue:437
 msgid "What is wrong with it?"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:147
+#: islands/src/employee_profile/components/PublicProfile.vue:147
 msgid "What you are working on, reading or learning."
 msgstr ""
 
@@ -14954,8 +15188,8 @@ msgstr ""
 msgid "When unchecked, only users who can read all employees, such as HR, see the chart"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:137
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:19
+#: islands/src/employee_profile/components/PublicProfile.vue:137
+#: islands/src/employee_profile/components/SectionDialog.vue:19
 msgid "Where you worked before, what you care about, life outside work."
 msgstr ""
 
@@ -14968,8 +15202,8 @@ msgstr ""
 msgid "Whether an employee was present, absent or on leave on a day. See [Attendance](https://docs.frappe.io/hr/attendance)."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:478
-#: hrms/hr/page/employee_profile/components/BankSection.vue:453
+#: islands/src/employee_profile/components/AssetsSection.vue:478
+#: islands/src/employee_profile/components/BankSection.vue:453
 msgid "Why is it rejected?"
 msgstr ""
 
@@ -14979,8 +15213,8 @@ msgstr ""
 msgid "Why is this Candidate Qualified for this Position?"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:319
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:415
+#: islands/src/employee_profile/components/AssetsSection.vue:319
+#: islands/src/employee_profile/components/AssetsSection.vue:415
 msgid "Withdraw"
 msgstr ""
 
@@ -15138,9 +15372,9 @@ msgstr ""
 msgid "Yes, Proceed"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:269
-#: hrms/hr/page/organizational_chart/components/EmployeeCard.vue:40
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:53
+#: islands/src/organizational_chart/components/DirectoryView.vue:269
+#: islands/src/organizational_chart/components/EmployeeCard.vue:40
+#: islands/src/organizational_chart/components/EmployeePopover.vue:53
 msgid "You"
 msgstr ""
 
@@ -15153,7 +15387,7 @@ msgstr ""
 msgid "You are not authorized to approve leaves on Block Dates"
 msgstr ""
 
-#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:366
+#: hrms/payroll/report/employee_ctc_break_up/employee_ctc_break_up.py:368
 msgid "You are not permitted to access the CTC report of another employee."
 msgstr ""
 
@@ -15165,8 +15399,12 @@ msgstr ""
 msgid "You are not present all day(s) between compensatory leave request days"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:243
+#: islands/src/employee_profile/components/BankSection.vue:243
 msgid "You can add your bank details again later."
+msgstr ""
+
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2886
+msgid "You can email at most 2500 salary slips at a time."
 msgstr ""
 
 #. Description of the 'Preview' (HTML) field in DocType 'Job Offer'
@@ -15192,22 +15430,27 @@ msgstr ""
 msgid "You can only submit Leave Encashment for a valid encashment amount"
 msgstr ""
 
-#: hrms/api/__init__.py:753
+#: hrms/api/__init__.py:760
 msgid "You can only upload JPG, PNG, PDF, TXT or Microsoft documents."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:782
+#: hrms/hr/page/employee_profile/employee_profile.py:777
 msgid "You cannot approve or reject your own request"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:535
+#: hrms/hr/page/employee_profile/employee_profile.py:526
 msgid "You cannot change this employee's details"
 msgstr ""
 
+#: hrms/hr/page/employee_profile/employee_profile.py:541
 #: hrms/hr/page/employee_profile/employee_profile.py:550
-#: hrms/hr/page/employee_profile/employee_profile.py:557
 #, python-brace-format
 msgid "You cannot change {0} here"
+msgstr ""
+
+#: hrms/overrides/employee_master.py:58
+#, python-brace-format
+msgid "You cannot change {0} in your own employee record"
 msgstr ""
 
 #: hrms/payroll/doctype/payroll_correction/payroll_correction.py:79
@@ -15215,11 +15458,11 @@ msgstr ""
 msgid "You cannot reverse more than the total LWP days {0}. You have already reversed {1} days for this employee."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:837
+#: hrms/hr/page/employee_profile/employee_profile.py:832
 msgid "You cannot verify your own documents"
 msgstr ""
 
-#: hrms/hr/doctype/attendance/attendance.py:404
+#: hrms/hr/doctype/attendance/attendance.py:405
 #, python-brace-format
 msgid "You do not have access to Employee {0}"
 msgstr ""
@@ -15228,24 +15471,24 @@ msgstr ""
 msgid "You do not have access to employee profiles"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.py:42
-#: hrms/hr/page/organizational_chart/organizational_chart.py:45
+#: hrms/hr/page/organizational_chart/organizational_chart.py:43
+#: hrms/hr/page/organizational_chart/organizational_chart.py:46
 msgid "You do not have access to the Organizational Chart"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.py:50
+#: hrms/hr/page/organizational_chart/organizational_chart.py:51
 #, python-brace-format
 msgid "You do not have access to the Organizational Chart of {0}"
 msgstr ""
 
 #: hrms/hr/page/employee_profile/employee_profile.py:173
-#: hrms/hr/page/employee_profile/employee_profile.vue:66
+#: islands/src/employee_profile/employee_profile.vue:66
 msgid "You do not have access to this profile"
 msgstr ""
 
 #: hrms/hr/page/employee_profile/employee_profile.py:95
-#: hrms/hr/page/employee_profile/employee_profile.py:525
-#: hrms/hr/page/employee_profile/employee_profile.py:532
+#: hrms/hr/page/employee_profile/employee_profile.py:516
+#: hrms/hr/page/employee_profile/employee_profile.py:523
 msgid "You do not have an employee record"
 msgstr ""
 
@@ -15253,12 +15496,12 @@ msgstr ""
 msgid "You do not have permission to change the Status of a Shift Request."
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:465
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:597
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:469
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:601
 msgid "You do not have permission to complete this action"
 msgstr ""
 
-#: hrms/hr/doctype/job_applicant/job_applicant.py:95
+#: hrms/hr/doctype/job_applicant/job_applicant.py:107
 msgid "You have already applied for this position."
 msgstr ""
 
@@ -15290,7 +15533,7 @@ msgstr ""
 msgid "You have no upcoming shifts"
 msgstr ""
 
-#: hrms/overrides/employee_master.py:106
+#: hrms/overrides/employee_master.py:146
 msgid "You may add additional details, if any, and submit the offer."
 msgstr ""
 
@@ -15304,15 +15547,15 @@ msgstr ""
 msgid "You were only present for Half Day on {}. Cannot apply for a full day compensatory leave"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/AssetsSection.vue:362
+#: islands/src/employee_profile/components/AssetsSection.vue:362
 msgid "Your HR team has not set up any assets to request yet."
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.vue:335
+#: islands/src/organizational_chart/organizational_chart.vue:335
 msgid "Your HR team has not shared the Organizational Chart with employees"
 msgstr ""
 
-#: hrms/hr/doctype/interview/interview.py:137
+#: hrms/hr/doctype/interview/interview.py:141
 #, python-brace-format
 msgid "Your Interview session is rescheduled from {0} {1} - {2} to {3} {4} - {5}"
 msgstr ""
@@ -15329,15 +15572,15 @@ msgstr ""
 msgid "Your password has expired. Please reset your password to continue"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:344
+#: islands/src/employee_profile/components/BankSection.vue:344
 msgid "Your salary is paid into this account. A change needs HR's approval."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:361
+#: islands/src/employee_profile/components/DocumentsSection.vue:361
 msgid "Your upload is taken back before HR checks it."
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:76
+#: hrms/hr/doctype/attendance_request/attendance_request.py:77
 msgid "action"
 msgstr ""
 
@@ -15370,6 +15613,10 @@ msgstr ""
 msgid "cancellation"
 msgstr ""
 
+#: frontend/src/components/RequestActionSheet.vue:332
+msgid "cancelled"
+msgstr ""
+
 #: hrms/public/js/utils/index.js:131
 msgid "create/submit"
 msgstr ""
@@ -15386,7 +15633,7 @@ msgstr ""
 msgid "days"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/SectionDialog.vue:20
+#: islands/src/employee_profile/components/SectionDialog.vue:20
 msgid "e.g. payroll, Figma, chess"
 msgstr ""
 
@@ -15415,15 +15662,15 @@ msgstr ""
 msgid "modify_half_day_status"
 msgstr ""
 
-#: hrms/hr/doctype/appointment_letter/appointment_letter.py:231
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:235
 msgid "one (1) day"
 msgstr ""
 
-#: hrms/hr/doctype/appointment_letter/appointment_letter.py:238
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:242
 msgid "one (1) month"
 msgstr ""
 
-#: hrms/hr/doctype/department_approver/department_approver.py:131
+#: hrms/hr/doctype/department_approver/department_approver.py:134
 #, python-brace-format
 msgid "or for the Employee's Department: {0}"
 msgstr ""
@@ -15440,7 +15687,7 @@ msgstr ""
 msgid "processed"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:75
+#: hrms/hr/doctype/attendance_request/attendance_request.py:76
 msgid "reason"
 msgstr ""
 
@@ -15456,11 +15703,11 @@ msgstr ""
 msgid "submitted"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:107
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:108
 msgid "this onboarding"
 msgstr ""
 
-#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.py:55
+#: hrms/hr/doctype/employee_boarding_template/employee_boarding_template.py:57
 msgid "this template"
 msgstr ""
 
@@ -15492,12 +15739,12 @@ msgstr ""
 msgid "{0} & {1} more"
 msgstr ""
 
-#: hrms/hr/doctype/appointment_letter/appointment_letter.py:231
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:235
 #, python-brace-format
 msgid "{0} ({1}) days"
 msgstr ""
 
-#: hrms/hr/doctype/appointment_letter/appointment_letter.py:238
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:242
 #, python-brace-format
 msgid "{0} ({1}) months"
 msgstr ""
@@ -15522,7 +15769,7 @@ msgstr ""
 msgid "{0} Field"
 msgstr ""
 
-#: hrms/hr/doctype/department_approver/department_approver.py:134
+#: hrms/hr/doctype/department_approver/department_approver.py:137
 #, python-brace-format
 msgid "{0} Missing"
 msgstr ""
@@ -15557,12 +15804,12 @@ msgstr ""
 msgid "{0} advances"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:238
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:240
 #, python-brace-format
 msgid "{0} already allocated for Employee {1} for period {2} to {3}"
 msgstr ""
 
-#: hrms/hr/utils.py:266
+#: hrms/hr/utils.py:280
 #, python-brace-format
 msgid "{0} already exists for employee {1} and period {2}"
 msgstr ""
@@ -15592,7 +15839,7 @@ msgstr ""
 msgid "{0} asked to change their salary account"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.vue:144
+#: islands/src/employee_profile/employee_profile.vue:144
 #, python-brace-format
 msgid "{0} assigned"
 msgstr ""
@@ -15606,6 +15853,11 @@ msgstr ""
 #: frontend/src/components/FormView.vue:572
 #, python-brace-format
 msgid "{0} cancelled successfully!"
+msgstr ""
+
+#: hrms/payroll/doctype/salary_withholding/salary_withholding.py:94
+#, python-brace-format
+msgid "{0} cannot be more than 366."
 msgstr ""
 
 #: hrms/public/js/erpnext/employee_overview.js:7
@@ -15623,7 +15875,7 @@ msgstr ""
 msgid "{0} created successfully!"
 msgstr ""
 
-#: hrms/hr/doctype/appointment_letter/appointment_letter.py:166
+#: hrms/hr/doctype/appointment_letter/appointment_letter.py:170
 #, python-brace-format
 msgid "{0} days of {1}"
 msgstr ""
@@ -15638,7 +15890,7 @@ msgstr ""
 msgid "{0} deleted successfully!"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:53
+#: islands/src/employee_profile/components/ProfileCard.vue:53
 #, python-brace-format
 msgid "{0} direct reports"
 msgstr ""
@@ -15648,8 +15900,8 @@ msgstr ""
 msgid "{0} does not hold asset {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/DocumentsSection.vue:215
-#: hrms/hr/page/employee_profile/employee_profile.vue:143
+#: islands/src/employee_profile/components/DocumentsSection.vue:215
+#: islands/src/employee_profile/employee_profile.vue:143
 #, python-brace-format
 msgid "{0} due"
 msgstr ""
@@ -15667,17 +15919,17 @@ msgstr ""
 msgid "{0} from {1}'s Employee Request"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/organizational_chart.py:129
+#: hrms/hr/page/organizational_chart/organizational_chart.py:148
 #, python-brace-format
 msgid "{0} has more than {1} active employees, too many to open at once. Find a person, or open teams one at a time."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:841
+#: hrms/hr/page/employee_profile/employee_profile.py:836
 #, python-brace-format
 msgid "{0} has not uploaded {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/PublicProfile.vue:205
+#: islands/src/employee_profile/components/PublicProfile.vue:205
 #, python-brace-format
 msgid "{0} has not written anything here yet."
 msgstr ""
@@ -15687,18 +15939,19 @@ msgstr ""
 msgid "{0} has {1} enabled"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:314
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:432
+#: hrms/hr/doctype/employee_onboarding/employee_onboarding.py:205
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:326
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:446
 #, python-brace-format
 msgid "{0} is already finished"
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:371
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:385
 #, python-brace-format
 msgid "{0} is already on the checklist"
 msgstr ""
 
-#: hrms/public/js/onboarding_actions.js:181
+#: hrms/public/js/onboarding_actions.js:193
 #, python-brace-format
 msgid "{0} is already this employee's login, so no email was sent."
 msgstr ""
@@ -15713,13 +15966,13 @@ msgstr ""
 msgid "{0} is an invalid Attendance Status."
 msgstr ""
 
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:398
-#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:407
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:412
+#: hrms/hr/doctype/employee_onboarding/onboarding_activities.py:421
 #, python-brace-format
 msgid "{0} is completed by its own record"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:780
+#: hrms/hr/page/employee_profile/employee_profile.py:775
 #, python-brace-format
 msgid "{0} is no longer open"
 msgstr ""
@@ -15729,13 +15982,13 @@ msgstr ""
 msgid "{0} is not a holiday."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:436
+#: hrms/hr/page/employee_profile/employee_profile.py:425
 #, python-brace-format
 msgid "{0} is not a request of {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:577
-#: hrms/hr/page/employee_profile/employee_profile.py:579
+#: hrms/hr/page/employee_profile/employee_profile.py:572
+#: hrms/hr/page/employee_profile/employee_profile.py:574
 #, python-brace-format
 msgid "{0} is not a valid {1}"
 msgstr ""
@@ -15750,37 +16003,37 @@ msgstr ""
 msgid "{0} is not in Optional Holiday List"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:877
+#: hrms/hr/page/employee_profile/employee_profile.py:872
 #, python-brace-format
 msgid "{0} is not on the record"
 msgstr ""
 
-#: hrms/hr/doctype/attendance_request/attendance_request.py:56
+#: hrms/hr/doctype/attendance_request/attendance_request.py:57
 #, python-brace-format
 msgid "{0} is required for a half day request"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:403
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:407
 #, python-brace-format
 msgid "{0} leaves allocated successfully"
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:581
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:585
 #, python-brace-format
 msgid "{0} leaves from allocation for {1} leave type have expired and will be processed during the next scheduled job. It is recommended to expire them now before creating new leave policy assignments."
 msgstr ""
 
-#: hrms/hr/doctype/leave_allocation/leave_allocation.py:398
+#: hrms/hr/doctype/leave_allocation/leave_allocation.py:402
 #, python-brace-format
 msgid "{0} leaves were manually allocated by {1} on {2}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:34
+#: islands/src/employee_profile/components/ProfileCard.vue:34
 #, python-brace-format
 msgid "{0} months at {1}"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:590
+#: hrms/hr/page/employee_profile/employee_profile.py:585
 #, python-brace-format
 msgid "{0} must be a whole number"
 msgstr ""
@@ -15791,7 +16044,12 @@ msgstr ""
 msgid "{0} must be submitted"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/employee_profile.py:587
+#: hrms/hr/utils.py:847
+#, python-brace-format
+msgid "{0} must be your own Employee record"
+msgstr ""
+
+#: hrms/hr/page/employee_profile/employee_profile.py:582
 #, python-brace-format
 msgid "{0} must have 7 to 15 digits"
 msgstr ""
@@ -15822,7 +16080,7 @@ msgstr ""
 msgid "{0} pending approval"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:108
+#: islands/src/organizational_chart/components/DirectoryView.vue:108
 #, python-brace-format
 msgid "{0} people"
 msgstr ""
@@ -15837,12 +16095,12 @@ msgstr ""
 msgid "{0} recorded outside shift hours. It will not be considered for attendance."
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/BankSection.vue:166
+#: islands/src/employee_profile/components/BankSection.vue:166
 #, python-brace-format
 msgid "{0} replaces {1}"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/EmployeePopover.vue:23
+#: islands/src/organizational_chart/components/EmployeePopover.vue:23
 #, python-brace-format
 msgid "{0} reports"
 msgstr ""
@@ -15917,12 +16175,12 @@ msgstr ""
 msgid "{0} worked"
 msgstr ""
 
-#: hrms/hr/page/employee_profile/components/ProfileCard.vue:29
+#: islands/src/employee_profile/components/ProfileCard.vue:29
 #, python-brace-format
 msgid "{0} years at {1}"
 msgstr ""
 
-#: hrms/hr/page/organizational_chart/components/DirectoryView.vue:129
+#: islands/src/organizational_chart/components/DirectoryView.vue:129
 #, python-brace-format
 msgid "{0} years today"
 msgstr ""
@@ -15937,12 +16195,12 @@ msgstr ""
 msgid "{0} {1} {2}?"
 msgstr ""
 
-#: hrms/hr/utils.py:472
+#: hrms/hr/utils.py:498
 #, python-brace-format
 msgid "{0}. Check error log for more details."
 msgstr ""
 
-#: hrms/payroll/doctype/salary_slip/salary_slip.py:2435
+#: hrms/payroll/doctype/salary_slip/salary_slip.py:2438
 #, python-brace-format
 msgid "{0}: Employee email not found, hence email not sent"
 msgstr ""
