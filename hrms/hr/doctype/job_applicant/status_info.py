@@ -11,7 +11,6 @@ APPLICANT_FIELDS = [
 	"applicant_name",
 	"email_id",
 	"status",
-	"stage",
 	"job_title",
 	"source",
 	"source_name",
@@ -95,29 +94,27 @@ class ApplicantRecords:
 		referrer = self.get_referrer(applicant)
 		return _("Referred by {0}").format(referrer) if referrer else ""
 
-	def get_stage_info(self, applicant):
-		"""The applicant's stored stage with the fact about it."""
-		stage = applicant.stage
+	def get_status_info(self, applicant):
+		"""The applicant's stored status with the fact about it."""
+		status = applicant.status
 		offers = self.offers.get(applicant.name, [])
 		interviews = self.interviews.get(applicant.name, [])
 		# missing when the user can't read the applicant's interviews
-		interview = interviews[-1] if interviews and stage == "Interviewing" else None
-		return {"stage": stage, "fact": self.get_fact(stage, applicant, offers, interview)}
+		interview = interviews[-1] if interviews and status == "Interviewing" else None
+		return {"status": status, "fact": self.get_fact(status, applicant, offers, interview)}
 
-	def get_fact(self, stage, applicant, offers, interview):
-		if stage == "Rejected":
+	def get_fact(self, status, applicant, offers, interview):
+		if status == "Rejected":
 			return applicant.rejection_reason or ""
-		if stage == "Hired":
+		if status == "Hired":
 			return _("Offer accepted")
-		if stage == "Offered":
-			# as the applicant's own stage: any live offer that isn't answered counts, a draft too
+		if status == "Offered":
+			# any live offer that isn't answered counts, a draft too
 			awaiting = [o for o in offers if o.status not in ("Rejected", "Cancelled", "Accepted")]
 			if awaiting:
 				return get_offer_fact(awaiting[-1])
 		if interview:
 			return get_interview_fact(interview)
-		if applicant.status == "Accepted":
-			return _("Ready for offer")
 		return self.get_default_fact(applicant)
 
 

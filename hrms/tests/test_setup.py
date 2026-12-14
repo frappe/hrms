@@ -1,13 +1,12 @@
 import json
 
 import frappe
-from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.tests import IntegrationTestCase
 
 from hrms.patches.v16_0.add_hiring_email_templates import execute
 from hrms.patches.v16_0.replace_status_hiring_pipeline_board import execute as replace_status_board
 from hrms.patches.v16_0.set_interview_applicant_name import execute as set_interview_applicant_name
-from hrms.patches.v16_0.show_stage_in_job_applicant_list import execute as show_stage_in_list
+from hrms.patches.v16_0.show_status_in_job_applicant_list import execute as show_status_in_list
 from hrms.setup import HIRING_EMAIL_TEMPLATES, OFFER_EMAIL_TEMPLATES
 
 
@@ -74,7 +73,7 @@ class TestHiringDefaults(IntegrationTestCase):
 		board = frappe.db.get_value(
 			"Kanban Board", "Hiring Pipeline", ["field_name", "is_standard"], as_dict=True
 		)
-		self.assertEqual((board.field_name, board.is_standard), ("stage", "Yes"))
+		self.assertEqual((board.field_name, board.is_standard), ("status", "Yes"))
 
 	def test_interview_applicant_name_is_filled_once(self):
 		applicant = frappe.get_doc(
@@ -110,22 +109,15 @@ class TestHiringDefaults(IntegrationTestCase):
 		columns = json.loads(frappe.db.get_value("List View Settings", "Job Applicant", "fields"))
 		return [column["fieldname"] for column in columns]
 
-	def test_saved_list_columns_show_stage_instead_of_status(self):
-		self.set_list_columns("applicant_name", "status", "source")
-		make_property_setter("Job Applicant", "status", "in_list_view", 1, "Check")
+	def test_saved_list_columns_show_status_instead_of_the_indicator(self):
+		self.set_list_columns("applicant_name", "status_field", "source")
 
-		show_stage_in_list()
-		show_stage_in_list()
+		show_status_in_list()
+		show_status_in_list()
 
-		self.assertEqual(self.get_list_columns(), ["applicant_name", "stage", "source"])
-		self.assertFalse(
-			frappe.db.exists(
-				"Property Setter",
-				{"doc_type": "Job Applicant", "field_name": "status", "property": "in_list_view"},
-			)
-		)
+		self.assertEqual(self.get_list_columns(), ["applicant_name", "status", "source"])
 
-	def test_saved_list_columns_with_stage_drop_status(self):
-		self.set_list_columns("stage", "status", "source")
-		show_stage_in_list()
-		self.assertEqual(self.get_list_columns(), ["stage", "source"])
+	def test_saved_list_columns_with_status_drop_the_indicator(self):
+		self.set_list_columns("status", "status_field", "source")
+		show_status_in_list()
+		self.assertEqual(self.get_list_columns(), ["status", "source"])

@@ -18,7 +18,7 @@
      {
       "data_type": "Integer",
       "expression": {
-       "expression": "count_if(status == 'Accepted')",
+       "expression": "count_if(status == 'Hired')",
        "type": "expression"
       },
       "id": "Accepted Applicants",
@@ -32,7 +32,7 @@
    "name": "recruitment-accepted-applicants",
    "query": "recruitment-applicants",
    "sort_order": 4,
-   "title": "Accepted Applicants",
+   "title": "Hired Applicants",
    "workbook": "recruitment"
   },
   "recruitment-applicant-status": {
@@ -89,7 +89,7 @@
      {
       "data_type": "Decimal",
       "expression": {
-       "expression": "count_if(status == 'Accepted') * 100.0 / count()",
+       "expression": "count_if(status == 'Hired') * 100.0 / count()",
        "type": "expression"
       },
       "id": "Applicant-to-Hire",
@@ -1109,7 +1109,7 @@
  "folders": [],
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-14 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "recruitment",

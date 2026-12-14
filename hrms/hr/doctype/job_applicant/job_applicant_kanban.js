@@ -1,7 +1,7 @@
 frappe.provide("frappe.kanban_v2.settings");
 
-// only these stages are a plain save: they take several cards at once, and new applicants can start in them
-const PLAIN_STAGES = ["Applied", "Shortlisted"];
+// only these statuses are a plain save: they take several cards at once, and new applicants can start in them
+const PLAIN_STATUSES = ["Applied", "Shortlisted"];
 
 frappe.kanban_v2.settings["Job Applicant"] = {
 	boards: {
@@ -15,7 +15,7 @@ frappe.kanban_v2.settings["Job Applicant"] = {
 // moves the card from that save's realtime update, so the drag itself is cancelled
 async function before_hiring_move(move) {
 	if (move.cardIds.length > 1) {
-		if (PLAIN_STAGES.includes(move.toColumn)) return true;
+		if (PLAIN_STATUSES.includes(move.toColumn)) return true;
 		frappe.msgprint(__("Move one applicant at a time to {0}", [__(move.toColumn)]));
 		return false;
 	}
@@ -29,7 +29,7 @@ async function before_hiring_move(move) {
 		designation: message?.designation,
 	};
 	const outcome = await hrms.hiring
-		.move_to_stage(applicant, move.toColumn)
+		.move_to_status(applicant, move.toColumn)
 		.catch(() => "cancel");
 	return outcome === "move";
 }
@@ -37,11 +37,11 @@ async function before_hiring_move(move) {
 // Interviewing, Offered and Hired follow interviews and offers, so an applicant added there starts in
 // Applied; the board's filters, such as the job opening, carry over as on any column
 function add_applicant(column) {
-	const values = { stage: PLAIN_STAGES.includes(column) ? column : "Applied" };
+	const values = { status: PLAIN_STATUSES.includes(column) ? column : "Applied" };
 	for (const [field, value] of cur_list?.get_search_params?.() || []) {
 		if (!field.includes(".") && !value.startsWith("[")) values[field] = value;
 	}
-	if (values.stage !== column) {
+	if (values.status !== column) {
 		frappe.show_alert({
 			message: __("New applicants start in Applied. Schedule an interview to move them on."),
 			indicator: "blue",

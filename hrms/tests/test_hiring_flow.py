@@ -5,17 +5,17 @@ from frappe.utils import add_days, get_datetime, now_datetime, nowdate
 
 from hrms.hr.doctype.interview.interview import has_cleared_interview, submit_interview_results
 from hrms.hr.doctype.job_applicant.job_applicant import (
-	get_applicant_stage,
+	get_applicant_status,
 	get_email_setup,
 	get_offer_readiness,
 	get_reject_details,
-	get_stage,
+	get_status,
 	reject_applicant,
 	set_applicant_status,
 	undo_reject_applicant,
-	update_stage,
+	update_status,
 )
-from hrms.hr.doctype.job_applicant.stage_info import APPLICANT_FIELDS, ApplicantRecords, get_offer_fact
+from hrms.hr.doctype.job_applicant.status_info import APPLICANT_FIELDS, ApplicantRecords, get_offer_fact
 from hrms.hr.doctype.job_offer.job_offer import set_offer_answer
 
 HR_USER = "hiring.hr@example.com"
@@ -52,7 +52,7 @@ class TestHiringFlow(IntegrationTestCase):
 		opening.insert(ignore_permissions=True)
 		return opening
 
-	def make_applicant(self, label, status="Open", opening=None, **kwargs):
+	def make_applicant(self, label, status="Applied", opening=None, **kwargs):
 		applicant = frappe.get_doc(
 			{
 				"doctype": "Job Applicant",
@@ -100,7 +100,7 @@ class TestHiringFlow(IntegrationTestCase):
 		offer.set_user_and_timestamp()
 		offer.docstatus = docstatus
 		offer.db_insert()
-		update_stage(applicant)
+		update_status(applicant)
 		return offer.name
 
 	def make_interview(
@@ -149,49 +149,32 @@ class TestHiringFlow(IntegrationTestCase):
 		frappe.db.set_value("Interview Feedback", feedback.name, "docstatus", 1)
 
 	def write(self, doctype, name, values):
-		"""A raw write like the fixtures make, then the stored stage the hooks would have refreshed."""
+		"""A raw write like the fixtures make, then the stored status the hooks would have refreshed."""
 		frappe.db.set_value(doctype, name, values)
-		update_stage(
+		update_status(
 			name if doctype == "Job Applicant" else frappe.db.get_value(doctype, name, "job_applicant")
 		)
 
-	def get_stage(self, applicant):
-		return get_applicant_stage(applicant)
+	def get_status(self, applicant):
+		return get_applicant_status(applicant)
 
-	def test_applied_includes_replied_and_hold(self):
-		open_ = self.make_applicant("open")
-		replied = self.make_applicant("replied", status="Replied")
-		hold = self.make_applicant("hold", status="Hold")
-
-		self.assertEqual(self.get_stage(open_)["stage"], "Applied")
-		self.assertEqual(self.get_stage(replied)["stage"], "Applied")
-		self.assertEqual(self.get_stage(hold)["stage"], "Applied")
-
-	def get_stages(self, *names):
+	def get_statuses(self, *names):
 		applicants = frappe.get_list(
 			"Job Applicant", filters={"name": ["in", names]}, fields=APPLICANT_FIELDS
 		)
 		records = ApplicantRecords(applicants)
-		return {applicant.name: records.get_stage_info(applicant) for applicant in applicants}
+		return {applicant.name: records.get_status_info(applicant) for applicant in applicants}
 
-	def test_hold_keeps_the_shortlisted_stage(self):
+	def test_hold_keeps_the_status(self):
 		shortlisted = self.make_applicant("short", status="Shortlisted")
-		self.assertEqual(self.get_stage(shortlisted)["stage"], "Shortlisted")
-
-		self.write("Job Applicant", shortlisted, {"status": "Hold"})
-		self.assertEqual(self.get_stage(shortlisted)["stage"], "Shortlisted")
-
-	def test_legacy_accepted_without_offer_is_shortlisted(self):
-		applicant = self.make_applicant("legacy", status="Accepted")
-		result = self.get_stage(applicant)
-		self.assertEqual(result["stage"], "Shortlisted")
-		self.assertEqual(result["fact"], "Ready for offer")
+		self.write("Job Applicant", shortlisted, {"on_hold": 1})
+		self.assertEqual(self.get_status(shortlisted)["status"], "Shortlisted")
 
 	def test_rejected_wins_over_everything(self):
 		applicant = self.make_applicant("rejected", status="Rejected")
 		self.make_interview(applicant)
 		self.make_offer(applicant, docstatus=1)
-		self.assertEqual(self.get_stage(applicant)["stage"], "Rejected")
+		self.assertEqual(self.get_status(applicant)["status"], "Rejected")
 
 	def test_interviewing_with_feedback_progress(self):
 		applicant = self.make_applicant("interview", status="Shortlisted")
@@ -200,102 +183,102 @@ class TestHiringFlow(IntegrationTestCase):
 			applicant, status="Under Review", days_ago=1, panel=panel, feedback_from=[INTERVIEWER]
 		)
 
-		result = self.get_stage(applicant)
-		self.assertEqual(result["stage"], "Interviewing")
+		result = self.get_status(applicant)
+		self.assertEqual(result["status"], "Interviewing")
 		self.assertTrue(result["fact"].endswith("Feedback 1 of 2"))
 
 	def test_interview_in_future_has_no_feedback_count(self):
 		applicant = self.make_applicant("future")
 		self.make_interview(applicant, days_ago=-3, panel=[INTERVIEWER])
-		self.assertNotIn("Feedback", self.get_stage(applicant)["fact"])
+		self.assertNotIn("Feedback", self.get_status(applicant)["fact"])
 
 	def test_cleared_interview_stays_interviewing_until_an_offer(self):
 		applicant = self.make_applicant("cleared", status="Shortlisted")
 		self.make_interview(applicant, status="Cleared", days_ago=1, docstatus=1, panel=[INTERVIEWER])
 
-		result = self.get_stage(applicant)
-		self.assertEqual(result["stage"], "Interviewing")
+		result = self.get_status(applicant)
+		self.assertEqual(result["status"], "Interviewing")
 		self.assertTrue(result["fact"].endswith("Cleared"))
 
 		self.make_offer(applicant)
-		self.assertEqual(self.get_stage(applicant)["stage"], "Offered")
+		self.assertEqual(self.get_status(applicant)["status"], "Offered")
 
 	def test_cancelled_interview_drops_applicant_back(self):
 		applicant = self.make_applicant("dropback", status="Shortlisted")
 		interview = self.make_interview(applicant)
-		self.assertEqual(self.get_stage(applicant)["stage"], "Interviewing")
+		self.assertEqual(self.get_status(applicant)["status"], "Interviewing")
 
 		self.write("Interview", interview, {"status": "Cancelled", "docstatus": 2})
-		self.assertEqual(self.get_stage(applicant)["stage"], "Shortlisted")
+		self.assertEqual(self.get_status(applicant)["status"], "Shortlisted")
 
+		# they were interviewed, so they don't go back to Applied
 		other = self.make_applicant("dropback-two")
 		interview = self.make_interview(other)
 		self.write("Interview", interview, {"status": "Cancelled"})
-		self.assertEqual(self.get_stage(other)["stage"], "Applied")
+		self.assertEqual(self.get_status(other)["status"], "Shortlisted")
 
 	def test_latest_interview_decides_the_fact(self):
 		applicant = self.make_applicant("rounds", status="Shortlisted")
 		self.make_interview(applicant, status="Cleared", days_ago=5, docstatus=1)
 		self.make_interview(applicant, status="Pending", days_ago=-2)
-		self.assertNotIn("Cleared", self.get_stage(applicant)["fact"])
+		self.assertNotIn("Cleared", self.get_status(applicant)["fact"])
 
 	def test_offered_draft_and_sent(self):
 		applicant = self.make_applicant("offered")
 		offer = self.make_offer(applicant)
-		result = self.get_stage(applicant)
-		self.assertEqual(result["stage"], "Offered")
+		result = self.get_status(applicant)
+		self.assertEqual(result["status"], "Offered")
 		self.assertEqual(result["fact"], "Offer in draft")
 
 		self.write("Job Offer", offer, {"docstatus": 1, "status": "Ready to Send"})
-		self.assertEqual(self.get_stage(applicant)["fact"], "Offer ready to send")
+		self.assertEqual(self.get_status(applicant)["fact"], "Offer ready to send")
 
 		self.write("Job Offer", offer, {"status": "Awaiting Response"})
-		self.assertTrue(self.get_stage(applicant)["fact"].startswith("Offer sent"))
+		self.assertTrue(self.get_status(applicant)["fact"].startswith("Offer sent"))
 
 		self.write("Job Offer", offer, {"docstatus": 2})
-		self.assertEqual(self.get_stage(applicant)["stage"], "Applied")
+		self.assertEqual(self.get_status(applicant)["status"], "Shortlisted")
 
-	def test_draft_status_offer_is_offered_like_the_applicants_own_stage(self):
+	def test_draft_status_offer_is_offered(self):
 		applicant = self.make_applicant("draft-status", status="Shortlisted")
 		self.make_interview(applicant, status="Pending", days_ago=1)
 		self.make_offer(applicant, status="Draft")
-		self.assertEqual(self.get_stage(applicant)["stage"], "Offered")
-		self.assertEqual(get_stage(frappe.get_doc("Job Applicant", applicant)), "Offered")
+		self.assertEqual(self.get_status(applicant)["status"], "Offered")
+		self.assertEqual(get_status(frappe.get_doc("Job Applicant", applicant)), "Offered")
 
 	def test_hired_by_accepted_submitted_offer(self):
-		applicant = self.make_applicant("hired", status="Accepted")
+		applicant = self.make_applicant("hired", status="Shortlisted")
 		offer = self.make_offer(applicant, status="Accepted")
-		self.assertEqual(self.get_stage(applicant)["stage"], "Shortlisted")
+		self.assertEqual(self.get_status(applicant)["status"], "Shortlisted")
 
 		self.write("Job Offer", offer, {"docstatus": 1})
-		self.assertEqual(self.get_stage(applicant)["stage"], "Hired")
+		self.assertEqual(self.get_status(applicant)["status"], "Hired")
 
 	def test_hired_by_employee(self):
 		applicant = self.make_applicant("employee", status="Shortlisted")
 		self.make_employee("Hired", applicant)
-		self.assertEqual(self.get_stage(applicant)["stage"], "Hired")
+		self.assertEqual(self.get_status(applicant)["status"], "Hired")
 
 	def test_referred_by_fact(self):
 		referrer = self.make_employee("Referrer", None)
 		applicant = self.make_applicant("referred", source_name=referrer)
 		referrer_name = frappe.db.get_value("Employee", referrer, "employee_name")
-		self.assertEqual(self.get_stage(applicant)["fact"], f"Referred by {referrer_name}")
+		self.assertEqual(self.get_status(applicant)["fact"], f"Referred by {referrer_name}")
 
 		if not frappe.db.exists("Job Applicant Source", "LinkedIn"):
 			frappe.get_doc({"doctype": "Job Applicant Source", "source_name": "LinkedIn"}).insert()
 		plain = self.make_applicant("plain", source="LinkedIn")
-		self.assertEqual(self.get_stage(plain)["fact"], "")
+		self.assertEqual(self.get_status(plain)["fact"], "")
 
 	def test_rejected_without_a_reason_has_no_fact(self):
 		applicant = self.make_applicant("no-reason", status="Shortlisted")
 		reject_applicant(applicant)
-		self.assertEqual(self.get_stage(applicant)["fact"], "")
+		self.assertEqual(self.get_status(applicant)["fact"], "")
 
-	def test_stored_stage_matches_the_stage_rules(self):
+	def test_stored_status_matches_the_status_rules(self):
 		applicants = [
-			self.make_applicant("parity-open"),
-			self.make_applicant("parity-hold", status="Hold"),
-			self.make_applicant("parity-accepted", status="Accepted"),
+			self.make_applicant("parity-applied"),
+			self.make_applicant("parity-shortlisted", status="Shortlisted"),
 			self.make_applicant("parity-rejected", status="Rejected"),
 		]
 		interviewing = self.make_applicant("parity-interview", status="Shortlisted")
@@ -308,15 +291,16 @@ class TestHiringFlow(IntegrationTestCase):
 		self.make_employee("Parity", employed)
 		applicants += [interviewing, offered, accepted, employed]
 
-		for name, info in self.get_stages(*applicants).items():
-			self.assertEqual(info["stage"], get_stage(frappe.get_doc("Job Applicant", name)), name)
-		self.assertEqual([info["stage"] for info in self.get_stages(*applicants).values()].count("Hired"), 2)
+		statuses = {name: info["status"] for name, info in self.get_statuses(*applicants).items()}
+		for name, status in statuses.items():
+			self.assertEqual(status, get_status(frappe.get_doc("Job Applicant", name)), name)
+		self.assertEqual(list(statuses.values()).count("Hired"), 2)
 
 	def test_user_without_hr_role_is_refused(self):
 		applicant = self.make_applicant("secret")
 		for user in (NO_ROLE_USER, INTERVIEWER):
 			frappe.set_user(user)
-			self.assertRaises(frappe.PermissionError, get_applicant_stage, applicant)
+			self.assertRaises(frappe.PermissionError, get_applicant_status, applicant)
 
 	def test_submit_interview_results_submits_only_decided_drafts(self):
 		applicant = self.make_applicant("submit-results", status="Shortlisted")
@@ -332,7 +316,7 @@ class TestHiringFlow(IntegrationTestCase):
 		self.assertTrue(result["rejected"])
 		docstatus = lambda name: frappe.db.get_value("Interview", name, "docstatus")  # noqa: E731
 		self.assertEqual([docstatus(name) for name in (cleared, rejected, pending, reviewing)], [1, 1, 0, 0])
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Shortlisted")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Interviewing")
 		self.assertEqual(submit_interview_results(applicant)["submitted"], [])
 
 	def test_submit_interview_results_needs_submit_permission(self):
@@ -363,8 +347,7 @@ class TestHiringFlow(IntegrationTestCase):
 		result = set_offer_answer(offer, "Accepted")
 		self.assertEqual(result["previous_status"], "Awaiting Response")
 		self.assertEqual(frappe.db.get_value("Job Offer", offer, ["status", "docstatus"]), ("Accepted", 1))
-		self.assertEqual(self.get_stage(applicant)["stage"], "Hired")
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "stage"), "Hired")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Hired")
 
 		self.assert_interview_statuses(dict(zip(interviews, ("Cleared", "Cancelled"), strict=True)))
 
@@ -375,9 +358,7 @@ class TestHiringFlow(IntegrationTestCase):
 			frappe.as_json(result["closed_interviews"]),
 		)
 		self.assertEqual(frappe.db.get_value("Job Offer", offer, "status"), "Awaiting Response")
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Shortlisted")
-		self.assertEqual(self.get_stage(applicant)["stage"], "Offered")
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "stage"), "Offered")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Offered")
 		self.assert_interview_statuses(interviews)
 
 	def test_set_offer_answer_decline_rejects_the_applicant_and_undo_restores(self):
@@ -389,14 +370,12 @@ class TestHiringFlow(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Job Offer", offer, "status"), "Rejected")
 		# the offer's own hook marks the applicant rejected
 		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Rejected")
-		self.assertEqual(self.get_stage(applicant)["stage"], "Rejected")
 		self.assert_interview_statuses(dict(zip(interviews, ("Rejected", "Cancelled"), strict=True)))
 
 		set_offer_answer(
 			offer, result["previous_status"], result["previous_applicant_status"], result["closed_interviews"]
 		)
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Shortlisted")
-		self.assertEqual(self.get_stage(applicant)["stage"], "Offered")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Offered")
 		self.assert_interview_statuses(interviews)
 
 	def test_offer_fact_follows_the_offer_status(self):
@@ -413,8 +392,8 @@ class TestHiringFlow(IntegrationTestCase):
 
 	def test_set_offer_answer_from_ready_to_send(self):
 		for status, applicant_status in (
-			("Awaiting Response", "Shortlisted"),
-			("Accepted", "Accepted"),
+			("Awaiting Response", "Offered"),
+			("Accepted", "Hired"),
 			("Rejected", "Rejected"),
 		):
 			applicant = self.make_applicant(f"ready-{status.replace(' ', '-')}", status="Shortlisted")
@@ -487,7 +466,7 @@ class TestHiringFlow(IntegrationTestCase):
 			feedback_from=["Administrator"],
 		)
 		frappe.db.set_value("Interview Feedback", {"interview": interview}, "result", "Rejected")
-		self.assertTrue(self.get_stage(applicant)["fact"].endswith("Not cleared"))
+		self.assertTrue(self.get_status(applicant)["fact"].endswith("Not cleared"))
 
 		# one clearing feedback among rejections keeps the usual flow
 		self.make_feedback(interview, applicant, INTERVIEWER)
@@ -497,7 +476,7 @@ class TestHiringFlow(IntegrationTestCase):
 			"result",
 			"Cleared",
 		)
-		self.assertNotIn("Not cleared", self.get_stage(applicant)["fact"])
+		self.assertNotIn("Not cleared", self.get_status(applicant)["fact"])
 
 	def test_reject_applicant_closes_open_interviews(self):
 		applicant = self.make_applicant("closes-interviews", status="Shortlisted")
@@ -543,7 +522,7 @@ class TestHiringFlow(IntegrationTestCase):
 		self.assertEqual(status(with_feedback), "Under Review")
 		self.assertEqual(status(without_feedback), "Pending")
 		self.assertEqual(status(cleared), "Cleared")
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Shortlisted")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Interviewing")
 
 	def test_reject_by_a_plain_save_closes_open_interviews(self):
 		applicant = self.make_applicant("plain-reject-closes", status="Shortlisted")
@@ -552,12 +531,12 @@ class TestHiringFlow(IntegrationTestCase):
 			applicant, interview_type="Hiring Test Round 2", status="Cleared"
 		)
 
-		# a plain save, as a list bulk edit of Stage or a multi-card Kanban drop does
+		# a plain save, as a list bulk edit of Status or a multi-card Kanban drop does
 		doc = frappe.get_doc("Job Applicant", applicant)
-		doc.stage = "Rejected"
+		doc.status = "Rejected"
 		doc.save()
 
-		self.assertEqual((doc.status, doc.stage), ("Rejected", "Rejected"))
+		self.assertEqual(doc.status, "Rejected")
 		self.assert_interview_statuses(dict(zip(interviews, ("Rejected", "Cancelled"), strict=True)))
 		self.assertEqual(frappe.db.get_value("Interview", cleared, "status"), "Cleared")
 		self.assertCountEqual(
@@ -582,7 +561,7 @@ class TestHiringFlow(IntegrationTestCase):
 			applicant, result["previous_status"], None, frappe.as_json(result["closed_interviews"])
 		)
 		self.assert_interview_statuses({**interviews, submitted: "Cleared"})
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Shortlisted")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Interviewing")
 
 	def make_interviews_with_own_designation(self, applicant):
 		"""Open drafts whose designation their Interview Type doesn't carry, which a re-fetch would blank."""
@@ -669,21 +648,19 @@ class TestHiringFlow(IntegrationTestCase):
 		self.assertEqual(status(without_feedback), ("Cancelled", 0))
 		self.assertEqual(status(rejected), ("Rejected", 0))
 
-	def test_unreject_returns_the_applicant_to_their_stage(self):
+	def test_unreject_returns_the_applicant_to_their_status(self):
 		applicant = self.make_applicant("moves-back", status="Shortlisted")
 		reject_applicant(applicant)
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "stage"), "Rejected")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Rejected")
 
-		set_applicant_status(applicant, "Open")
-		self.assertEqual(
-			frappe.db.get_value("Job Applicant", applicant, ["status", "stage"]), ("Open", "Applied")
-		)
+		set_applicant_status(applicant, "Applied")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Applied")
 
 		interviewing = self.make_applicant("moves-back-interviewing", status="Shortlisted")
 		self.make_saveable_interview(interviewing, status="Cleared")
 		reject_applicant(interviewing)
-		set_applicant_status(interviewing, "Open")
-		self.assertEqual(frappe.db.get_value("Job Applicant", interviewing, "stage"), "Interviewing")
+		set_applicant_status(interviewing, "Applied")
+		self.assertEqual(frappe.db.get_value("Job Applicant", interviewing, "status"), "Interviewing")
 
 	def test_unreject_by_a_plain_save_reopens_the_interviews_the_reject_closed(self):
 		applicant = self.make_applicant("moves-back-reopens", status="Shortlisted")
@@ -728,7 +705,7 @@ class TestHiringFlow(IntegrationTestCase):
 		self.assertEqual(status(future), "Pending")
 		self.assertEqual(status(cleared), "Cleared")
 		self.assertEqual(status(submitted), "Cancelled")
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "stage"), "Interviewing")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Interviewing")
 
 	def test_declined_offer_closes_open_interviews(self):
 		applicant = self.make_applicant("declines-closes", status="Shortlisted")
@@ -769,8 +746,8 @@ class TestHiringFlow(IntegrationTestCase):
 		reject_applicant(applicant, reason="Withdrew", note="  Took another offer  ")
 		values = frappe.db.get_value("Job Applicant", applicant, ["rejection_reason", "rejection_note"])
 		self.assertEqual(values, ("Withdrew", "Took another offer"))
-		# the stage card shows the reason
-		self.assertEqual(self.get_stage(applicant)["fact"], "Withdrew")
+		# the form headline shows the reason
+		self.assertEqual(self.get_status(applicant)["fact"], "Withdrew")
 
 	def test_undo_reject_and_unreject_clear_the_reason(self):
 		def reason(name):
@@ -783,7 +760,7 @@ class TestHiringFlow(IntegrationTestCase):
 
 		moved = self.make_applicant("back-reason", status="Shortlisted")
 		reject_applicant(moved, reason="Not qualified", note="Too junior")
-		set_applicant_status(moved, "Open")
+		set_applicant_status(moved, "Applied")
 		self.assertEqual(reason(moved), (None, None))
 
 	def test_declined_offer_sets_the_reason_unless_one_is_given(self):
@@ -846,18 +823,18 @@ class TestHiringFlow(IntegrationTestCase):
 		self.assertTrue(frappe.db.exists("Email Queue", {"communication": rejection["communication"]}))
 
 	def test_undo_reject_without_email(self):
-		applicant = self.make_applicant("undoplain", status="Open")
+		applicant = self.make_applicant("undoplain")
 		reject_applicant(applicant)
-		self.assertEqual(undo_reject_applicant(applicant, "Open"), {"email_cancelled": False})
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Open")
+		self.assertEqual(undo_reject_applicant(applicant, "Applied"), {"email_cancelled": False})
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Applied")
 
 	def test_reject_and_undo_require_write_access(self):
-		applicant = self.make_applicant("guarded-reject", status="Open")
+		applicant = self.make_applicant("guarded-reject")
 		frappe.set_user(NO_ROLE_USER)
 		self.assertRaises(frappe.PermissionError, reject_applicant, applicant)
-		self.assertRaises(frappe.PermissionError, undo_reject_applicant, applicant, "Open")
+		self.assertRaises(frappe.PermissionError, undo_reject_applicant, applicant, "Applied")
 		frappe.set_user("Administrator")
-		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Open")
+		self.assertEqual(frappe.db.get_value("Job Applicant", applicant, "status"), "Applied")
 
 	def test_email_sender_prefers_hr_settings_hiring_sender_email(self):
 		applicant = self.make_applicant("sender")

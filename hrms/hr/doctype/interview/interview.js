@@ -63,7 +63,7 @@ frappe.ui.form.on("Interview", {
 		if (!applicant || applicant.status === "Rejected") return;
 		// not awaited: the submit is done, the dialog shouldn't hold it open
 		hrms.hiring
-			.move_to_stage(
+			.move_to_status(
 				{ name: frm.doc.job_applicant, applicant_name: applicant.applicant_name },
 				"Rejected",
 			)

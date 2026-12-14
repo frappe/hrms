@@ -5,7 +5,7 @@ BOARD = "Hiring Pipeline"
 
 
 def execute():
-	"""Replace the site-owned, status-based Hiring Pipeline board with the standard stage board."""
+	"""Replace the site-owned, status-based Hiring Pipeline board with the standard Hiring Pipeline board."""
 	board = frappe.db.get_value(
 		"Kanban Board", BOARD, ["reference_doctype", "field_name", "is_standard"], as_dict=True
 	)

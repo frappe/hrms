@@ -24,7 +24,7 @@ from hrms.hr.doctype.interview.interview import (
 	restore_interviews,
 	stars_from_rating,
 )
-from hrms.hr.doctype.job_applicant.stage_info import APPLICANT_FIELDS, ApplicantRecords
+from hrms.hr.doctype.job_applicant.status_info import APPLICANT_FIELDS, ApplicantRecords
 
 
 class DuplicationError(frappe.ValidationError):
@@ -51,6 +51,7 @@ class JobApplicant(Document):
 		job_title: DF.Link | None
 		lower_range: DF.Currency
 		notes: DF.Data | None
+		on_hold: DF.Check
 		phone_number: DF.Data | None
 		rejection_note: DF.SmallText | None
 		rejection_reason: DF.Literal[
@@ -68,8 +69,7 @@ class JobApplicant(Document):
 		resume_link: DF.Data | None
 		source: DF.Link | None
 		source_name: DF.Link | None
-		stage: DF.Literal["Applied", "Shortlisted", "Interviewing", "Offered", "Hired", "Rejected"]
-		status: DF.Literal["Open", "Replied", "Shortlisted", "Rejected", "Hold", "Accepted"]
+		status: DF.Literal["Applied", "Shortlisted", "Interviewing", "Offered", "Hired", "Rejected"]
 		upper_range: DF.Currency
 	# end: auto-generated types
 
@@ -96,9 +96,9 @@ class JobApplicant(Document):
 		if self.email_id:
 			validate_email_address(self.email_id, True)
 
-		self.set_stage()
-		self.set_status_for_stage()
+		self.set_status()
 		self.clear_rejection()
+		self.clear_hold()
 
 		if self.employee_referral:
 			self.set_status_for_employee_referral()
@@ -113,11 +113,37 @@ class JobApplicant(Document):
 			self.rejection_reason = None
 			self.rejection_note = None
 
-	def set_stage(self):
-		self.apply_manual_stage_move()
+	def clear_hold(self):
+		if self.status in CLOSED_STATUSES:
+			self.on_hold = 0
+
+	def set_status(self):
+		self.validate_status_move()
 		self.reopen_interviews_when_moved_back()
 		self.close_interviews_when_rejected()
-		self.stage = self.get_stage_by_rules()
+		self.status = get_status(self)
+
+	def validate_status_move(self):
+		"""Applied, Shortlisted and Rejected are set by hand (Kanban drag, list edit, the form);
+		Interviewing, Offered and Hired follow the interviews, offers and employee records."""
+		previous = self.get_doc_before_save()
+		previous_status = previous.status if previous else "Applied"
+		if self.status == previous_status:
+			return
+
+		status_by_records = get_status(self)
+		if self.status == status_by_records:
+			return
+
+		name = self.applicant_name or self.name
+		if self.status in FOLLOWS_RECORDS_STATUSES:
+			frappe.throw(get_follows_records_messages()[self.status].format(name), title=_("Not Allowed"))
+
+		# leaving Rejected lands where the records put them
+		if previous_status != "Rejected":
+			frappe.throw(
+				get_stay_in_status_messages()[status_by_records].format(name), title=_("Not Allowed")
+			)
 
 	def reopen_interviews_when_moved_back(self):
 		"""Leaving Rejected, by any path, reopens the drafts a rejection closed."""
@@ -132,59 +158,29 @@ class JobApplicant(Document):
 		if previous and previous.status != "Rejected" and self.status == "Rejected":
 			self.flags.closed_interviews = close_open_interviews(self.name, "Rejected")
 
-	def get_stage_by_rules(self) -> str:
-		"""The stage the rules give; on hold, the stage stored before this save is the one kept."""
-		previous = self.get_doc_before_save()
-		return get_stage(
-			frappe._dict(name=self.name, status=self.status, stage=previous.stage if previous else None)
-		)
-
-	def set_status_for_stage(self):
-		self.status = get_status_for_stage(self.stage, self.status)
-
 	@frappe.whitelist()
 	def put_on_hold(self):
 		self.check_permission("write")
 		self.check_can_hold()
-		self.status = "Hold"
+		self.on_hold = 1
 		self.save()
 
 	@frappe.whitelist()
 	def resume(self):
 		self.check_permission("write")
-		if self.status != "Hold":
+		if not self.on_hold:
 			return
-		self.status = "Open" if self.stage == "Applied" else "Shortlisted"
+		self.on_hold = 0
 		self.save()
 
 	def check_can_hold(self):
-		if self.stage in ("Rejected", "Hired"):
+		if self.status in CLOSED_STATUSES:
 			frappe.throw(
 				_("{0} is {1}, so they can't be put on hold.").format(
-					self.applicant_name or self.name, self.stage
+					self.applicant_name or self.name, _(self.status)
 				),
 				title=_("Not Allowed"),
 			)
-
-	def apply_manual_stage_move(self):
-		"""Only Applied, Shortlisted and Rejected can be picked by hand (Kanban drag, list edit);
-		Interviewing, Offered and Hired follow the interviews and offers."""
-		previous = self.get_doc_before_save()
-		previous_stage = previous.stage if previous else "Applied"
-
-		if self.stage == previous_stage or self.stage == self.get_stage_by_rules():
-			return
-
-		name = self.applicant_name or self.name
-
-		if self.stage in FOLLOWS_RECORDS_STAGES:
-			frappe.throw(get_follows_records_messages()[self.stage].format(name), title=_("Not Allowed"))
-
-		self.status = STATUS_FOR_MANUAL_STAGE[self.stage]
-		computed_stage = self.get_stage_by_rules()
-
-		if computed_stage != self.stage and previous_stage != "Rejected":
-			frappe.throw(get_stay_in_stage_messages()[computed_stage].format(name), title=_("Not Allowed"))
 
 	def before_insert(self):
 		if self.job_title:
@@ -219,21 +215,15 @@ class JobApplicant(Document):
 
 	def set_status_for_employee_referral(self):
 		emp_ref = frappe.get_doc("Employee Referral", self.employee_referral)
-		if self.status in ["Open", "Replied", "Shortlisted", "Hold"]:
-			emp_ref.db_set("status", "In Process")
-		elif self.status in ["Accepted", "Rejected"]:
-			emp_ref.db_set("status", self.status)
+		emp_ref.db_set("status", REFERRAL_STATUS.get(self.status, "In Process"))
 
 
-STATUS_FOR_MANUAL_STAGE = {"Applied": "Open", "Shortlisted": "Shortlisted", "Rejected": "Rejected"}
+FOLLOWS_RECORDS_STATUSES = ("Interviewing", "Offered", "Hired")
 
-# the other stages keep the status they have: Open, Shortlisted or Hold, all still true
-STATUS_FOR_FINAL_STAGE = {"Rejected": "Rejected", "Hired": "Accepted"}
+# the hiring is over: nothing left to hold
+CLOSED_STATUSES = ("Rejected", "Hired")
 
-FOLLOWS_RECORDS_STAGES = ("Interviewing", "Offered", "Hired")
-
-# on hold past Applied: when the interviews or the offer go, Shortlisted is what's left
-HELD_PAST_APPLIED_STAGES = ("Shortlisted", "Interviewing", "Offered")
+REFERRAL_STATUS = {"Hired": "Accepted", "Rejected": "Rejected"}
 
 
 def get_follows_records_messages() -> dict[str, str]:
@@ -244,7 +234,7 @@ def get_follows_records_messages() -> dict[str, str]:
 	}
 
 
-def get_stay_in_stage_messages() -> dict[str, str]:
+def get_stay_in_status_messages() -> dict[str, str]:
 	return {
 		"Interviewing": _(
 			"{0} has an interview, so they stay in Interviewing. Cancel the interview to move them back."
@@ -254,13 +244,11 @@ def get_stay_in_stage_messages() -> dict[str, str]:
 	}
 
 
-def get_status_for_stage(stage: str, status: str) -> str:
-	"""The status that goes with a stage: Rejected and Hired set theirs, the others keep it."""
-	return STATUS_FOR_FINAL_STAGE.get(stage, status)
+def get_status(applicant) -> str:
+	"""The status of an applicant (`name` and the stored or picked `status`); the first matching rule wins.
 
-
-def get_stage(applicant) -> str:
-	"""The hiring stage of an applicant (`name`, `status` and the stored `stage`); the first matching rule wins."""
+	Rejected, Applied and Shortlisted are set by hand. The others follow the records, and when those
+	go (a cancelled interview or offer) the applicant is back to Shortlisted."""
 	if applicant.status == "Rejected":
 		return "Rejected"
 
@@ -281,13 +269,10 @@ def get_stage(applicant) -> str:
 	if has_interviews(applicant.name):
 		return "Interviewing"
 
-	if applicant.status in ("Shortlisted", "Accepted"):
-		return "Shortlisted"
+	if applicant.status == "Applied":
+		return "Applied"
 
-	if applicant.status == "Hold" and applicant.stage in HELD_PAST_APPLIED_STAGES:
-		return "Shortlisted"
-
-	return "Applied"
+	return "Shortlisted"
 
 
 def has_accepted_offer(applicant: str) -> bool:
@@ -296,28 +281,33 @@ def has_accepted_offer(applicant: str) -> bool:
 	)
 
 
-def update_stage(applicant: str | None):
-	"""Store the stage after an interview, offer or employee changed, and refresh open lists."""
+def update_status(applicant: str | None):
+	"""Store the status after an interview, offer or employee changed, and refresh open lists."""
 	if not applicant:
 		return
 
-	current = frappe.db.get_value("Job Applicant", applicant, ["name", "status", "stage"], as_dict=True)
+	current = frappe.db.get_value("Job Applicant", applicant, ["name", "status"], as_dict=True)
 	if not current:
 		return
 
-	stage = get_stage(current)
-	status = get_status_for_stage(stage, current.status)
-	if status != current.status:
-		frappe.db.set_value("Job Applicant", applicant, "status", status, update_modified=False)
-	if stage != current.stage:
-		frappe.get_doc("Job Applicant", applicant).db_set("stage", stage, notify=True)
+	status = get_status(current)
+	if status == current.status:
+		return
+
+	doc = frappe.get_doc("Job Applicant", applicant)
+	values = {"status": status}
+	if status in CLOSED_STATUSES:
+		values["on_hold"] = 0
+	doc.db_set(values, notify=True)
+	if doc.employee_referral:
+		doc.set_status_for_employee_referral()
 
 
-def update_linked_stages(doc: Document):
-	"""Store the stage of the applicant a record links to, and of the one it linked to before."""
+def update_linked_statuses(doc: Document):
+	"""Store the status of the applicant a record links to, and of the one it linked to before."""
 	before = doc.get_doc_before_save()
 	for applicant in dict.fromkeys((doc.get("job_applicant"), before and before.get("job_applicant"))):
-		update_stage(applicant)
+		update_status(applicant)
 
 
 @frappe.whitelist()
@@ -472,7 +462,7 @@ def get_applicant_to_hire_percentage() -> dict:
 	frappe.has_permission("Job Applicant", throw=True)
 
 	total_applicants = frappe.db.count("Job Applicant")
-	total_hired = frappe.db.count("Job Applicant", filters={"status": "Accepted"})
+	total_hired = frappe.db.count("Job Applicant", filters={"status": "Hired"})
 
 	return {
 		"value": flt(total_hired) / flt(total_applicants) * 100 if total_applicants else 0,
@@ -481,11 +471,11 @@ def get_applicant_to_hire_percentage() -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
-def get_applicant_stage(job_applicant: str) -> dict:
-	"""The stage and the fact about it, for the form's headline."""
+def get_applicant_status(job_applicant: str) -> dict:
+	"""The status and the fact about it, for the form's headline."""
 	frappe.has_permission("Job Applicant", "read", doc=job_applicant, throw=True)
 	applicant = frappe.get_list("Job Applicant", filters={"name": job_applicant}, fields=APPLICANT_FIELDS)[0]
-	return ApplicantRecords([applicant]).get_stage_info(applicant)
+	return ApplicantRecords([applicant]).get_status_info(applicant)
 
 
 @frappe.whitelist(methods=["GET"])

@@ -25,13 +25,13 @@ frappe.ui.form.on("Job Applicant", {
 				},
 			};
 		});
-		frm.events.remember_stage(frm);
+		frm.events.remember_status(frm);
 		frm.events.add_hold_menu_item(frm);
 		frm.events.show_indicator(frm);
 		frm.events.show_resume(frm);
 		frm.events.create_custom_buttons(frm);
 		frm.events.get_interview_for_dashboard(frm);
-		frm.events.show_stage_headline(frm);
+		frm.events.show_status_headline(frm);
 
 		if (!frm.toolbar.page.wrapper.find(".prev-doc").length) {
 			frm.toolbar.make_navigation();
@@ -39,21 +39,21 @@ frappe.ui.form.on("Job Applicant", {
 	},
 
 	// one control moves the applicant: the same rule as dropping the card on the Hiring Pipeline board
-	stage: async function (frm) {
-		const to = frm.doc.stage;
-		const from = frm.stage_previous;
+	status: async function (frm) {
+		const to = frm.doc.status;
+		const from = frm.status_previous;
 		if (!to || to === from) return;
 
 		const is_plain_move = ["Applied", "Shortlisted"].includes(to);
 		if (frm.doc.__islocal) {
-			if (is_plain_move) return (frm.stage_previous = to);
-			frm.events.revert_stage(frm, from, false);
+			if (is_plain_move) return (frm.status_previous = to);
+			frm.events.revert_status(frm, from, false);
 			return frappe.msgprint(__("Save the applicant first."));
 		}
-		if (is_plain_move) return (frm.stage_previous = to);
+		if (is_plain_move) return (frm.status_previous = to);
 
 		const has_other_edits = frm.events.has_unsaved_edits(frm);
-		frm.events.revert_stage(frm, from, has_other_edits);
+		frm.events.revert_status(frm, from, has_other_edits);
 		if (
 			has_other_edits &&
 			!(await frm.save().then(
@@ -63,26 +63,26 @@ frappe.ui.form.on("Job Applicant", {
 		)
 			return;
 
-		// a failed step has already shown its error; the stage stays where it was
+		// a failed step has already shown its error; the status stays where it was
 		const result = await hrms.hiring
-			.move_to_stage(frm.events.get_applicant(frm), to, { on_undo: () => frm.reload_doc() })
+			.move_to_status(frm.events.get_applicant(frm), to, { on_undo: () => frm.reload_doc() })
 			.catch(() => "cancel");
 		if (result === "done") return frm.reload_doc();
-		if (result === "move") frm.set_value("stage", to).then(() => (frm.stage_previous = to));
+		if (result === "move") frm.set_value("status", to).then(() => (frm.status_previous = to));
 	},
 
-	// puts the stage back without a change event; the form is clean again unless it had other edits
-	revert_stage: function (frm, stage, is_dirty) {
-		frm.doc.stage = stage;
-		frm.refresh_field("stage");
+	// puts the status back without a change event; the form is clean again unless it had other edits
+	revert_status: function (frm, status, is_dirty) {
+		frm.doc.status = status;
+		frm.refresh_field("status");
 		if (is_dirty) return;
 		frm.doc.__unsaved = 0;
 		frm.toolbar.refresh();
 		frm.events.show_indicator(frm);
 	},
 
-	remember_stage: function (frm) {
-		frm.stage_previous = frm.saved_stage = frm.doc.stage;
+	remember_status: function (frm) {
+		frm.status_previous = frm.saved_status = frm.doc.status;
 		frm.saved_values = frm.events.get_plain_values(frm);
 	},
 
@@ -91,15 +91,15 @@ frappe.ui.form.on("Job Applicant", {
 			Object.entries(frm.doc).filter(
 				([key, value]) =>
 					!key.startsWith("__") &&
-					key !== "stage" &&
+					key !== "status" &&
 					(value === null || typeof value !== "object"),
 			),
 		);
 	},
 
-	// edits besides the stage being picked now, including an earlier plain stage change
+	// edits besides the status being picked now, including an earlier plain status change
 	has_unsaved_edits: function (frm) {
-		if (frm.stage_previous !== frm.saved_stage) return true;
+		if (frm.status_previous !== frm.saved_status) return true;
 		const values = frm.events.get_plain_values(frm);
 		return Object.keys(values).some(
 			(key) => (values[key] ?? "") !== (frm.saved_values[key] ?? ""),
@@ -107,8 +107,8 @@ frappe.ui.form.on("Job Applicant", {
 	},
 
 	add_hold_menu_item: function (frm) {
-		const can_hold = !["Rejected", "Hired"].includes(frm.doc.stage);
-		const is_on_hold = frm.doc.status === "Hold";
+		const can_hold = !["Rejected", "Hired"].includes(frm.doc.status);
+		const is_on_hold = Boolean(frm.doc.on_hold);
 		if (frm.doc.__islocal || !frm.perm[0]?.write || !(can_hold || is_on_hold)) return;
 		frm.page.add_menu_item(is_on_hold ? __("Resume") : __("Put on hold"), async () => {
 			await frm.call(is_on_hold ? "resume" : "put_on_hold");
@@ -116,10 +116,10 @@ frappe.ui.form.on("Job Applicant", {
 		});
 	},
 
-	// the pill is the stage, in the same colours as the applicant list
+	// the pill is the status, in the same colours as the applicant list
 	show_indicator: function (frm) {
-		if (frm.is_dirty() || frm.doc.__islocal || !frm.doc.stage) return;
-		const { label, theme } = hrms.hiring.get_stage_badge(frm.doc);
+		if (frm.is_dirty() || frm.doc.__islocal || !frm.doc.status) return;
+		const { label, theme } = hrms.hiring.get_status_badge(frm.doc);
 		frm.page.set_indicator(label, theme);
 	},
 
@@ -155,12 +155,13 @@ frappe.ui.form.on("Job Applicant", {
 	create_custom_buttons: function (frm) {
 		if (frm.doc.__islocal) return;
 
-		const stage = frm.doc.stage;
-		if (stage === "Applied") frm.events.add_stage_button(frm, __("Shortlist"), "Shortlisted");
+		const status = frm.doc.status;
+		if (status === "Applied")
+			frm.events.add_status_button(frm, __("Shortlist"), "Shortlisted");
 		// an offered applicant moves on through the offer: declining it rejects them, cancelling it brings them back
-		if (!["Offered", "Rejected", "Hired"].includes(stage)) {
-			frm.events.add_stage_button(frm, __("Reject"), "Rejected");
-			frm.events.add_stage_button(frm, __("Schedule Interview"), "Interviewing");
+		if (!["Offered", "Rejected", "Hired"].includes(status)) {
+			frm.events.add_status_button(frm, __("Reject"), "Rejected");
+			frm.events.add_status_button(frm, __("Schedule Interview"), "Interviewing");
 		}
 
 		const onload = frm.doc.__onload || {};
@@ -176,19 +177,19 @@ frappe.ui.form.on("Job Applicant", {
 			frm.add_custom_button(__("View Job Offer"), function () {
 				frappe.set_route("Form", "Job Offer", onload.job_offer);
 			});
-		} else if (["Shortlisted", "Interviewing"].includes(stage)) {
+		} else if (["Shortlisted", "Interviewing"].includes(status)) {
 			$('[data-doctype="Employee Onboarding"]').find("button").hide();
 			$('[data-doctype="Job Offer"]').find("button").show();
-			frm.events.add_stage_button(frm, __("Create Job Offer"), "Offered");
+			frm.events.add_status_button(frm, __("Create Job Offer"), "Offered");
 		}
 	},
 
-	// the buttons move the applicant the same way the Stage field and the Hiring Pipeline board do
-	add_stage_button: function (frm, label, stage) {
-		frm.add_custom_button(label, () => frm.events.move_to_stage(frm, stage));
+	// the buttons move the applicant the same way the Status field and the Hiring Pipeline board do
+	add_status_button: function (frm, label, status) {
+		frm.add_custom_button(label, () => frm.events.move_to_status(frm, status));
 	},
 
-	move_to_stage: async function (frm, to) {
+	move_to_status: async function (frm, to) {
 		if (
 			frm.is_dirty() &&
 			!(await frm.save().then(
@@ -198,11 +199,11 @@ frappe.ui.form.on("Job Applicant", {
 		)
 			return;
 		const result = await hrms.hiring
-			.move_to_stage(frm.events.get_applicant(frm), to, { on_undo: () => frm.reload_doc() })
+			.move_to_status(frm.events.get_applicant(frm), to, { on_undo: () => frm.reload_doc() })
 			.catch(() => "cancel");
 		if (result === "done") return frm.reload_doc();
 		if (result !== "move") return;
-		await frm.set_value("stage", to);
+		await frm.set_value("status", to);
 		return frm.save();
 	},
 
@@ -214,23 +215,23 @@ frappe.ui.form.on("Job Applicant", {
 		};
 	},
 
-	show_stage_headline: function (frm) {
+	show_status_headline: function (frm) {
 		if (frm.doc.__islocal || !frm.doc.job_title) return;
 
 		frappe.call({
-			method: "hrms.hr.doctype.job_applicant.job_applicant.get_applicant_stage",
+			method: "hrms.hr.doctype.job_applicant.job_applicant.get_applicant_status",
 			type: "GET",
 			args: { job_applicant: frm.doc.name },
 			silent: true,
 			callback: (r) => {
 				const data = r.message;
-				if (!data || !data.stage) return;
+				if (!data || !data.status) return;
 
 				const parts = [];
 				if (data.fact) parts.push(frappe.utils.escape_html(data.fact));
 				// the form can refresh twice before either call returns; keep one headline
-				frm.stage_headline?.remove();
-				frm.stage_headline = parts.length
+				frm.status_headline?.remove();
+				frm.status_headline = parts.length
 					? frm.dashboard.set_headline(parts.join(" · "))
 					: null;
 			},

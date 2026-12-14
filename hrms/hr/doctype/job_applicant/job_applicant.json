@@ -21,7 +21,7 @@
   "country",
   "column_break_enue",
   "status",
-  "stage",
+  "on_hold",
   "applicant_rating",
   "interview_summary_section",
   "interview_summary_html",
@@ -65,12 +65,13 @@
    "reqd": 1
   },
   {
-   "default": "Open",
+   "default": "Applied",
    "fieldname": "status",
    "fieldtype": "Select",
-   "hidden": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Status",
-   "options": "Open\nReplied\nShortlisted\nRejected\nHold\nAccepted",
+   "options": "Applied\nShortlisted\nInterviewing\nOffered\nHired\nRejected",
    "reqd": 1
   },
   {
@@ -140,13 +141,11 @@
    "label": "Link"
   },
   {
-   "default": "Applied",
-   "fieldname": "stage",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "label": "Stage",
-   "options": "Applied\nShortlisted\nInterviewing\nOffered\nHired\nRejected"
+   "default": "0",
+   "fieldname": "on_hold",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "On Hold"
   },
   {
    "fieldname": "applicant_rating",
@@ -262,7 +261,7 @@
  "idx": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-14 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Job Applicant",
