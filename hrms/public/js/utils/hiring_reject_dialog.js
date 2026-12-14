@@ -1,7 +1,5 @@
 frappe.provide("hrms.hiring");
 
-const REJECTION_TEMPLATE = "Applicant rejection";
-
 function get_default_rejection({ applicant_name, job_title, company }) {
 	const first_name = hrms.hiring.get_first_name(applicant_name);
 	// an applicant with no opening has no role or company to name
@@ -23,12 +21,11 @@ function get_default_rejection({ applicant_name, job_title, company }) {
 	};
 }
 
-/** The name of the rejection email template when the site has one and the user can read it. */
-async function find_rejection_template() {
+/** The rejection template HR Settings picks, when the user can read it. */
+async function find_rejection_template(template_name) {
+	if (!template_name) return null;
 	try {
-		return (await frappe.db.exists("Email Template", REJECTION_TEMPLATE))
-			? REJECTION_TEMPLATE
-			: null;
+		return (await frappe.db.exists("Email Template", template_name)) ? template_name : null;
 	} catch {
 		return null;
 	}
@@ -44,7 +41,9 @@ hrms.hiring.open_reject_dialog = async ({ applicant, can_email = true, on_reject
 	const default_text = get_default_rejection(applicant);
 	const first_name = hrms.hiring.get_first_name(applicant.applicant_name);
 	const escape = frappe.utils.escape_html;
-	const template_name = can_email ? await find_rejection_template() : null;
+	const template_name = can_email
+		? await find_rejection_template(applicant.rejection_email_template)
+		: null;
 	await frappe.model.with_doctype("Job Applicant");
 	const reasons = frappe.meta.get_docfield("Job Applicant", "rejection_reason").options;
 	let dialog;

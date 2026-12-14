@@ -36,8 +36,10 @@ class HRSettings(Document):
 		hiring_sender_email: DF.Data | None
 		interview_reminder_template: DF.Link | None
 		leave_approver_mandatory_in_leave_application: DF.Check
+		offer_email_template: DF.Link | None
 		prevent_self_expense_approval: DF.Check
 		prevent_self_leave_approval: DF.Check
+		rejection_email_template: DF.Link | None
 		remind_before: DF.Time | None
 		restrict_backdated_leave_application: DF.Check
 		retirement_age: DF.Int

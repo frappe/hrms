@@ -33,6 +33,7 @@ def after_install():
 	create_default_types()
 	setup_email_template_scopes()
 	create_hiring_email_templates()
+	set_hiring_email_template_defaults()
 	run_post_install_patches()
 	add_default_hr_permissions()
 	show_employee_name_in_links()
@@ -902,6 +903,22 @@ def create_hiring_email_templates():
 					"response": "".join(f"<p>{paragraph}</p>" for paragraph in paragraphs),
 				}
 			).insert(ignore_permissions=True)
+
+
+# HR Settings field: the shipped template it starts with
+HIRING_TEMPLATE_DEFAULTS = {
+	"offer_email_template": "Offer letter",
+	"rejection_email_template": "Applicant rejection",
+}
+
+
+def set_hiring_email_template_defaults():
+	"""Points the empty HR Settings template fields at the shipped templates."""
+	for fieldname, template in HIRING_TEMPLATE_DEFAULTS.items():
+		if not frappe.db.get_single_value("HR Settings", fieldname) and frappe.db.exists(
+			"Email Template", template
+		):
+			frappe.db.set_single_value("HR Settings", fieldname, template)
 
 
 def update_hr_defaults():

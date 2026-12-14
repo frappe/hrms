@@ -17,6 +17,12 @@ frappe.ui.form.on("HR Settings", {
 				},
 			};
 		});
+		frm.set_query("offer_email_template", () => ({
+			filters: { reference_doctype: "Job Offer" },
+		}));
+		frm.set_query("rejection_email_template", () => ({
+			filters: { reference_doctype: "Job Applicant" },
+		}));
 		frm.trigger("add_cloud_settings_button");
 	},
 
