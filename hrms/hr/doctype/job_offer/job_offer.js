@@ -298,7 +298,7 @@ function offer_letter_message(doc, position) {
 	const lines = [
 		__("Dear {0},", [escape(doc.applicant_name)]),
 		__(
-			"We are delighted to offer you the position of {0} at {1}. Please find attached your offer letter, which sets out the details of your role and compensation.",
+			"We at {1} are delighted to offer you the position of {0}. Please find attached your offer letter, which sets out the details of your role and compensation.",
 			[escape(position), escape(doc.company)],
 		),
 		doc.offer_valid_till
