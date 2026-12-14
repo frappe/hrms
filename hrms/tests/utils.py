@@ -372,9 +372,6 @@ BootStrapTestData()
 class HRMSTestSuite(ERPNextTestSuite):
 	"""Class for creating HRMS test records"""
 
-<<<<<<< HEAD
-	pass
-=======
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -382,15 +379,6 @@ class HRMSTestSuite(ERPNextTestSuite):
 		patcher = patch("frappe.attach_print", side_effect=attach_test_print)
 		patcher.start()
 		cls.addClassCleanup(patcher.stop)
-
-	def tearDown(self):
-		try:
-			super().tearDown()
-		finally:
-			# Cached values and document defaults can refer to records rolled back by the test.
-			frappe.local.cache.clear()
-			frappe.local.new_doc_templates.clear()
->>>>>>> 549a046 (test: mock print attachments in hrms tests)
 
 
 def attach_test_print(doctype, name, file_name=None, **kwargs):
