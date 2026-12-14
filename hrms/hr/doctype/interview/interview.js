@@ -32,6 +32,26 @@ frappe.ui.form.on("Interview", {
 		]);
 	},
 
+	// a result nobody gave feedback for is usually a slip, so it is confirmed before it is final
+	before_submit: async function (frm) {
+		const feedback_count = await frappe.db.count("Interview Feedback", {
+			filters: { interview: frm.doc.name, docstatus: 1 },
+		});
+		if (feedback_count) return;
+
+		const confirmed = await new Promise((resolve) =>
+			frappe.confirm(
+				__(
+					"No interviewer has given feedback for this interview. Submit it as {0} anyway?",
+					[__(frm.doc.status)],
+				),
+				() => resolve(true),
+				() => resolve(false),
+			),
+		);
+		if (!confirmed) frappe.validated = false;
+	},
+
 	// a rejected round offers to reject the applicant the one way every path does: reason dialog, Undo toast
 	on_submit: async function (frm) {
 		if (frm.doc.status !== "Rejected" || !frappe.model.can_write("Job Applicant")) return;
