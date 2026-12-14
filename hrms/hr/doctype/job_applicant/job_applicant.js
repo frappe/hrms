@@ -157,7 +157,8 @@ frappe.ui.form.on("Job Applicant", {
 
 		const stage = frm.doc.stage;
 		if (stage === "Applied") frm.events.add_stage_button(frm, __("Shortlist"), "Shortlisted");
-		if (!["Rejected", "Hired"].includes(stage)) {
+		// an offered applicant moves on through the offer: declining it rejects them, cancelling it brings them back
+		if (!["Offered", "Rejected", "Hired"].includes(stage)) {
 			frm.events.add_stage_button(frm, __("Reject"), "Rejected");
 			frm.events.add_stage_button(frm, __("Schedule Interview"), "Interviewing");
 		}
