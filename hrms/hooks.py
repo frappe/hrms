@@ -96,6 +96,7 @@ website_route_rules = [
 jinja = {
 	"methods": [
 		"hrms.utils.get_country",
+		"hrms.hr.doctype.job_offer.job_offer.get_offer_response_url",
 	],
 }
 

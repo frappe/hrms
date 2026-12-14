@@ -1,0 +1,103 @@
+{% extends "templates/web.html" %}
+{% block title %}{{ title }}{% endblock title %}
+
+{% block page_content %}
+<div class="row">
+<div class="offer-response col-md-8 col-lg-6">
+	{% if state == "invalid" %}
+	<h3>{{ _("This link is invalid or has expired") }}</h3>
+	<p class="text-muted">{{ _("Please contact the company that sent you the offer.") }}</p>
+	{% else %}
+	<h3>{{ _("Your offer from {0}").format(offer.company | e) }}</h3>
+	<p>
+		{{ _("Hi {0}, here is your offer for the {1} role.").format(offer.applicant_name | e, offer.role | e) }}
+	</p>
+	<ul class="list-unstyled mb-4">
+		{% if offer.date_of_joining %}
+		<li>{{ _("Joining date: {0}").format(offer.date_of_joining | e) }}</li>
+		{% endif %} {% if offer.valid_till %}
+		<li>{{ _("Valid till: {0}").format(offer.valid_till | e) }}</li>
+		{% endif %}
+	</ul>
+	<p>
+		<a href="{{ offer.letter_url | e }}" target="_blank" rel="noopener">
+			{{ _("Read your offer letter") }}
+		</a>
+	</p>
+
+	{% if state == "open" %}
+	<div class="offer-response__choice mt-5">
+		<button type="button" class="btn btn-primary mr-2" data-answer="Accepted">
+			{{ _("Accept offer") }}
+		</button>
+		<button type="button" class="btn btn-default" data-answer="Rejected">
+			{{ _("Decline offer") }}
+		</button>
+	</div>
+	<div class="offer-response__confirm mt-5 hidden">
+		<p class="offer-response__question font-weight-bold"></p>
+		<button type="button" class="btn btn-primary mr-2" data-confirm>{{ _("Yes, confirm") }}</button>
+		<button type="button" class="btn btn-default" data-back>{{ _("Go back") }}</button>
+	</div>
+	<p class="offer-response__done mt-5 hidden"></p>
+	{% elif state == "answered" %}
+	<p class="mt-5 font-weight-bold">
+		{% if offer.status == "Accepted" %} {{ _("You have accepted this offer.") }} {% else %} {{
+		_("You have declined this offer.") }} {% endif %}
+	</p>
+	{% elif state == "expired" %}
+	<p class="mt-5 font-weight-bold">
+		{{ _("This offer expired on {0}. Please contact {1}.").format(offer.valid_till | e, offer.company | e) }}
+	</p>
+	{% else %}
+	<p class="mt-5 font-weight-bold">
+		{{ _("This offer is no longer open. Please contact {0}.").format(offer.company | e) }}
+	</p>
+	{% endif %} {% endif %}
+</div>
+</div>
+{% endblock page_content %}
+
+{% block script %} {% if state == "open" %}
+<script>
+	frappe.ready(() => {
+		const offer = {{ offer.name | tojson }};
+		const key = {{ offer.key | tojson }};
+		const $page = $(".offer-response");
+		const questions = {
+			Accepted: {{ _("Accept the offer from {0}?").format(offer.company) | tojson }},
+			Rejected: {{ _("Decline the offer from {0}?").format(offer.company) | tojson }},
+		};
+		const answered = {
+			Accepted: {{ _("Thank you. You have accepted the offer, and {0} has been told.").format(offer.company) | tojson }},
+			Rejected: {{ _("You have declined the offer, and {0} has been told.").format(offer.company) | tojson }},
+		};
+		let answer = null;
+
+		$page.find("[data-answer]").on("click", (e) => {
+			answer = $(e.currentTarget).attr("data-answer");
+			$page.find(".offer-response__question").text(questions[answer]);
+			$page.find(".offer-response__choice").addClass("hidden");
+			$page.find(".offer-response__confirm").removeClass("hidden");
+		});
+		$page.find("[data-back]").on("click", () => {
+			$page.find(".offer-response__confirm").addClass("hidden");
+			$page.find(".offer-response__choice").removeClass("hidden");
+		});
+		$page.find("[data-confirm]").on("click", (e) => {
+			$(e.currentTarget).prop("disabled", true);
+			frappe.call({
+				method: "hrms.hr.doctype.job_offer.job_offer.respond_to_offer",
+				type: "POST",
+				args: { job_offer: offer, key, answer },
+				callback: (r) => {
+					if (r.exc) return $(e.currentTarget).prop("disabled", false);
+					$page.find(".offer-response__confirm").addClass("hidden");
+					$page.find(".offer-response__done").text(answered[answer]).removeClass("hidden");
+				},
+				error: () => $(e.currentTarget).prop("disabled", false),
+			});
+		});
+	});
+</script>
+{% endif %} {% endblock script %}
