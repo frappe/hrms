@@ -26,7 +26,7 @@ from hrms.hr.doctype.interview.interview import close_open_interviews, restore_i
 from hrms.hr.doctype.job_applicant.job_applicant import (
 	get_email_setup,
 	set_applicant_status,
-	update_linked_stages,
+	update_linked_statuses,
 )
 
 
@@ -253,10 +253,10 @@ class JobOffer(Document):
 				self.flags.closed_interviews = close_open_interviews(self.job_applicant, reviewed_status)
 			update_job_applicant(self.status, self.job_applicant)
 
-		update_linked_stages(self)
+		update_linked_statuses(self)
 
 	def after_delete(self):
-		update_linked_stages(self)
+		update_linked_statuses(self)
 
 	def before_update_after_submit(self):
 		if self.status not in OFFER_STATUSES:
@@ -266,15 +266,13 @@ class JobOffer(Document):
 			)
 
 	def on_cancel(self):
-		if not self.job_applicant or self.status not in ("Accepted", "Rejected"):
+		"""A cancelled decline no longer rejects the applicant. A cancelled acceptance needs nothing
+		here: the status rules move them out of Hired."""
+		if not self.job_applicant or self.status != "Rejected":
 			return
 
-		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") == self.status:
-			frappe.set_value(
-				"Job Applicant",
-				self.job_applicant,
-				{"status": "Shortlisted", "rejection_reason": None, "rejection_note": None},
-			)
+		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") == "Rejected":
+			frappe.set_value("Job Applicant", self.job_applicant, "status", "Shortlisted")
 
 	def get_job_offer(self, from_date, to_date):
 		"""Returns job offer created during a time period"""
@@ -361,8 +359,10 @@ def get_sender_account() -> dict:
 
 
 def update_job_applicant(status, job_applicant):
-	if job_applicant and status in ("Accepted", "Rejected"):
-		frappe.set_value("Job Applicant", job_applicant, "status", status)
+	"""An accepted offer hires the applicant, a declined one rejects them."""
+	applicant_status = {"Accepted": "Hired", "Rejected": "Rejected"}.get(status)
+	if job_applicant and applicant_status:
+		frappe.set_value("Job Applicant", job_applicant, "status", applicant_status)
 	if job_applicant and status == "Rejected":
 		# the candidate said no; keep a reason someone gave before
 		has_reason = frappe.db.get_value("Job Applicant", job_applicant, "rejection_reason")

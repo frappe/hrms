@@ -280,10 +280,10 @@ class TestInterview(HRMSTestSuite):
 		job_applicant = create_job_applicant()
 		create_interview_and_dependencies(job_applicant.name, status="Cleared")
 
-		update_job_applicant_status(job_applicant=job_applicant.name, status="Accepted")
+		update_job_applicant_status(job_applicant=job_applicant.name, status="Rejected")
 		job_applicant.reload()
 
-		self.assertEqual(job_applicant.status, "Accepted")
+		self.assertEqual(job_applicant.status, "Rejected")
 
 	def test_submitting_a_cleared_result_leaves_the_applicant_alone(self):
 		self.assert_submit_leaves_the_applicant_alone("Cleared")
@@ -299,7 +299,7 @@ class TestInterview(HRMSTestSuite):
 		frappe.clear_messages()
 		interview.submit()
 		self.assertFalse(frappe.local.message_log)
-		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Open")
+		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Interviewing")
 
 	def test_duplicate_interview_check_includes_drafts(self):
 		job_applicant = create_job_applicant()
@@ -362,12 +362,12 @@ class TestInterview(HRMSTestSuite):
 	def test_update_job_applicant_status_invalid_input(self):
 		# Ensure passing empty or non-existent job applicant string does not raise AttributeError
 		try:
-			update_job_applicant_status("Accepted", "")
+			update_job_applicant_status("Rejected", "")
 		except AttributeError:
 			self.fail("update_job_applicant_status raised AttributeError on empty job applicant string")
 
 		try:
-			update_job_applicant_status("Accepted", "NON_EXISTENT_JOB_APPLICANT")
+			update_job_applicant_status("Rejected", "NON_EXISTENT_JOB_APPLICANT")
 		except AttributeError:
 			self.fail("update_job_applicant_status raised AttributeError on invalid job applicant ID")
 

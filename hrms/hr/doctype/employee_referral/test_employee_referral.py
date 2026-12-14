@@ -12,6 +12,7 @@ from hrms.hr.doctype.employee_referral.employee_referral import (
 	create_job_applicant,
 	reject_referral,
 )
+from hrms.hr.doctype.job_offer.test_job_offer import create_job_offer
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
 from hrms.tests.utils import HRMSTestSuite, make_user
 
@@ -37,8 +38,15 @@ class TestEmployeeReferral(HRMSTestSuite):
 		self.assertEqual(emp_ref.status, "Rejected")
 
 		job_applicant.reload()
-		job_applicant.status = "Accepted"
+		job_applicant.status = "Shortlisted"
 		job_applicant.save()
+
+		emp_ref.reload()
+		self.assertEqual(emp_ref.status, "In Process")
+
+		# an accepted offer hires the applicant, and the referral is accepted with it
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		create_job_offer(job_applicant=job_applicant.name, status="Accepted").submit()
 
 		emp_ref.reload()
 		self.assertEqual(emp_ref.status, "Accepted")

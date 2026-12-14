@@ -221,11 +221,11 @@ function open_submit_results_dialog({ drafts, on_confirm, on_cancel }) {
 }
 
 /**
- * The rule for moving an applicant to a stage, shared by the Kanban drop and the form's Stage
- * field. Runs the step the stage needs and resolves "move" (plain change), "done" (the step
+ * The rule for moving an applicant to a status, shared by the Kanban drop and the form's Status
+ * field. Runs the step the status needs and resolves "move" (plain change), "done" (the step
  * did the move) or "cancel".
  */
-hrms.hiring.move_to_stage = async (applicant, to, { on_undo } = {}) => {
+hrms.hiring.move_to_status = async (applicant, to, { on_undo } = {}) => {
 	const name = applicant.name;
 	let is_done;
 	switch (to) {

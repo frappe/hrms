@@ -99,8 +99,8 @@ hrms.hiring.rows_html = (items, { flat = false } = {}) => {
 	return `<div class="hiring-rows"${flat ? ' data-variant="flat"' : ""}>${rows.join("")}</div>`;
 };
 
-/** Stage colours, shared by the applicant form pill and the applicant list. */
-hrms.hiring.STAGE_THEMES = {
+/** Status colours, shared by the applicant form pill and the applicant list. */
+hrms.hiring.STATUS_THEMES = {
 	Applied: "gray",
 	Shortlisted: "blue",
 	Interviewing: "amber",
@@ -109,11 +109,11 @@ hrms.hiring.STAGE_THEMES = {
 	Rejected: "red",
 };
 
-/** The stage badge `{label, theme}` of an applicant; an applicant on hold reads "On hold". */
-hrms.hiring.get_stage_badge = ({ stage, status }) =>
-	status === "Hold"
+/** The status badge `{label, theme}` of an applicant; an applicant on hold reads "On hold". */
+hrms.hiring.get_status_badge = ({ status, on_hold }) =>
+	on_hold
 		? { label: __("On hold"), theme: "gray" }
-		: { label: __(stage), theme: hrms.hiring.STAGE_THEMES[stage] || "gray" };
+		: { label: __(status), theme: hrms.hiring.STATUS_THEMES[status] || "gray" };
 
 hrms.hiring.INTERVIEW_BADGE_THEMES = {
 	Pending: "gray",

@@ -63,7 +63,7 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer = create_job_offer(job_applicant=job_applicant.name)
 		job_offer.submit()
 		job_applicant.reload()
-		self.assertEqual(job_applicant.status, "Accepted")
+		self.assertEqual(job_applicant.status, "Hired")
 
 		# status update after rejection
 		job_offer.status = "Rejected"
@@ -79,11 +79,11 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer.save()
 
 		job_applicant.reload()
-		self.assertEqual(job_applicant.status, "Open")
+		self.assertEqual(job_applicant.status, "Applied")
 
 		job_offer.submit()
 		job_applicant.reload()
-		self.assertEqual(job_applicant.status, "Accepted")
+		self.assertEqual(job_applicant.status, "Hired")
 
 	def test_cancelled_job_offer_reverts_job_applicant(self):
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
@@ -93,7 +93,7 @@ class TestJobOffer(HRMSTestSuite):
 			job_offer.submit()
 
 			job_applicant.reload()
-			self.assertEqual(job_applicant.status, status)
+			self.assertEqual(job_applicant.status, {"Accepted": "Hired", "Rejected": "Rejected"}[status])
 
 			job_offer.cancel()
 			job_applicant.reload()
@@ -105,11 +105,11 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer = create_job_offer(job_applicant=job_applicant.name, status="Accepted")
 		job_offer.submit()
 
-		frappe.db.set_value("Job Applicant", job_applicant.name, "status", "Hold")
+		frappe.db.set_value("Job Applicant", job_applicant.name, "status", "Rejected")
 		job_offer.cancel()
 
 		job_applicant.reload()
-		self.assertEqual(job_applicant.status, "Hold")
+		self.assertEqual(job_applicant.status, "Rejected")
 
 	def test_recruitment_metrics(self):
 		job_applicant1 = create_job_applicant(email_id="test_job_applicant1@example.com")

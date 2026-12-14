@@ -81,15 +81,10 @@ class EmployeeReferral(Document):
 def create_job_applicant(source_name: str, target_doc: str | Document | None = None) -> Document:
 	emp_ref = frappe.get_doc("Employee Referral", source_name)
 	emp_ref.check_permission("write")
-	# just for Api call if some set status apart from default Status
-	status = emp_ref.status
-	if emp_ref.status in ["Pending", "In Process"]:
-		status = "Open"
-
 	job_applicant = frappe.new_doc("Job Applicant")
 	job_applicant.source = "Employee Referral"
 	job_applicant.employee_referral = emp_ref.name
-	job_applicant.status = status
+	job_applicant.status = "Rejected" if emp_ref.status == "Rejected" else "Applied"
 	job_applicant.designation = emp_ref.for_designation
 	open_openings = frappe.get_all(
 		"Job Opening",

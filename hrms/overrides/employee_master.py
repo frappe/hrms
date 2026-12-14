@@ -10,7 +10,7 @@ from frappe.utils import add_years, cint, get_link_to_form, getdate
 
 from erpnext.setup.doctype.employee.employee import Employee
 
-from hrms.hr.doctype.job_applicant.job_applicant import update_linked_stages
+from hrms.hr.doctype.job_applicant.job_applicant import update_linked_statuses
 
 SELF_SERVICE_ROLES = {"Employee", "Employee Self Service"}
 HR_MANAGED_FIELDS = (
@@ -107,7 +107,7 @@ def publish_update(doc, method=None):
 
 
 def update_job_applicant_and_offer(doc, method=None):
-	"""Updates Job Applicant and Job Offer status as 'Accepted' and submits them"""
+	"""Marks the linked Job Offer as accepted, and takes the Job Applicant out of Rejected"""
 	job_applicant = doc.get("job_applicant")
 	job_offer = get_linked_job_offer(doc, job_applicant)
 
@@ -121,15 +121,18 @@ def update_job_applicant_and_offer(doc, method=None):
 		)
 		return
 
-	if job_applicant:
-		applicant_status_before_change = frappe.db.get_value("Job Applicant", job_applicant, "status")
-		if applicant_status_before_change != "Accepted":
-			frappe.db.set_value("Job Applicant", job_applicant, "status", "Accepted")
-			frappe.msgprint(
-				_("Updated the status of linked Job Applicant {0} to {1}").format(
-					get_link_to_form("Job Applicant", job_applicant), frappe.bold(_("Accepted"))
-				)
+	if job_applicant and frappe.db.get_value("Job Applicant", job_applicant, "status") == "Rejected":
+		# hiring them overrides a rejection; the Employee's on_update then moves them to Hired
+		frappe.db.set_value(
+			"Job Applicant",
+			job_applicant,
+			{"status": "Shortlisted", "rejection_reason": None, "rejection_note": None},
+		)
+		frappe.msgprint(
+			_("Updated the status of linked Job Applicant {0} to {1}").format(
+				get_link_to_form("Job Applicant", job_applicant), frappe.bold(_("Hired"))
 			)
+		)
 
 	if not job_offer or job_offer.status == "Accepted":
 		return
@@ -166,9 +169,9 @@ def get_linked_job_offer(doc, job_applicant: str | None):
 	return None if job_offer.docstatus == 2 else job_offer
 
 
-def update_job_applicant_stage(doc, method=None):
+def update_job_applicant_status(doc, method=None):
 	"""An employee created from (or unlinked from) a job applicant moves them to or from Hired"""
-	update_linked_stages(doc)
+	update_linked_statuses(doc)
 
 
 def update_approver_role(doc, method=None):

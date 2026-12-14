@@ -77,16 +77,16 @@ class Interview(Document):
 			)
 
 	def on_change(self):
-		self.update_job_applicant_stage()
+		self.update_applicant_status()
 
 	def after_delete(self):
-		self.update_job_applicant_stage()
+		self.update_applicant_status()
 
-	def update_job_applicant_stage(self):
+	def update_applicant_status(self):
 		# imported here: job applicant imports this module
-		from hrms.hr.doctype.job_applicant.job_applicant import update_linked_stages
+		from hrms.hr.doctype.job_applicant.job_applicant import update_linked_statuses
 
-		update_linked_stages(self)
+		update_linked_statuses(self)
 
 	def validate_interviewers(self):
 		if not any(d.interviewer for d in self.interview_details):
