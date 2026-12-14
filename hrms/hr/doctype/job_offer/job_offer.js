@@ -258,7 +258,7 @@ async function get_job_opening(job_applicant, fields) {
 }
 
 async function email_offer_letter(frm) {
-	const { email_sender: sender } = await frappe.xcall(
+	const { email_sender: sender, offer_email_template: template } = await frappe.xcall(
 		"hrms.hr.doctype.job_offer.job_offer.get_sender_account",
 		{},
 		"GET",
@@ -273,13 +273,26 @@ async function email_offer_letter(frm) {
 	}
 
 	const { job_title } = await get_job_opening(frm.doc.job_applicant, ["job_title"]);
-	const position = job_title || frm.doc.designation;
+	const email = {
+		subject: __("Offer of Employment - {0}", [job_title || frm.doc.designation]),
+		message: "",
+	};
+	// the template in HR Settings fills the email; without one the composer starts blank
+	if (template) {
+		Object.assign(
+			email,
+			await frappe.xcall(
+				"frappe.email.doctype.email_template.email_template.get_email_template",
+				{ template_name: template, doc: frm.doc, sender },
+			),
+		);
+	}
 	hrms.print_utils.email_with_print(frm, {
 		print_format: frm.doc.offer_letter_print_format || "Job Offer Classic",
-		subject: __("Offer of Employment - {0}", [position]),
+		subject: email.subject,
 		sender,
 		recipients: frm.doc.applicant_email,
-		message: offer_letter_message(frm.doc, position),
+		message: email.message,
 	});
 }
 
@@ -289,31 +302,6 @@ function render_offer_letter_preview(frm) {
 		"offer_letter_preview",
 		frm.doc.docstatus === 2 ? null : frm.doc.offer_letter_print_format,
 	);
-}
-
-function offer_letter_message(doc, position) {
-	const escape = frappe.utils.escape_html;
-	const format_date = (date) => frappe.datetime.global_date_format(date);
-
-	const lines = [
-		__("Dear {0},", [escape(doc.applicant_name)]),
-		__(
-			"We at {1} are delighted to offer you the position of {0}. Please find attached your offer letter, which sets out the details of your role and compensation.",
-			[escape(position), escape(doc.company)],
-		),
-		doc.offer_valid_till
-			? __(
-					"This offer is valid until {0}. Please review the letter and confirm your acceptance by then.",
-					[format_date(doc.offer_valid_till)],
-			  )
-			: __("Please review the letter and confirm your acceptance at the earliest."),
-		doc.date_of_joining
-			? __("We look forward to welcoming you on {0}.", [format_date(doc.date_of_joining)])
-			: __("We look forward to welcoming you to the team."),
-		`${__("Regards,")}<br>${escape(frappe.session.user_fullname || "")}`,
-	];
-
-	return lines.map((line) => `<p>${line}</p>`).join("");
 }
 
 erpnext.job_offer.make_employee = function (frm) {

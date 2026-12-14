@@ -7,7 +7,12 @@ from hrms.patches.v16_0.add_hiring_email_templates import execute
 from hrms.patches.v16_0.replace_status_hiring_pipeline_board import execute as replace_status_board
 from hrms.patches.v16_0.set_interview_applicant_name import execute as set_interview_applicant_name
 from hrms.patches.v16_0.show_status_in_job_applicant_list import execute as show_status_in_list
-from hrms.setup import HIRING_EMAIL_TEMPLATES, OFFER_EMAIL_TEMPLATES
+from hrms.setup import (
+	HIRING_EMAIL_TEMPLATES,
+	OFFER_EMAIL_TEMPLATES,
+	create_hiring_email_templates,
+	set_hiring_email_template_defaults,
+)
 
 
 class TestHiringDefaults(IntegrationTestCase):
@@ -93,6 +98,18 @@ class TestHiringDefaults(IntegrationTestCase):
 		set_interview_applicant_name()
 		set_interview_applicant_name()
 		self.assertEqual(frappe.db.get_value("Interview", interview.name, "applicant_name"), "Named Later")
+
+	def test_hr_settings_start_with_the_shipped_templates(self):
+		create_hiring_email_templates()
+		frappe.db.set_single_value("HR Settings", "offer_email_template", None)
+		frappe.db.set_single_value("HR Settings", "rejection_email_template", "Offer follow-up")
+
+		set_hiring_email_template_defaults()
+
+		self.assertEqual(frappe.db.get_single_value("HR Settings", "offer_email_template"), "Offer letter")
+		self.assertEqual(
+			frappe.db.get_single_value("HR Settings", "rejection_email_template"), "Offer follow-up"
+		)
 
 	def set_list_columns(self, *fieldnames):
 		columns = json.dumps(

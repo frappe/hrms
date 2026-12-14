@@ -609,7 +609,7 @@ def cancel_queued_email(job_applicant: str, communication: str | None) -> bool:
 
 
 def get_email_setup() -> dict:
-	"""The outgoing account hiring mail goes from, if any."""
+	"""The outgoing account hiring mail goes from, if any, and the templates HR Settings picks for it."""
 	sender = frappe.db.get_value(
 		"Email Account",
 		{"enable_outgoing": 1},
@@ -622,4 +622,6 @@ def get_email_setup() -> dict:
 		"can_send_email": bool(sender),
 		"email_sender": sender,
 		"can_set_up_email": bool(frappe.has_permission("Email Account", "create")),
+		"offer_email_template": frappe.db.get_single_value("HR Settings", "offer_email_template"),
+		"rejection_email_template": frappe.db.get_single_value("HR Settings", "rejection_email_template"),
 	}
