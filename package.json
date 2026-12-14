@@ -26,6 +26,7 @@
     "build-islands": "cd islands && yarn build"
   },
   "dependencies": {
+    "@frappe/cloud-sdk": "^0.7.1",
     "html2canvas": "^1.4.1"
   }
 }
