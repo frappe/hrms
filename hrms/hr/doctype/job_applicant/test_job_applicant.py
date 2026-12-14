@@ -4,6 +4,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.desk.doctype.kanban_board.kanban_board import update_order, update_order_for_single_card
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
@@ -125,6 +126,12 @@ class TestJobApplicant(HRMSTestSuite):
 		with self.set_user(hr_user):
 			interview = create_interview(applicant.name, interview_type.name)
 			self.assertEqual(interview.job_applicant, applicant.name)
+
+	def test_job_applicant_can_be_customized(self):
+		setter = make_property_setter("Job Applicant", "phone_number", "bold", 1, "Check")
+		self.addCleanup(frappe.clear_cache, doctype="Job Applicant")
+		self.addCleanup(frappe.delete_doc, "Property Setter", setter.name, force=True)
+		self.assertEqual(frappe.get_meta("Job Applicant").get_field("phone_number").bold, 1)
 
 
 class TestJobApplicantStage(HRMSTestSuite):
