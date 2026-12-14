@@ -73,6 +73,8 @@ hrms.hiring.show_reject_toast = ({ applicant, rejection, on_undo }) => {
 		: __("{0} rejected", [applicant.applicant_name]);
 	const toast = frappe.ui.toast({
 		message,
+		// as long as reject_applicant holds the email back, so Undo can still stop it
+		duration: 30 * 1000,
 		action: {
 			label: __("Undo"),
 			onclick: async () => {
