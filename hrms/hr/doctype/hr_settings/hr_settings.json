@@ -63,8 +63,10 @@
  "fields": [
   {
    "fieldname": "retirement_age",
-   "fieldtype": "Data",
-   "label": "Retirement Age (In Years)"
+   "fieldtype": "Int",
+   "label": "Retirement Age (In Years)",
+   "max_value": 100,
+   "non_negative": 1
   },
   {
    "default": "Naming Series",
