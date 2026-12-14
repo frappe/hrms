@@ -13,15 +13,9 @@
 				<div class="text-xs font-normal text-gray-500">
 					<bdi>{{ claimDates }}</bdi>
 					<span class="whitespace-pre"> &middot; </span>
-<<<<<<< HEAD
-					<span class="whitespace-nowrap">
-						{{ formatCurrency(props.doc.total_claimed_amount, currency) }}
-					</span>
-=======
 					<bdi class="whitespace-nowrap">
-						{{ formatCurrency(props.doc.total_claimed_amount, props.doc.currency) }}
+						{{ formatCurrency(props.doc.total_claimed_amount, currency) }}
 					</bdi>
->>>>>>> 08d509f (fix: isolate request list dates in rtl)
 				</div>
 			</div>
 		</template>
