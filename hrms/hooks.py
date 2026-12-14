@@ -152,6 +152,14 @@ before_app_uninstall = "hrms.setup.before_app_uninstall"
 
 has_upload_permission = {"Employee": "erpnext.setup.doctype.employee.employee.has_upload_permission"}
 
+permission_query_conditions = {
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.get_permission_query_conditions",
+}
+
+has_permission = {
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
+}
+
 # DocType Class
 # ---------------
 # Override standard doctype classes
