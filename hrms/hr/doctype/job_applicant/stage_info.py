@@ -91,10 +91,9 @@ class ApplicantRecords:
 		return self.referrers.get(applicant.employee_referral) or self.referrers.get(applicant.source_name)
 
 	def get_default_fact(self, applicant):
+		"""Only a referral is worth saying when nothing else happened; the source alone says little."""
 		referrer = self.get_referrer(applicant)
-		if referrer:
-			return _("Referred by {0}").format(referrer)
-		return applicant.source or applicant.email_id or ""
+		return _("Referred by {0}").format(referrer) if referrer else ""
 
 	def get_stage_info(self, applicant):
 		"""The applicant's stored stage with the fact about it."""
@@ -107,7 +106,7 @@ class ApplicantRecords:
 
 	def get_fact(self, stage, applicant, offers, interview):
 		if stage == "Rejected":
-			return applicant.rejection_reason or self.get_default_fact(applicant)
+			return applicant.rejection_reason or ""
 		if stage == "Hired":
 			return _("Offer accepted")
 		if stage == "Offered":
