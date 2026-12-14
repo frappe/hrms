@@ -2,18 +2,26 @@
 # For license information, please see license.txt
 
 
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
 from frappe.core.doctype.communication.communication import update_parent_document_on_communication
+from frappe.core.doctype.document_share_key.document_share_key import is_expired
+from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder.functions import Sum
+from frappe.rate_limiter import rate_limit
 from frappe.utils import (
 	cint,
+	escape_html,
 	flt,
 	get_link_to_form,
+	get_url,
 	get_weekday,
 	get_weekdays,
+	getdate,
 	nowdate,
 	parse_addr,
 	split_emails,
@@ -356,6 +364,119 @@ def get_sender_account() -> dict:
 	"""The outgoing account hiring mail goes from (the one the reject email uses), if any."""
 	frappe.has_permission("Job Applicant", throw=True)
 	return get_email_setup()
+
+
+OFFER_RESPONSE_ROUTE = "job_offer_response"
+DEFAULT_OFFER_PRINT_FORMAT = "Job Offer Classic"
+
+
+def get_offer_response_url(job_offer: str) -> str:
+	"""The page where the candidate accepts or declines the offer, for offer email templates."""
+	if not job_offer or not frappe.db.exists("Job Offer", job_offer):
+		return ""
+	offer = frappe.get_doc("Job Offer", job_offer)
+	offer.check_permission("write")
+	return get_url(
+		f"/{OFFER_RESPONSE_ROUTE}?" + urlencode({"offer": offer.name, "key": get_offer_response_key(offer)})
+	)
+
+
+def get_offer_response_key(offer: "JobOffer") -> str:
+	"""A share key that lasts until the offer's Valid Till date, or the system's share link expiry
+	when it has none. Reused while it lasts long enough, so every email of the offer has the same link."""
+	valid_till = offer.offer_valid_till and getdate(offer.offer_valid_till)
+	if not valid_till or valid_till < getdate():
+		valid_till = None
+	key = frappe.db.get_value(
+		"Document Share Key",
+		{
+			"reference_doctype": "Job Offer",
+			"reference_docname": offer.name,
+			"expires_on": [">=", valid_till or getdate()],
+		},
+		"key",
+		order_by="expires_on desc",
+	)
+	return key or offer.get_document_share_key(expires_on=valid_till)
+
+
+def get_offer_for_response(job_offer: str | None, key: str | None) -> "JobOffer | None":
+	"""The offer a response link opens, or None when the link is wrong or has expired."""
+	if not (job_offer and key):
+		return None
+	share_key = frappe.db.get_value(
+		"Document Share Key",
+		{"reference_doctype": "Job Offer", "reference_docname": job_offer, "key": key},
+		["name", "expires_on"],
+		as_dict=True,
+	)
+	if not share_key or is_expired(share_key.expires_on):
+		return None
+	return frappe.get_doc("Job Offer", job_offer)
+
+
+def get_offer_response_state(offer: "JobOffer") -> str:
+	"""open: the candidate can answer. answered, expired (past Valid Till) or closed (draft or cancelled)."""
+	if offer.docstatus != 1 or offer.status not in OFFER_STATUSES:
+		return "closed"
+	if offer.status in OFFER_ANSWERS:
+		return "answered"
+	if offer.offer_valid_till and getdate(offer.offer_valid_till) < getdate():
+		return "expired"
+	return "open"
+
+
+def get_offer_letter_url(offer: "JobOffer", key: str) -> str:
+	return "/printview?" + urlencode(
+		{
+			"doctype": "Job Offer",
+			"name": offer.name,
+			"format": offer.offer_letter_print_format or DEFAULT_OFFER_PRINT_FORMAT,
+			"key": key,
+		}
+	)
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=60 * 60)
+def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
+	"""The candidate's answer from the response page. The link's key stands in for a login, so the
+	offer and what it moves on (the applicant, open interviews) are saved as Administrator."""
+	offer = get_offer_for_response(job_offer, key)
+	if not offer:
+		frappe.throw(_("This link is invalid or has expired."), title=_("Link Expired"))
+	if answer not in OFFER_ANSWERS:
+		frappe.throw(_("Choose to accept or decline the offer."), title=_("Invalid Answer"))
+	if get_offer_response_state(offer) != "open":
+		frappe.throw(
+			_("This offer can no longer be answered here. Please contact {0}.").format(offer.company),
+			title=_("Offer Closed"),
+		)
+
+	user, form_dict = frappe.session.user, frappe.local.form_dict
+	frappe.set_user("Administrator")
+	try:
+		set_offer_answer(offer.name, answer)
+		message = (
+			_("{0} accepted the offer from the link in the offer email.")
+			if answer == "Accepted"
+			else _("{0} declined the offer from the link in the offer email.")
+		).format(escape_html(offer.applicant_name))
+		offer.add_comment("Info", message)
+		enqueue_create_notification(
+			offer.owner,
+			{
+				"type": "Alert",
+				"document_type": "Job Offer",
+				"document_name": offer.name,
+				"subject": message,
+				"from_user": "Administrator",
+			},
+		)
+	finally:
+		frappe.set_user(user)
+		frappe.local.form_dict = form_dict
+	return answer
 
 
 def update_job_applicant(status, job_applicant):

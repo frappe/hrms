@@ -851,13 +851,15 @@ OFFER_ROLE = (
 	'{{ (job_applicant and frappe.db.get_value("Job Opening", '
 	'frappe.db.get_value("Job Applicant", job_applicant, "job_title"), "job_title")) or designation or "the role" }}'
 )
+# a link to a page where the candidate accepts or declines; see job_offer.get_offer_response_url
+OFFER_RESPONSE_LINK = '<a href="{{ get_offer_response_url(name) }}">accept or decline the offer here</a>'
 OFFER_EMAIL_TEMPLATES = {
 	"Offer letter": (
 		"Your job offer from {{ company }}",
 		[
 			GREETING,
 			f"We are delighted to offer you the {OFFER_ROLE} role. Your offer letter is attached.",
-			"Please review it and reply to this email to accept. We are happy to answer any questions.",
+			f"Please review it, then {OFFER_RESPONSE_LINK}. If you have any questions, reply to this email.",
 			"Regards,",
 		],
 	),
@@ -866,7 +868,7 @@ OFFER_EMAIL_TEMPLATES = {
 		[
 			GREETING,
 			f"I wanted to check in on the offer we sent for the {OFFER_ROLE} role. Have you had a chance to review it?",
-			"If you have any questions, reply to this email and we will be glad to help.",
+			f"When you are ready, {OFFER_RESPONSE_LINK}. If you have any questions, reply to this email and we will be glad to help.",
 			"Regards,",
 		],
 	),
