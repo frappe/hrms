@@ -15,6 +15,7 @@ from frappe.utils import (
 	add_months,
 	comma_and,
 	cstr,
+	date_diff,
 	flt,
 	format_datetime,
 	formatdate,
@@ -38,6 +39,7 @@ from erpnext.setup.doctype.employee.employee import InactiveEmployeeStatusError
 from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	calculate_pro_rated_leaves,
 )
+from hrms.overrides.employee_master import SELF_SERVICE_ROLES
 
 DateTimeLikeObject = str | datetime.date | datetime.datetime
 
@@ -170,11 +172,13 @@ def get_employee_field_property(employee: str, fieldname: str):
 		return
 
 	doc = frappe.get_doc("Employee", employee, check_permission=True)
+	doc.apply_fieldlevel_read_permissions()
 	value = doc.get(fieldname)
+	masked = fieldname in (doc.flags.masked_fieldnames or ())
 
-	if field.fieldtype == "Date":
+	if field.fieldtype == "Date" and not masked:
 		value = formatdate(value)
-	elif field.fieldtype == "Datetime":
+	elif field.fieldtype == "Datetime" and not masked:
 		value = format_datetime(value)
 
 	return {
@@ -197,6 +201,16 @@ def validate_dates(doc, from_date, to_date, restrict_future_dates=True):
 		frappe.throw(_("From date can not be less than employee's joining date"))
 	elif relieving_date and getdate(to_date) > getdate(relieving_date):
 		frappe.throw(_("To date can not greater than employee's relieving date"))
+
+
+def validate_date_range_length(from_date, to_date, max_days=366):
+	if date_diff(to_date, from_date) + 1 > max_days:
+		frappe.throw(
+			_("The period from {0} to {1} cannot be longer than {2} days.").format(
+				formatdate(from_date), formatdate(to_date), max_days
+			),
+			title=_("Date Range Too Long"),
+		)
 
 
 def validate_overlap(doc, from_date, to_date, company=None):
@@ -279,6 +293,15 @@ def validate_tax_declaration(declarations):
 def get_total_exemption_amount(declarations):
 	exemptions = frappe._dict()
 	for d in declarations:
+		if sub_category := frappe.db.get_value(
+			"Employee Tax Exemption Sub Category",
+			d.exemption_sub_category,
+			["exemption_category", "max_amount"],
+			as_dict=True,
+		):
+			d.exemption_category = sub_category.exemption_category
+			d.max_amount = sub_category.max_amount
+
 		exemptions.setdefault(d.exemption_category, frappe._dict())
 		category_max_amount = exemptions.get(d.exemption_category).max_amount
 		if not category_max_amount:
@@ -812,6 +835,25 @@ def share_doc_with_approver(doc, user):
 		approver = approvers.get(doc.doctype)
 		if doc_before_save.get(approver) != doc.get(approver):
 			frappe.share.remove(doc.doctype, doc.name, doc_before_save.get(approver))
+
+
+def validate_own_employee(doc, employee_field):
+	if can_act_for_other_employees(doc.doctype):
+		return
+
+	employee = doc.get(employee_field)
+	if not employee or frappe.db.get_value("Employee", employee, "user_id") != frappe.session.user:
+		frappe.throw(
+			_("{0} must be your own Employee record").format(_(doc.meta.get_label(employee_field))),
+			frappe.PermissionError,
+		)
+
+
+def can_act_for_other_employees(doctype):
+	roles_with_write = {
+		perm.role for perm in frappe.get_meta(doctype).permissions if perm.write and not perm.permlevel
+	}
+	return bool((roles_with_write - SELF_SERVICE_ROLES) & set(frappe.get_roles()))
 
 
 def validate_active_employee(employee, method=None):

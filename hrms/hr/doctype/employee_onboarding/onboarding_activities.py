@@ -268,11 +268,20 @@ class OnboardingActivities:
 			frappe.share.add_docshare(self.doctype, self.name, user, flags={"ignore_share_permission": True})
 
 	def unshare_with_former_assignee(self, user: str | None) -> None:
-		if not user or any(row.user == user for row in self.activities):
+		if not user or any(row.user == user for row in self.activities) or not self.has_permission("share"):
 			return
 
 		share = frappe.db.get_value(
-			"DocShare", {"share_doctype": self.doctype, "share_name": self.name, "user": user}
+			"DocShare",
+			{
+				"share_doctype": self.doctype,
+				"share_name": self.name,
+				"user": user,
+				"read": 1,
+				"write": 0,
+				"submit": 0,
+				"share": 0,
+			},
 		)
 		if share:
 			frappe.delete_doc(
@@ -315,6 +324,8 @@ class OnboardingActivities:
 
 		if is_finished(activity):
 			frappe.throw(_("{0} is already finished").format(activity.activity_name))
+		if user and not self.has_permission("read", user=user):
+			self.check_permission("share")
 		self.hand_over_activity(activity, user or None)
 
 	@frappe.whitelist(methods=["POST"])

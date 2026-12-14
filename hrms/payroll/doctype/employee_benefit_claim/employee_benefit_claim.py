@@ -37,6 +37,7 @@ class EmployeeBenefitClaim(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		self.get_benefit_details()
 		self.validate_date_and_benefit_claim_amount()
 		self.validate_duplicate_claim()
 
@@ -120,7 +121,12 @@ class EmployeeBenefitClaim(Document):
 			get_max_claim_eligible,
 		)
 
-		payroll_period = get_payroll_period(self.payroll_date, self.payroll_date, self.company).get("name")
+		payroll_period = get_payroll_period(self.payroll_date, self.payroll_date, self.company)
+		if not payroll_period:
+			self.yearly_benefit = self.max_amount_eligible = 0
+			return
+
+		payroll_period = payroll_period.get("name")
 		salary_structure_assignment = get_salary_structure_assignment(self.employee, self.payroll_date)
 		component_details = self.get_component_details(payroll_period, salary_structure_assignment)
 
