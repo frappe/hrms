@@ -258,6 +258,13 @@ class JobOffer(Document):
 	def after_delete(self):
 		update_linked_stages(self)
 
+	def before_update_after_submit(self):
+		if self.status not in OFFER_STATUSES:
+			frappe.throw(
+				_("Offer status must be Ready to Send, Awaiting Response, Accepted or Rejected."),
+				title=_("Not Allowed"),
+			)
+
 	def on_cancel(self):
 		if not self.job_applicant or self.status not in ("Accepted", "Rejected"):
 			return

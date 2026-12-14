@@ -165,6 +165,17 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer.reload()
 		self.assertEqual(job_offer.status, "Accepted")
 
+	def test_submitted_offer_cannot_go_back_to_draft(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(status="Awaiting Response")
+		job_offer.submit()
+
+		for status in ("Draft", "Cancelled"):
+			job_offer.status = status
+			self.assertRaises(frappe.ValidationError, job_offer.save)
+			job_offer.reload()
+		self.assertEqual(job_offer.status, "Awaiting Response")
+
 	def test_job_offer_without_job_applicant(self):
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
 		job_offer = create_job_offer(
