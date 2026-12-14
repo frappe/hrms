@@ -1,9 +1,13 @@
+import json
+
 import frappe
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.tests import IntegrationTestCase
 
 from hrms.patches.v16_0.add_hiring_email_templates import execute
 from hrms.patches.v16_0.replace_status_hiring_pipeline_board import execute as replace_status_board
 from hrms.patches.v16_0.set_interview_applicant_name import execute as set_interview_applicant_name
+from hrms.patches.v16_0.show_stage_in_job_applicant_list import execute as show_stage_in_list
 from hrms.setup import HIRING_EMAIL_TEMPLATES, OFFER_EMAIL_TEMPLATES
 
 
@@ -90,3 +94,38 @@ class TestHiringDefaults(IntegrationTestCase):
 		set_interview_applicant_name()
 		set_interview_applicant_name()
 		self.assertEqual(frappe.db.get_value("Interview", interview.name, "applicant_name"), "Named Later")
+
+	def set_list_columns(self, *fieldnames):
+		columns = json.dumps(
+			[{"fieldname": fieldname, "label": fieldname.title()} for fieldname in fieldnames]
+		)
+		if frappe.db.exists("List View Settings", "Job Applicant"):
+			frappe.db.set_value("List View Settings", "Job Applicant", "fields", columns)
+		else:
+			frappe.get_doc(
+				{"doctype": "List View Settings", "name": "Job Applicant", "fields": columns}
+			).insert(ignore_permissions=True)
+
+	def get_list_columns(self):
+		columns = json.loads(frappe.db.get_value("List View Settings", "Job Applicant", "fields"))
+		return [column["fieldname"] for column in columns]
+
+	def test_saved_list_columns_show_stage_instead_of_status(self):
+		self.set_list_columns("applicant_name", "status", "source")
+		make_property_setter("Job Applicant", "status", "in_list_view", 1, "Check")
+
+		show_stage_in_list()
+		show_stage_in_list()
+
+		self.assertEqual(self.get_list_columns(), ["applicant_name", "stage", "source"])
+		self.assertFalse(
+			frappe.db.exists(
+				"Property Setter",
+				{"doc_type": "Job Applicant", "field_name": "status", "property": "in_list_view"},
+			)
+		)
+
+	def test_saved_list_columns_with_stage_drop_status(self):
+		self.set_list_columns("stage", "status", "source")
+		show_stage_in_list()
+		self.assertEqual(self.get_list_columns(), ["stage", "source"])
