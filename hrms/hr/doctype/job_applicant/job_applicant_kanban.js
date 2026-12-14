@@ -7,6 +7,7 @@ frappe.kanban_v2.settings["Job Applicant"] = {
 	boards: {
 		"Hiring Pipeline": {
 			callbacks: { onBeforeCardMove: before_hiring_move, onAddCard: add_applicant },
+			renderCard: render_applicant_card,
 		},
 	},
 };
@@ -48,4 +49,15 @@ function add_applicant(column) {
 		});
 	}
 	frappe.new_doc("Job Applicant", values);
+}
+
+// the board's own card, minus the expected salary when the applicant gave none (it would read "₹ 0")
+function render_applicant_card(card, el, ctx, page) {
+	const fields = page.card_field_list;
+	if (!flt(card.lower_range)) page.card_field_list = fields.filter((f) => f !== "lower_range");
+	try {
+		page.render_card(card, el);
+	} finally {
+		page.card_field_list = fields;
+	}
 }
