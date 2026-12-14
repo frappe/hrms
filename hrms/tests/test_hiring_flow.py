@@ -284,7 +284,12 @@ class TestHiringFlow(IntegrationTestCase):
 		if not frappe.db.exists("Job Applicant Source", "LinkedIn"):
 			frappe.get_doc({"doctype": "Job Applicant Source", "source_name": "LinkedIn"}).insert()
 		plain = self.make_applicant("plain", source="LinkedIn")
-		self.assertEqual(self.get_stage(plain)["fact"], "LinkedIn")
+		self.assertEqual(self.get_stage(plain)["fact"], "")
+
+	def test_rejected_without_a_reason_has_no_fact(self):
+		applicant = self.make_applicant("no-reason", status="Shortlisted")
+		reject_applicant(applicant)
+		self.assertEqual(self.get_stage(applicant)["fact"], "")
 
 	def test_stored_stage_matches_the_stage_rules(self):
 		applicants = [
