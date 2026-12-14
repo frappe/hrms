@@ -61,6 +61,14 @@ class SalaryWithholding(Document):
 
 	@frappe.whitelist()
 	def set_withholding_cycles_and_to_date(self) -> None:
+		if cint(self.number_of_withholding_cycles) > 366:
+			frappe.throw(
+				_("{0} cannot be more than 366.").format(
+					frappe.bold(_(self.meta.get_label("number_of_withholding_cycles")))
+				),
+				title=_("Too Many Withholding Cycles"),
+			)
+
 		self.to_date = self.get_to_date()
 
 		cycle_from_date = cycle_to_date = getdate(self.from_date)
