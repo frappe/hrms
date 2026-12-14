@@ -535,6 +535,17 @@ class TestEmployeeAdvance(HRMSTestSuite):
 		self.assertEqual(entry.company, "_Test Company")
 		self.assertEqual(entry.accounts[0].account, advance.advance_account)
 
+	def test_return_through_additional_salary_needs_read_access_to_the_advance(self):
+		employee_name = make_employee("_T@employee.advance", "_Test Company")
+		advance = make_employee_advance(employee_name)
+		make_payment_entry(advance)
+		doc = frappe.as_json({"name": advance.name, "paid_amount": 1000000, "claimed_amount": 0})
+
+		with self.set_user(make_user("advance-desk-user@example.com", "Desk User")):
+			self.assertRaises(frappe.PermissionError, create_return_through_additional_salary, doc)
+
+		self.assertEqual(create_return_through_additional_salary(doc).ref_docname, advance.name)
+
 
 def manual_journal_entry_for_advance(advance) -> dict:
 	doc = frappe.get_doc("Employee Advance", advance.name)

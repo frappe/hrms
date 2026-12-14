@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model import get_permitted_fields
+from frappe.model.meta import get_parent_dt
 from frappe.model.workflow import get_workflow_name
 from frappe.query_builder import Order
 from frappe.utils import add_days, date_diff, getdate, strip_html
@@ -604,14 +605,13 @@ def get_expense_claim_summary() -> dict:
 
 @frappe.whitelist()
 def get_expense_type_description(expense_type: str) -> str:
+	frappe.has_permission("Expense Claim Type", "read", throw=True)
 	return frappe.db.get_value("Expense Claim Type", expense_type, "description")
 
 
 @frappe.whitelist()
 def get_expense_claim_types() -> list[dict]:
-	ClaimType = frappe.qb.DocType("Expense Claim Type")
-
-	return (frappe.qb.from_(ClaimType).select(ClaimType.name, ClaimType.description)).run(as_dict=True)
+	return frappe.get_list("Expense Claim Type", fields=["name", "description"])
 
 
 @frappe.whitelist()
@@ -710,7 +710,9 @@ def get_company_cost_center_and_expense_account(company: str) -> dict:
 # Form View APIs
 @frappe.whitelist()
 def get_doctype_fields(doctype: str) -> list[dict]:
-	fields = frappe.get_meta(doctype).fields
+	meta = frappe.get_meta(doctype)
+	frappe.has_permission(get_parent_dt(doctype) if meta.istable else doctype, "read", throw=True)
+	fields = meta.fields
 	return [
 		field
 		for field in fields
@@ -811,6 +813,7 @@ def _download_pdf(doctype: str, docname: str) -> str:
 # Workflow
 @frappe.whitelist()
 def get_workflow(doctype: str) -> dict:
+	frappe.has_permission(doctype, "read", throw=True)
 	workflow = get_workflow_name(doctype)
 	if not workflow:
 		return frappe._dict()

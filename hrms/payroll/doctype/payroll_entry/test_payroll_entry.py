@@ -18,6 +18,7 @@ from hrms.hr.doctype.employee_advance.employee_advance import (
 )
 from hrms.payroll.doctype.payroll_entry.payroll_entry import (
 	PayrollEntry,
+	employee_query,
 	get_end_date,
 	get_start_end_dates,
 	set_match_conditions,
@@ -36,7 +37,7 @@ from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 	make_salary_structure,
 )
 from hrms.tests.test_utils import create_department
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
 from hrms.utils import get_date_range
 
 
@@ -1501,6 +1502,29 @@ class TestPayrollEntry(HRMSTestSuite):
 		self.assertIn("'A'", query_sql)
 		self.assertNotIn("Employee Grade", query_sql)
 		self.assertNotIn("Unknown Doctype", query_sql)
+
+	def test_employee_query_searches_only_permitted_employee_fields(self):
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("employee_query_search@payroll.com", company=company.name)
+		frappe.db.set_value("Employee", employee, "ctc", 424242)
+		setup_salary_structure(employee, company)
+		dates = get_start_end_dates("Monthly", nowdate())
+		filters = {
+			"company": company.name,
+			"currency": company.default_currency,
+			"payroll_frequency": "Monthly",
+			"salary_slip_based_on_timesheet": 0,
+			"payroll_payable_account": company.default_payroll_payable_account,
+			"start_date": dates.start_date,
+			"end_date": dates.end_date,
+		}
+
+		employees = employee_query("Employee", "employee_query_search", "name", 0, 20, filters)
+		self.assertIn(employee, [row[0] for row in employees])
+		self.assertEqual(employee_query("Employee", "424242", "ctc", 0, 20, filters), [])
+
+		with self.set_user(make_user("employee_query_outsider@example.com", "Website Manager")):
+			self.assertRaises(frappe.PermissionError, employee_query, "Employee", "", "name", 0, 20, filters)
 
 
 def get_payroll_entry(**args):
