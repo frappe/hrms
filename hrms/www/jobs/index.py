@@ -7,7 +7,7 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Count
 from frappe.utils import pretty_date
 
-from hrms.hr.doctype.job_opening.job_opening import get_team_names
+from hrms.hr.doctype.job_opening.job_opening import get_salary_label, get_team_names
 
 FILTERS = {
 	"location": (_lt("Location"), _lt("All locations")),
@@ -86,6 +86,7 @@ def get_job_openings(filters=None, txt=None, sort=None, limit=20, offset=0, *, t
 	for d in results:
 		d.posted_on = pretty_date(d.posted_on)
 		d.team = team_names.get(d.department, d.department)
+		d.salary = get_salary_label(d)
 	return results
 
 
