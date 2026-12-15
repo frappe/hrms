@@ -118,6 +118,12 @@ class TestCareersPages(HRMSTestSuite):
 		self.assertEqual(filters, {"location": ["Pune"]})
 		self.assertEqual((txt, sort, offset), ("dev", None, 0))
 
+	def test_page_number_that_is_not_a_positive_number_opens_the_first_page(self):
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		for page, offset in (("abc", 0), ("-3", 0), ("0", 0), ("3", 40)):
+			set_request(method="GET", path="/jobs", query_string=f"page={page}")
+			self.assertEqual(get_filters_txt_sort_offset()[3], offset, page)
+
 	def test_unpublished_and_closed_openings_stay_hidden(self):
 		cases = {"Careers Open": (1, "Open"), "Careers Draft": (0, "Open"), "Careers Closed": (1, "Closed")}
 		for title, (publish, status) in cases.items():
