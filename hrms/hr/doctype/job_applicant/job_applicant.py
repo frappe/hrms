@@ -482,9 +482,10 @@ def get_applicant_status(job_applicant: str) -> dict:
 def get_offer_readiness(job_applicant: str) -> dict:
 	"""Whether making an offer needs a confirmation: they were interviewed but none cleared."""
 	frappe.has_permission("Job Applicant", "read", doc=job_applicant, throw=True)
+	is_cleared = has_cleared_interview(job_applicant)
 	return {
-		"has_cleared_interview": has_cleared_interview(job_applicant),
-		"needs_confirmation": has_interviews(job_applicant) and not has_cleared_interview(job_applicant),
+		"has_cleared_interview": is_cleared,
+		"needs_confirmation": not is_cleared and has_interviews(job_applicant),
 		"has_live_offer": bool(
 			frappe.db.exists(
 				"Job Offer",
