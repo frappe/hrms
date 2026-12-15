@@ -576,7 +576,7 @@ frappe.ui.form.on("Expense Claim", {
 		}
 	},
 	show_save_button: function (frm) {
-		frm.page.set_primary_action("Save", () => {
+		frm.page.set_primary_action(__("Save"), () => {
 			frm.save();
 		});
 		$(".form-message").prop("hidden", true);
