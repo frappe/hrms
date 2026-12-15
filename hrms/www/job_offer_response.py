@@ -21,7 +21,8 @@ def get_context(context):
 	if not offer:
 		return
 
-	context.step = OFFER_LINK_ANSWERS.get(frappe.form_dict.answer) or "choose"
+	answer = frappe.form_dict.answer
+	context.step = (isinstance(answer, str) and OFFER_LINK_ANSWERS.get(answer)) or "choose"
 
 	role = (
 		frappe.db.get_value(
