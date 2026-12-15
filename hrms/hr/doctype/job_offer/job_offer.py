@@ -300,6 +300,10 @@ class JobOffer(Document):
 
 
 OFFER_ANSWERS = ("Accepted", "Rejected")
+# the answer a button in the offer email opens its response page on
+OFFER_LINK_ANSWERS = {"accept": "Accepted", "decline": "Rejected"}
+OFFER_RESPONSE_ROUTE = "job_offer_response"
+DEFAULT_OFFER_PRINT_FORMAT = "Job Offer Classic"
 DECLINED_OFFER = "Declined offer"
 OFFER_STATUSES = ("Ready to Send", "Awaiting Response", *OFFER_ANSWERS)
 # where each submitted offer status may go; the reverse moves are the Undo of a change
@@ -369,13 +373,6 @@ def get_sender_account() -> dict:
 	"""The outgoing account hiring mail goes from (the one the reject email uses), if any."""
 	frappe.has_permission("Job Applicant", throw=True)
 	return get_email_setup()
-
-
-OFFER_RESPONSE_ROUTE = "job_offer_response"
-DEFAULT_OFFER_PRINT_FORMAT = "Job Offer Classic"
-
-
-OFFER_LINK_ANSWERS = {"accept": "Accepted", "decline": "Rejected"}
 
 
 def get_offer_response_url(job_offer: str, answer: str | None = None) -> str:

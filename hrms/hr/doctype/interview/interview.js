@@ -156,16 +156,12 @@ frappe.ui.form.on("Interview", {
 		);
 		if (offer?.name) return;
 
-		const { message: applicant } = await frappe.db.get_value(
-			"Job Applicant",
-			frm.doc.job_applicant,
-			["applicant_name", "designation"],
-		);
+		// the same path as the applicant form and the Hiring Pipeline board
 		frm.add_custom_button(__("Create offer"), () =>
-			frappe.new_doc("Job Offer", {
-				job_applicant: frm.doc.job_applicant,
-				applicant_name: applicant?.applicant_name,
-				designation: applicant?.designation,
+			hrms.hiring.create_offer({
+				name: frm.doc.job_applicant,
+				applicant_name: frm.doc.applicant_name,
+				designation: frm.doc.designation,
 			}),
 		);
 	},
