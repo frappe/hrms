@@ -67,11 +67,7 @@
    "link_fieldname": "shift_location"
   }
  ],
-<<<<<<< HEAD
- "modified": "2024-10-10 12:54:26.209170",
-=======
  "modified": "2026-12-11 12:00:00.000000",
->>>>>>> ce51135 (fix(hr): keep 7 decimals in shift location latitude and longitude)
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Shift Location",
