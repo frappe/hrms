@@ -496,14 +496,17 @@ def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 def update_job_applicant(status, job_applicant):
 	"""An accepted offer hires the applicant, a declined one rejects them."""
 	applicant_status = {"Accepted": "Hired", "Rejected": "Rejected"}.get(status)
-	if job_applicant and applicant_status:
-		frappe.set_value("Job Applicant", job_applicant, "status", applicant_status)
-	if job_applicant and status == "Rejected":
+	if not (job_applicant and applicant_status):
+		return
+
+	values = {"status": applicant_status}
+	if status == "Rejected":
 		# the candidate said no; keep a reason someone gave before
 		has_reason = frappe.db.get_value("Job Applicant", job_applicant, "rejection_reason")
 		reasons = (frappe.get_meta("Job Applicant").get_options("rejection_reason") or "").split("\n")
 		if not has_reason and DECLINED_OFFER in reasons:
-			frappe.set_value("Job Applicant", job_applicant, "rejection_reason", DECLINED_OFFER)
+			values["rejection_reason"] = DECLINED_OFFER
+	frappe.set_value("Job Applicant", job_applicant, values)
 
 
 def get_staffing_plan_detail(designation, company, offer_date):
