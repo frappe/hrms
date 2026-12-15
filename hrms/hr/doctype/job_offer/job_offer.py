@@ -324,7 +324,12 @@ def set_offer_answer(
 	interviews. For an undo, pass the `previous_applicant_status` and `closed_interviews` the answer
 	returned so the applicant and the interviews go back as well."""
 	frappe.has_permission("Job Offer", "write", doc=job_offer, throw=True)
-	doc = frappe.get_doc("Job Offer", job_offer)
+	return apply_offer_answer(
+		frappe.get_doc("Job Offer", job_offer), status, applicant_status, closed_interviews
+	)
+
+
+def apply_offer_answer(doc, status, applicant_status=None, closed_interviews=None) -> dict:
 	validate_offer_move(doc, status)
 
 	previous_status = doc.status
@@ -461,15 +466,13 @@ def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 	user, form_dict = frappe.session.user, frappe.local.form_dict
 	frappe.set_user("Administrator")
 	try:
-		set_offer_answer(offer.name, answer)
+		offer.flags.updater_reference = {"label": _("via offer email response")}
+		apply_offer_answer(offer, answer)
 		message = (
 			_("{0} accepted the offer from the offer email.")
 			if answer == "Accepted"
 			else _("{0} declined the offer from the offer email.")
 		).format(escape_html(offer.applicant_name))
-		offer.add_comment(
-			"Info", message, comment_email=offer.applicant_email, comment_by=offer.applicant_name
-		)
 		enqueue_create_notification(
 			offer.owner,
 			{

@@ -1086,17 +1086,15 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 		offer.reload()
 		self.assertEqual(offer.status, "Accepted")
 		self.assertEqual(frappe.db.get_value("Job Applicant", offer.job_applicant, "status"), "Hired")
-		self.assertEqual(
-			frappe.db.get_value(
-				"Comment",
+		self.assertTrue(
+			frappe.db.exists(
+				"Notification Log",
 				{
-					"reference_doctype": "Job Offer",
-					"reference_name": offer.name,
-					"content": "Priya Nair accepted the offer from the offer email.",
+					"for_user": offer.owner,
+					"document_name": offer.name,
+					"subject": "Priya Nair accepted the offer from the offer email.",
 				},
-				["comment_by", "comment_email"],
-			),
-			("Priya Nair", offer.applicant_email),
+			)
 		)
 
 	def test_candidate_declines_from_the_link(self):
