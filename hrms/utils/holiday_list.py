@@ -286,7 +286,7 @@ def throw_no_holiday_list_assigned(employee: str, company: str, as_on: date):
 			frappe.bold(employee),
 			frappe.bold(company),
 			frappe.bold(formatdate(as_on)),
-			get_link_to_form("Holiday List Assignment", label="Holiday List Assignment"),
+			get_link_to_form("Holiday List Assignment", label=_("Holiday List Assignment")),
 		)
 	)
 
