@@ -1,11 +1,12 @@
 import { toast } from "frappe-ui";
+import { __ } from "../plugins/translation";
 
 export { default as dayjs } from "./dayjs";
 
 export const raiseToast = (type: "success" | "error", message: string) => {
 	if (type === "success")
 		return toast({
-			title: "Success",
+			title: __("Success"),
 			text: message,
 			icon: "check-circle",
 			position: "bottom-right",
@@ -16,9 +17,11 @@ export const raiseToast = (type: "success" | "error", message: string) => {
 	div.innerHTML = message;
 	// strip html tags
 	const text =
-		div.textContent || div.innerText || "Failed to perform action. Please try again later.";
+		div.textContent ||
+		div.innerText ||
+		__("Failed to perform action. Please try again later.");
 	toast({
-		title: "Error",
+		title: __("Error"),
 		text: text,
 		icon: "alert-circle",
 		position: "bottom-right",
