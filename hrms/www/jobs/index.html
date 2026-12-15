@@ -1,5 +1,5 @@
 {% extends "templates/web.html" %}
-{% from "hrms/templates/includes/job_opening_macros.html" import salary, closes_label, icon with context %}
+{% from "hrms/templates/includes/job_opening_macros.html" import closes_label, icon with context %}
 {% block title %} {{ _("Job Openings") }} {% endblock title %}
 
 {% block style %}
@@ -91,7 +91,7 @@
 				<span class="es-badge">{{ jo.employment_type | e }}</span>
 				{% endif %}
 			</div>
-			{% set pay = salary(jo)|trim %}
+			{% set pay = jo.salary %}
 			{% if pay or jo.closes_on %}
 			<div class="careers-card-foot text-sm">
 				<span>{{ pay }}</span>
@@ -107,7 +107,7 @@
 		<a class="careers-list__row" href="/{{ jo.route | e }}">
 			<span class="careers-list__text">
 				<span class="careers-list__title">{{ jo.job_title | e }}</span>
-				{% set pay = salary(jo)|trim %}
+				{% set pay = jo.salary %}
 				{% set details = [jo.team, jo.location, jo.employment_type, pay]|select|join(" · ") %}
 				{% if details %}<span class="careers-list__subtitle">{{ details | e }}</span>{% endif %}
 			</span>
