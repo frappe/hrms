@@ -2,6 +2,7 @@ import frappe
 from frappe.utils import getdate, set_request
 from frappe.website.serve import get_response_content
 
+from hrms.hr.doctype.job_opening.job_opening import format_short_money, get_salary_label
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
 from hrms.hr.doctype.staffing_plan.test_staffing_plan import make_company
 from hrms.hr.report.monthly_attendance_sheet.test_monthly_attendance_sheet import create_branch
@@ -16,14 +17,18 @@ from hrms.www.jobs.index import (
 	get_published_openings,
 )
 
-MACROS = "hrms/templates/includes/job_opening_macros.html"
 XSS = "<img src=x onerror=alert(1)//"
 
 
-def render_salary(**opening):
-	opening = {"publish_salary_range": 1, "currency": "INR", "salary_per": "Year", **opening}
-	template = "{% from '" + MACROS + "' import salary with context %}{{ salary(opening) }}"
-	return frappe.render_template(template, {"opening": frappe._dict(opening), "frappe": frappe})
+def salary(**opening):
+	opening = {
+		"publish_salary_range": 1,
+		"company": "_Test Company",
+		"currency": "INR",
+		"salary_per": "Year",
+		**opening,
+	}
+	return get_salary_label(frappe._dict(opening))
 
 
 def render_body(path, query_string=""):
@@ -50,18 +55,20 @@ def get_options(controls, name):
 
 
 class TestCareersPages(HRMSTestSuite):
-	def test_salary_uses_short_form_for_rupees(self):
-		self.assertEqual(render_salary(lower_range=1800000, upper_range=2800000), "₹18L – ₹28L a year")
-		self.assertEqual(render_salary(lower_range=1850000, upper_range=0), "₹18.5L a year")
+	def test_salary_is_short_in_lakhs_for_an_indian_company(self):
+		self.assertEqual(salary(lower_range=1800000, upper_range=2800000), "₹18L – ₹28L a year")
+		self.assertEqual(salary(lower_range=1850000, upper_range=0), "₹18.5L a year")
+		self.assertEqual(salary(lower_range=12000000, salary_per="Month"), "₹1.2Cr a month")
 
 	def test_salary_hidden_unless_published_with_amounts(self):
-		self.assertEqual(render_salary(lower_range=1800000, upper_range=2800000, publish_salary_range=0), "")
-		self.assertEqual(render_salary(lower_range=0, upper_range=0), "")
+		self.assertEqual(salary(lower_range=1800000, upper_range=2800000, publish_salary_range=0), "")
+		self.assertEqual(salary(lower_range=0, upper_range=0), "")
 
-	def test_salary_uses_currency_format_outside_rupees(self):
-		result = render_salary(lower_range=5000, upper_range=7000, currency="USD", salary_per="Month")
-		self.assertIn("5,000", result)
-		self.assertTrue(result.endswith("a month"))
+	def test_salary_follows_the_number_system_of_the_country(self):
+		self.assertEqual(format_short_money(1800000, "INR", "India"), "₹18L")
+		self.assertEqual(format_short_money(1800000, "USD", "United States"), "$1.8M")
+		self.assertEqual(format_short_money(65000, "EUR", "Germany"), "€65K")
+		self.assertEqual(format_short_money(950, "USD", "United States"), "$950")
 
 	def test_intro_names_company_only_when_single(self):
 		openings = [frappe._dict(company="Frappe"), frappe._dict(company="Frappe")]

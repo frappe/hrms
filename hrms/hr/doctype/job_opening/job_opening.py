@@ -7,7 +7,7 @@
 import frappe
 from frappe import _
 from frappe.model.naming import set_name_from_naming_options
-from frappe.utils import cint, date_diff, get_link_to_form, getdate, nowdate, pretty_date, strip_html
+from frappe.utils import cint, date_diff, flt, get_link_to_form, getdate, nowdate, pretty_date, strip_html
 from frappe.website.website_generator import WebsiteGenerator
 
 from hrms.hr.doctype.staffing_plan.staffing_plan import (
@@ -196,9 +196,57 @@ class JobOpening(WebsiteGenerator):
 		context.parents = [{"route": "jobs", "title": _("All Jobs")}]
 		context.posted_on = pretty_date(self.posted_on)
 		context.team = get_team_names([self.department]).get(self.department, self.department)
+		context.salary = get_salary_label(self)
 		context.days_left = (
 			date_diff(self.closes_on, nowdate()) if self.status == "Open" and self.closes_on else None
 		)
+
+
+# countries that read large numbers in lakhs and crores; the same split as desk number cards
+# (get_number_system in frappe/public/js/frappe/utils/utils.js)
+INDIAN_NUMBER_SYSTEM = ("Bangladesh", "India", "Myanmar", "Pakistan")
+
+
+def get_salary_label(opening) -> str:
+	"""The published salary range, shortened the way the company's country reads numbers (₹18L, $1.8M)."""
+	if not opening.publish_salary_range or not (opening.lower_range or opening.upper_range):
+		return ""
+
+	country = frappe.get_cached_value("Company", opening.company, "country") if opening.company else None
+	amounts = [
+		format_short_money(amount, opening.currency, country)
+		for amount in (opening.lower_range, opening.upper_range)
+		if amount
+	]
+	return _("{0} a {1}").format(" – ".join(amounts), _(opening.salary_per or "Year").lower())
+
+
+def format_short_money(amount: float, currency: str | None, country: str | None) -> str:
+	number = shorten_number(amount, country)
+	symbol = (frappe.db.get_value("Currency", currency, "symbol", cache=True) or currency) if currency else ""
+	if not symbol:
+		return number
+	if frappe.db.get_value("Currency", currency, "symbol_on_right", cache=True):
+		return f"{number} {symbol}"
+	return f"{symbol}{number}" if len(symbol) == 1 else f"{symbol} {number}"
+
+
+def shorten_number(amount: float, country: str | None) -> str:
+	"""18,00,000 is "18L" in India and 1,800,000 is "1.8M" elsewhere, to one decimal."""
+	for divisor, unit in get_number_units(country):
+		if amount >= divisor:
+			return f"{flt(amount / divisor, 1):g}{unit}"
+	return f"{flt(amount, 1):g}"
+
+
+def get_number_units(country: str | None) -> list[tuple[float, str]]:
+	if country in INDIAN_NUMBER_SYSTEM:
+		units = [(1e7, "Cr"), (1e5, "L"), (1e3, "K")]
+	elif country == "Nepal":
+		units = [(1e11, "Kh"), (1e9, "Ar"), (1e7, "Cr"), (1e5, "L"), (1e3, "K")]
+	else:
+		units = [(1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")]
+	return [(divisor, _(unit, context="Number system")) for divisor, unit in units]
 
 
 def get_team_names(departments):
