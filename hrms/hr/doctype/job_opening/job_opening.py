@@ -7,7 +7,6 @@
 import frappe
 from frappe import _
 from frappe.model.naming import set_name_from_naming_options
-from frappe.query_builder.functions import Count
 from frappe.utils import cint, get_link_to_form, getdate, pretty_date, strip_html
 from frappe.website.website_generator import WebsiteGenerator
 
@@ -175,15 +174,8 @@ class JobOpening(WebsiteGenerator):
 		return frappe.db.get_value(self.doctype, self.name, "status") == "Open"
 
 	def get_hired_count(self) -> int:
-		Applicant = frappe.qb.DocType("Job Applicant")
-		Offer = frappe.qb.DocType("Job Offer")
-		return (
-			frappe.qb.from_(Applicant)
-			.join(Offer)
-			.on(Offer.job_applicant == Applicant.name)
-			.select(Count(Applicant.name).distinct())
-			.where((Applicant.job_title == self.name) & (Offer.docstatus == 1) & (Offer.status == "Accepted"))
-		).run()[0][0]
+		"""Hired through an accepted offer, or as an employee made straight from the applicant."""
+		return frappe.db.count("Job Applicant", {"job_title": self.name, "status": "Hired"})
 
 	def update_job_requisition_status(self):
 		if self.status == "Closed" and self.job_requisition:
