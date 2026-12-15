@@ -34,6 +34,8 @@ def get_context(context):
 	context.no_of_pages = get_no_of_pages(filters, txt, page_len)
 	context.current_page = get_current_page(offset, page_len, context.no_of_pages)
 	context.filter_controls = get_filter_controls(filters, published, team_names)
+	# kept for sites whose own /jobs template still reads it
+	context.all_filters = get_all_filters(filters, published)
 	context.hiring_company = get_hiring_company(published)
 	context.has_openings = bool(published)
 	context.has_filters = bool(filters or txt)
@@ -41,7 +43,7 @@ def get_context(context):
 	context.sort = sort
 
 
-def get_job_openings(filters=None, txt=None, sort=None, limit=20, offset=0, *, team_names):
+def get_job_openings(filters=None, txt=None, sort=None, limit=20, offset=0, *, team_names=None):
 	jo = frappe.qb.DocType("Job Opening")
 	ja = frappe.qb.DocType("Job Applicant")
 
@@ -84,6 +86,8 @@ def get_job_openings(filters=None, txt=None, sort=None, limit=20, offset=0, *, t
 
 	query = query.orderby("posted_on", order=Order.asc if sort == "asc" else Order.desc)
 	results = query.run(as_dict=True)
+	if team_names is None:
+		team_names = get_team_names([d.department for d in results])
 
 	for d in results:
 		d.posted_on = pretty_date(d.posted_on)
@@ -124,7 +128,10 @@ def get_published_openings():
 	)
 
 
-def get_all_filters(filters, openings):
+def get_all_filters(filters=None, openings=None):
+	filters = filters or {}
+	if openings is None:
+		openings = get_published_openings()
 	companies = filters.get("company", [])
 
 	all_filters = {}
