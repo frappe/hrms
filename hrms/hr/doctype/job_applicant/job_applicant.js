@@ -184,9 +184,12 @@ frappe.ui.form.on("Job Applicant", {
 		}
 	},
 
-	// the buttons move the applicant the same way the Status field and the Hiring Pipeline board do
+	// the buttons move the applicant the same way the Status field and the Hiring Pipeline board do.
+	// The move is not returned: the page would show the button busy until a dialog it opens closes.
 	add_status_button: function (frm, label, status) {
-		frm.add_custom_button(label, () => frm.events.move_to_status(frm, status));
+		frm.add_custom_button(label, () => {
+			frm.events.move_to_status(frm, status);
+		});
 	},
 
 	move_to_status: async function (frm, to) {
