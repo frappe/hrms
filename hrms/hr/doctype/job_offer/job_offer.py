@@ -447,7 +447,7 @@ def get_offer_letter_url(offer: "JobOffer", key: str) -> str:
 	)
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=10, seconds=60 * 60)
 def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 	"""The candidate's answer from the response page. The link's key stands in for a login, so the
@@ -463,7 +463,8 @@ def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 			title=_("Offer Closed"),
 		)
 
-	user, form_dict = frappe.session.user, frappe.local.form_dict
+	previous_session, previous_form_dict = frappe._dict(frappe.session), frappe.local.form_dict
+	# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser -- the share key checked above stands in for a login, restored in finally
 	frappe.set_user("Administrator")
 	try:
 		offer.flags.updater_reference = {"label": _("via offer email response")}
@@ -484,8 +485,10 @@ def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 			},
 		)
 	finally:
-		frappe.set_user(user)
-		frappe.local.form_dict = form_dict
+		# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser -- the share key checked above stands in for a login, restored in finally
+		frappe.set_user(previous_session.user)
+		frappe.local.session.update(previous_session)
+		frappe.local.form_dict = previous_form_dict
 	return answer
 
 
