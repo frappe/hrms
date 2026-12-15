@@ -1143,6 +1143,16 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 		context = self.get_page(offer, self.get_key(offer))
 		self.assertEqual((context.state, context.offer.company), ("open", offer.company))
 
+	def test_page_shows_nothing_for_a_key_sent_as_a_filter(self):
+		offer = self.make_sent_offer("filter")
+		self.get_key(offer)
+
+		context = self.get_page(offer, ["is", "set"])
+		self.assertEqual(context.state, "invalid")
+		self.assertNotIn("offer", context)
+
+		self.assertEqual(self.get_page(offer, self.get_key(offer), ["accept"]).step, "choose")
+
 	def test_page_opens_on_the_answer_of_the_email_button(self):
 		offer = self.make_sent_offer("step")
 		key = self.get_key(offer)

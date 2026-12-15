@@ -412,7 +412,8 @@ def get_offer_response_key(offer: "JobOffer") -> str:
 
 def get_offer_for_response(job_offer: str | None, key: str | None) -> "JobOffer | None":
 	"""The offer a response link opens, or None when the link is wrong or has expired."""
-	if not (job_offer and key):
+	# the page reads them from the request as sent, where a list would match any key as a filter
+	if not (isinstance(job_offer, str) and isinstance(key, str) and job_offer and key):
 		return None
 	share_key = frappe.db.get_value(
 		"Document Share Key",
