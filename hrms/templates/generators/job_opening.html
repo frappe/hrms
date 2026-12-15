@@ -1,5 +1,5 @@
 {% extends "templates/web.html" %}
-{% from "hrms/templates/includes/job_opening_macros.html" import count, deadline_date with context %}
+{% from "hrms/templates/includes/job_opening_macros.html" import count, deadline_date, icon with context %}
 
 {% block style %}
 <style>
@@ -16,6 +16,7 @@
 {% set deadline = closes_on if is_open else closed_on %}
 
 <div class="careers-page careers-role text-base">
+	<a class="careers-back text-sm" href="/jobs">{{ icon("chevron-left") }}{{ _("All roles") }}</a>
 	<header class="careers-header">
 		<div class="careers-header-panel">
 			<div class="careers-header-top">
