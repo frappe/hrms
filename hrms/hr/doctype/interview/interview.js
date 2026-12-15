@@ -156,14 +156,15 @@ frappe.ui.form.on("Interview", {
 		);
 		if (offer?.name) return;
 
-		// the same path as the applicant form and the Hiring Pipeline board
-		frm.add_custom_button(__("Create offer"), () =>
+		// the same path as the applicant form and the Hiring Pipeline board. Not returned: the button
+		// would show busy until the dialog it opens closes
+		frm.add_custom_button(__("Create offer"), () => {
 			hrms.hiring.create_offer({
 				name: frm.doc.job_applicant,
 				applicant_name: frm.doc.applicant_name,
 				designation: frm.doc.designation,
-			}),
-		);
+			});
+		});
 	},
 
 	submit_feedback: function (frm) {
