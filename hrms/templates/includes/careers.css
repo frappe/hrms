@@ -116,7 +116,7 @@ body.jobs-page {
 	width: 100%;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
 	.careers-apply-desktop {
 		display: inline-flex;
 	}
