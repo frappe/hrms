@@ -370,15 +370,20 @@ OFFER_RESPONSE_ROUTE = "job_offer_response"
 DEFAULT_OFFER_PRINT_FORMAT = "Job Offer Classic"
 
 
-def get_offer_response_url(job_offer: str) -> str:
-	"""The page where the candidate accepts or declines the offer, for offer email templates."""
+OFFER_LINK_ANSWERS = {"accept": "Accepted", "decline": "Rejected"}
+
+
+def get_offer_response_url(job_offer: str, answer: str | None = None) -> str:
+	"""The page where the candidate confirms their answer, for the Accept and Decline buttons of offer
+	email templates. Opening it changes nothing, so a mail scanner that opens links can't answer."""
 	if not job_offer or not frappe.db.exists("Job Offer", job_offer):
 		return ""
 	offer = frappe.get_doc("Job Offer", job_offer)
 	offer.check_permission("write")
-	return get_url(
-		f"/{OFFER_RESPONSE_ROUTE}?" + urlencode({"offer": offer.name, "key": get_offer_response_key(offer)})
-	)
+	params = {"offer": offer.name, "key": get_offer_response_key(offer)}
+	if answer in OFFER_LINK_ANSWERS:
+		params["answer"] = answer
+	return get_url(f"/{OFFER_RESPONSE_ROUTE}?" + urlencode(params))
 
 
 def get_offer_response_key(offer: "JobOffer") -> str:
@@ -458,11 +463,13 @@ def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 	try:
 		set_offer_answer(offer.name, answer)
 		message = (
-			_("{0} accepted the offer from the link in the offer email.")
+			_("{0} accepted the offer from the offer email.")
 			if answer == "Accepted"
-			else _("{0} declined the offer from the link in the offer email.")
+			else _("{0} declined the offer from the offer email.")
 		).format(escape_html(offer.applicant_name))
-		offer.add_comment("Info", message)
+		offer.add_comment(
+			"Info", message, comment_email=offer.applicant_email, comment_by=offer.applicant_name
+		)
 		enqueue_create_notification(
 			offer.owner,
 			{

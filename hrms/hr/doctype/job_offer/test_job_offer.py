@@ -1086,15 +1086,17 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 		offer.reload()
 		self.assertEqual(offer.status, "Accepted")
 		self.assertEqual(frappe.db.get_value("Job Applicant", offer.job_applicant, "status"), "Hired")
-		self.assertTrue(
-			frappe.db.exists(
+		self.assertEqual(
+			frappe.db.get_value(
 				"Comment",
 				{
 					"reference_doctype": "Job Offer",
 					"reference_name": offer.name,
-					"content": "Priya Nair accepted the offer from the link in the offer email.",
+					"content": "Priya Nair accepted the offer from the offer email.",
 				},
-			)
+				["comment_by", "comment_email"],
+			),
+			("Priya Nair", offer.applicant_email),
 		)
 
 	def test_candidate_declines_from_the_link(self):
@@ -1126,10 +1128,10 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 		self.assertRaises(frappe.ValidationError, self.respond_as_guest, offer, key, "Accepted")
 		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Awaiting Response")
 
-	def get_page(self, offer, key):
+	def get_page(self, offer, key, answer=None):
 		context = frappe._dict()
 		with self.set_user("Guest"):
-			frappe.form_dict.update({"offer": offer.name, "key": key})
+			frappe.form_dict.update({"offer": offer.name, "key": key, "answer": answer})
 			get_offer_response_context(context)
 		return context
 
@@ -1143,11 +1145,23 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 		context = self.get_page(offer, self.get_key(offer))
 		self.assertEqual((context.state, context.offer.company), ("open", offer.company))
 
-	def test_offer_letter_template_carries_the_link(self):
+	def test_page_opens_on_the_answer_of_the_email_button(self):
+		offer = self.make_sent_offer("step")
+		key = self.get_key(offer)
+
+		self.assertEqual(self.get_page(offer, key, "accept").step, "Accepted")
+		self.assertEqual(self.get_page(offer, key, "decline").step, "Rejected")
+		self.assertEqual(self.get_page(offer, key).step, "choose")
+		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Awaiting Response")
+
+	def test_offer_letter_template_carries_the_accept_and_decline_buttons(self):
 		create_hiring_email_templates()
 		offer = self.make_sent_offer("template")
 		email = get_email_template("Offer letter", offer.as_dict())
-		self.assertIn(get_offer_response_url(offer.name), email["message"])
+		for answer in ("accept", "decline"):
+			url = get_offer_response_url(offer.name, answer)
+			self.assertTrue(url.endswith(f"&answer={answer}"))
+			self.assertIn(url, email["message"])
 
 
 def create_job_offer(**args):

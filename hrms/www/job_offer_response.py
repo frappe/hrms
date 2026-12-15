@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils import formatdate
 
 from hrms.hr.doctype.job_offer.job_offer import (
+	OFFER_LINK_ANSWERS,
 	get_offer_for_response,
 	get_offer_letter_url,
 	get_offer_response_state,
@@ -19,6 +20,8 @@ def get_context(context):
 	context.state = get_offer_response_state(offer) if offer else "invalid"
 	if not offer:
 		return
+
+	context.step = OFFER_LINK_ANSWERS.get(frappe.form_dict.answer) or "choose"
 
 	role = (
 		frappe.db.get_value(
