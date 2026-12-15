@@ -226,3 +226,23 @@ body.jobs-page {
 .careers-body-apply {
 	margin-top: calc(var(--spacing) * 6);
 }
+
+/* ---------- back to the list ---------- */
+.careers-back {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--spacing) * 1);
+	margin-bottom: calc(var(--spacing) * 4);
+	color: var(--ink-gray-5);
+	text-decoration: none;
+}
+
+.careers-back:hover {
+	color: var(--ink-gray-8);
+	text-decoration: none;
+}
+
+.careers-back .careers-icon {
+	width: calc(var(--spacing) * 4);
+	height: calc(var(--spacing) * 4);
+}
