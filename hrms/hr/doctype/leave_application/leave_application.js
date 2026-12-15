@@ -317,34 +317,34 @@ frappe.ui.form.on("Leave Application", {
 frappe.tour["Leave Application"] = [
 	{
 		fieldname: "employee",
-		title: "Employee",
+		title: __("Employee"),
 		description: __("Select the Employee."),
 	},
 	{
 		fieldname: "leave_type",
-		title: "Leave Type",
+		title: __("Leave Type"),
 		description: __(
 			"Select type of leave the employee wants to apply for, like Sick Leave, Privilege Leave, Casual Leave, etc.",
 		),
 	},
 	{
 		fieldname: "from_date",
-		title: "From Date",
+		title: __("From Date"),
 		description: __("Select the start date for your Leave Application."),
 	},
 	{
 		fieldname: "to_date",
-		title: "To Date",
+		title: __("To Date"),
 		description: __("Select the end date for your Leave Application."),
 	},
 	{
 		fieldname: "half_day",
-		title: "Half Day",
+		title: __("Half Day"),
 		description: __("To apply for a Half Day check 'Half Day' and select the Half Day Date"),
 	},
 	{
 		fieldname: "leave_approver",
-		title: "Leave Approver",
+		title: __("Leave Approver"),
 		description: __(
 			"Select your Leave Approver i.e. the person who approves or rejects your leaves.",
 		),
