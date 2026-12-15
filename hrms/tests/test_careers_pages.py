@@ -10,6 +10,7 @@ from hrms.tests.test_utils import create_department
 from hrms.tests.utils import HRMSTestSuite
 from hrms.www.jobs.index import (
 	FILTERS,
+	get_all_filters,
 	get_filter_controls,
 	get_filters_txt_sort_offset,
 	get_hiring_company,
@@ -134,6 +135,14 @@ class TestCareersPages(HRMSTestSuite):
 		self.assertIn("Careers Open", options)
 		self.assertNotIn("Careers Draft", options)
 		self.assertNotIn("Careers Closed", options)
+
+	def test_older_callers_work_without_the_new_arguments(self):
+		opening = get_listed_opening(job_title="Careers Compat", publish=1).insert()
+		team = frappe.db.get_value("Department", opening.department, "department_name")
+
+		results = get_job_openings({}, "Careers Compat")
+		self.assertEqual([(d.job_title, d.team) for d in results], [("Careers Compat", team)])
+		self.assertIn(opening.location, get_all_filters()["location"])
 
 	def test_opening_fields_are_escaped(self):
 		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
