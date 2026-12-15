@@ -115,6 +115,13 @@ class TestEmployeeReferral(HRMSTestSuite):
 
 		self.assertRaises(frappe.ValidationError, reject_referral, emp_ref.name)
 
+	def test_reject_checks_access_before_the_status(self):
+		emp_ref = create_employee_referral()
+		reject_referral(emp_ref.name)
+
+		with self.set_user(make_user("referral_outsider@example.com", "Interviewer")):
+			self.assertRaises(frappe.PermissionError, reject_referral, emp_ref.name)
+
 	def test_referral_actions_need_read_access(self):
 		emp_ref = create_employee_referral()
 		with self.set_user(make_user("referral_outsider@example.com", "Interviewer")):
