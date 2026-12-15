@@ -117,13 +117,13 @@ def create_job_applicant(source_name: str, target_doc: str | Document | None = N
 @frappe.whitelist(methods=["POST"])
 def reject_referral(source_name: str) -> Document:
 	emp_ref = frappe.get_doc("Employee Referral", source_name)
+	emp_ref.check_permission("write")
 
 	if emp_ref.docstatus != 1:
 		frappe.throw(_("Submit the Employee Referral before rejecting it."))
 	if emp_ref.status != "Pending":
 		frappe.throw(_("Only a Pending Employee Referral can be rejected."))
 
-	emp_ref.check_permission("write")
 	emp_ref.db_set("status", "Rejected")
 
 	return emp_ref
