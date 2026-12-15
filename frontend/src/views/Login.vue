@@ -74,7 +74,7 @@
 					</form>
 
 					<template v-if="authProviders.data?.length">
-						<div v-if="!user_pass_login_disabled.data" class="text-center text-sm text-gray-600 my-4">or</div>
+						<div v-if="!user_pass_login_disabled.data" class="text-center text-sm text-gray-600 my-4">{{ __("or") }}</div>
 						<div class="space-y-4">
 							<a
 								v-for="provider in authProviders.data"
