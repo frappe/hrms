@@ -14,6 +14,7 @@ from hrms.hr.doctype.staffing_plan.staffing_plan import (
 	get_active_staffing_plan_details,
 	get_designation_counts,
 )
+from hrms.utils import set_powered_by
 
 
 class JobOpening(WebsiteGenerator):
@@ -190,6 +191,7 @@ class JobOpening(WebsiteGenerator):
 			job_requisition.save()
 
 	def get_context(self, context):
+		set_powered_by(context)
 		context.no_of_applications = frappe.db.count("Job Applicant", {"job_title": self.name})
 		context.parents = [{"route": "jobs", "title": _("All Jobs")}]
 		context.posted_on = pretty_date(self.posted_on)

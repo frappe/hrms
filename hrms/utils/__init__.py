@@ -3,10 +3,21 @@ from collections.abc import Generator
 import requests
 
 import frappe
+from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import add_days, date_diff
 
 country_info = {}
+
+FRAPPE_HR_URL = "https://frappe.io/hr?source=website_footer"
+
+
+def set_powered_by(context):
+	"""Footer line of the public pages HRMS serves, unless Website Settings has its own."""
+	if not context.footer_powered:
+		context.footer_powered = _("Powered by {0}").format(
+			f'<a href="{FRAPPE_HR_URL}" target="_blank" class="text-muted">Frappe HR</a>'
+		)
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])  # nosemgrep: guest-whitelisted-method

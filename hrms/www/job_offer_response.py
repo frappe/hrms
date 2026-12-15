@@ -8,6 +8,7 @@ from hrms.hr.doctype.job_offer.job_offer import (
 	get_offer_letter_url,
 	get_offer_response_state,
 )
+from hrms.utils import set_powered_by
 
 no_cache = 1
 
@@ -15,6 +16,7 @@ no_cache = 1
 def get_context(context):
 	context.no_cache = 1
 	context.title = _("Your Job Offer")
+	set_powered_by(context)
 	key = frappe.form_dict.key
 	offer = get_offer_for_response(frappe.form_dict.offer, key)
 	context.state = get_offer_response_state(offer) if offer else "invalid"

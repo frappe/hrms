@@ -1162,6 +1162,16 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 		self.assertEqual(self.get_page(offer, key).step, "choose")
 		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Awaiting Response")
 
+	def test_page_footer_names_frappe_hr_unless_the_site_has_its_own(self):
+		offer = self.make_sent_offer("footer")
+		self.assertIn(">Frappe HR</a>", self.get_page(offer, "not-the-key").footer_powered)
+
+		context = frappe._dict(footer_powered="Powered by Acme")
+		with self.set_user("Guest"):
+			frappe.form_dict.update({"offer": offer.name, "key": "not-the-key"})
+			get_offer_response_context(context)
+		self.assertEqual(context.footer_powered, "Powered by Acme")
+
 	def test_offer_letter_template_carries_the_accept_and_decline_buttons(self):
 		create_hiring_email_templates()
 		offer = self.make_sent_offer("template")

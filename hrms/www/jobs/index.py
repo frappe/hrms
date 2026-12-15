@@ -6,9 +6,12 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Count
 from frappe.utils import pretty_date
 
+from hrms.utils import set_powered_by
+
 
 def get_context(context):
 	context.no_cache = 1
+	set_powered_by(context)
 	if frappe.session.user == "Guest":
 		context.parents = [{"name": _("Home"), "route": "/"}]
 	else:
