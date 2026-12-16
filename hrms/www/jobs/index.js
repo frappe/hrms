@@ -56,13 +56,14 @@ $(() => {
 		const params = new URLSearchParams(new FormData(form)).toString();
 		const url = params ? "/jobs?" + params : "/jobs";
 
-		let response;
+		let response, html;
 		try {
 			response = await fetch(url, { signal: search_request.signal });
+			html = await response.text();
 		} catch (e) {
 			return; // a newer search took over, or the network failed; Enter still works
 		}
-		const page = new DOMParser().parseFromString(await response.text(), "text/html");
+		const page = new DOMParser().parseFromString(html, "text/html");
 		const results = page.getElementById("careers-results");
 		if (!response.ok || !results) {
 			location.href = url;
