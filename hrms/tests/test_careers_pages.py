@@ -64,6 +64,14 @@ class TestCareersPages(HRMSTestSuite):
 		self.assertEqual(salary(lower_range=1850000, upper_range=0), "₹18.5L a year")
 		self.assertEqual(salary(lower_range=12000000, salary_per="Month"), "₹1.2Cr a month")
 
+	def test_salary_period_is_translated_as_a_whole_phrase(self):
+		frappe.get_doc(
+			doctype="Translation", language="de", source_text="{0} a year", translated_text="{0} pro Jahr"
+		).insert()
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "de"
+		self.assertEqual(salary(lower_range=1800000, upper_range=2800000), "₹18L – ₹28L pro Jahr")
+
 	def test_salary_hidden_unless_published_with_amounts(self):
 		self.assertEqual(salary(lower_range=1800000, upper_range=2800000, publish_salary_range=0), "")
 		self.assertEqual(salary(lower_range=0, upper_range=0), "")

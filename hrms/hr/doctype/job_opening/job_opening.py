@@ -185,7 +185,9 @@ def get_salary_label(opening) -> str:
 		for amount in (opening.lower_range, opening.upper_range)
 		if amount
 	]
-	return _("{0} a {1}").format(" – ".join(amounts), _(opening.salary_per or "Year").lower())
+	# whole phrases, so each language can word and order them its own way
+	label = _("{0} a month") if opening.salary_per == "Month" else _("{0} a year")
+	return label.format(" – ".join(amounts))
 
 
 def format_short_money(amount: float, currency: str | None, country: str | None) -> str:
