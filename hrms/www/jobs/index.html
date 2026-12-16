@@ -52,23 +52,25 @@
 		</span>
 		{% endfor %}
 
-		<input type="hidden" name="sort" value="asc" {{ "" if sort_ascending else "disabled" }} />
-		<button id="sort" type="button" class="es-button careers-sort" aria-label="{{ _('Posting Date') | e }}">
-			{{ icon("arrow-up-narrow-wide" if sort_ascending else "arrow-down-wide-narrow") }}
-			<span class="careers-sort-label">{{ _("Posting Date") }}</span>
-		</button>
-
-		{% if has_filters %}
-		<a href="/jobs{{ '?sort=asc' if sort_ascending }}" class="es-button" data-variant="ghost" data-icon-button="true" name="clear-filters" aria-label="{{ _('Clear All') | e }}" title="{{ _('Clear All') | e }}">{{ icon("x") }}</a>
-		{% endif %}
-
-		<div class="es-tab-buttons careers-views" role="radiogroup" aria-label="{{ _('View') | e }}">
-			<button type="button" class="es-pill" role="radio" aria-checked="true" data-state="active" data-view="cards" aria-label="{{ _('Cards') | e }}" title="{{ _('Cards') | e }}">
-				{{ icon("layout-grid") }}
+		<div class="careers-toolbar-actions">
+			<input type="hidden" name="sort" value="asc" {{ "" if sort_ascending else "disabled" }} />
+			<button id="sort" type="button" class="es-button careers-sort" aria-label="{{ _('Posting Date') | e }}">
+				{{ icon("arrow-up-narrow-wide" if sort_ascending else "arrow-down-wide-narrow") }}
+				<span class="careers-sort-label">{{ _("Posting Date") }}</span>
 			</button>
-			<button type="button" class="es-pill" role="radio" aria-checked="false" data-state="inactive" data-view="list" aria-label="{{ _('List') | e }}" title="{{ _('List') | e }}">
-				{{ icon("list") }}
-			</button>
+
+			{% if has_filters %}
+			<a href="/jobs{{ '?sort=asc' if sort_ascending }}" class="es-button" data-variant="ghost" data-icon-button="true" name="clear-filters" aria-label="{{ _('Clear All') | e }}" title="{{ _('Clear All') | e }}">{{ icon("x") }}</a>
+			{% endif %}
+
+			<div class="es-tab-buttons careers-views" role="radiogroup" aria-label="{{ _('View') | e }}">
+				<button type="button" class="es-pill" role="radio" aria-checked="true" data-state="active" data-view="cards" aria-label="{{ _('Cards') | e }}" title="{{ _('Cards') | e }}">
+					{{ icon("layout-grid") }}
+				</button>
+				<button type="button" class="es-pill" role="radio" aria-checked="false" data-state="inactive" data-view="list" aria-label="{{ _('List') | e }}" title="{{ _('List') | e }}">
+					{{ icon("list") }}
+				</button>
+			</div>
 		</div>
 	</form>
 	<script>
