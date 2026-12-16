@@ -15,6 +15,7 @@ from hrms.www.jobs.index import (
 	get_filters_txt_sort_offset,
 	get_hiring_company,
 	get_job_openings,
+	get_no_of_pages,
 	get_published_openings,
 )
 
@@ -141,6 +142,16 @@ class TestCareersPages(HRMSTestSuite):
 		self.assertIn("Careers Open", options)
 		self.assertNotIn("Careers Draft", options)
 		self.assertNotIn("Careers Closed", options)
+
+	def test_filters_narrow_the_list_and_the_page_count_alike(self):
+		for title in ("Careers Filter Pune", "Careers Filter Goa"):
+			frappe.get_doc({"doctype": "Branch", "branch": title}).insert(ignore_if_duplicate=True)
+			get_listed_opening(job_title=title, publish=1, location=title).insert()
+
+		in_goa = {"location": ["Careers Filter Goa"]}
+		results = get_job_openings(in_goa, "Careers Filter", team_names={})
+		self.assertEqual([d.job_title for d in results], ["Careers Filter Goa"])
+		self.assertEqual(get_no_of_pages(in_goa, "Careers Filter", 1), 1)
 
 	def test_older_callers_work_without_the_new_arguments(self):
 		opening = get_listed_opening(job_title="Careers Compat", publish=1).insert()

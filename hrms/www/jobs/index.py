@@ -46,7 +46,7 @@ def get_job_openings(filters=None, txt=None, sort=None, limit=20, offset=0, *, t
 	ja = frappe.qb.DocType("Job Applicant")
 
 	query = (
-		frappe.qb.from_(jo)
+		get_listed_openings_query(filters, txt)
 		.left_join(ja)
 		.on(ja.job_title == jo.name)
 		.select(
@@ -70,18 +70,10 @@ def get_job_openings(filters=None, txt=None, sort=None, limit=20, offset=0, *, t
 			jo.closes_on,
 			Count(ja.job_title).as_("no_of_applications"),
 		)
-		.where((jo.status == "Open") & (jo.publish == 1))
 		.groupby(jo.name)
 		.limit(limit)
 		.offset(offset)
 	)
-
-	for d in filters:
-		query = query.where(frappe.qb.Field(d).isin(filters[d]))
-
-	if txt:
-		query = query.where((jo.job_title.like(f"%{txt}%")) | (jo.description.like(f"%{txt}%")))
-
 	query = query.orderby("posted_on", order=Order.asc if sort == "asc" else Order.desc)
 	results = query.run(as_dict=True)
 	if team_names is None:
@@ -99,23 +91,24 @@ def get_current_page(offset, page_len, no_of_pages):
 
 
 def get_no_of_pages(filters=None, txt=None, page_length=20):
-	jo = frappe.qb.DocType("Job Opening")
-	query = (
-		frappe.qb.from_(jo)
-		.select(
-			Count("*").as_("no_of_openings"),
-		)
-		.where((jo.status == "Open") & (jo.publish == 1))
+	result = (
+		get_listed_openings_query(filters, txt).select(Count("*").as_("no_of_openings")).run(as_dict=True)
 	)
+	return math.ceil(result[0].no_of_openings / page_length)
 
-	for d in filters:
-		query = query.where(frappe.qb.Field(d).isin(filters[d]))
+
+def get_listed_openings_query(filters=None, txt=None):
+	"""Published open roles, narrowed by the toolbar filters and the search text."""
+	jo = frappe.qb.DocType("Job Opening")
+	query = frappe.qb.from_(jo).where((jo.status == "Open") & (jo.publish == 1))
+
+	for d in filters or {}:
+		query = query.where(getattr(jo, d).isin(filters[d]))
 
 	if txt:
-		query = query.where((jo.job_title.like(f"%{txt}%")) | (jo.description.like(f"%{txt}%")))
+		query = query.where(jo.job_title.like(f"%{txt}%") | jo.description.like(f"%{txt}%"))
 
-	result = query.run(as_dict=True)
-	return math.ceil(result[0].no_of_openings / page_length)
+	return query
 
 
 def get_published_openings():
