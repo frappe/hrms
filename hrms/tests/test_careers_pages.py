@@ -101,6 +101,14 @@ class TestCareersPages(HRMSTestSuite):
 		self.assertTrue(options["Mumbai"]["selected"])
 		self.assertFalse(options["Pune"]["selected"])
 
+	def test_picking_a_company_keeps_every_select(self):
+		openings = [
+			frappe._dict(company="Wind Power LLC", location="Austin"),
+			frappe._dict(company="Frappe", location="Pune"),
+		]
+		options = get_options(get_filter_controls({"company": ["Wind Power LLC"]}, openings, {}), "location")
+		self.assertEqual(list(options), ["Austin"])
+
 	def test_filters_follow_toolbar_order(self):
 		openings = [
 			frappe._dict(company="B", department="D1", employment_type="Full-time", location="Pune"),
