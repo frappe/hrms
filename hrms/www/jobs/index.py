@@ -1,11 +1,12 @@
 import math
 from collections import Counter
+from html import unescape
 
 import frappe
 from frappe import _, _lt
 from frappe.query_builder import Order
 from frappe.query_builder.functions import Count
-from frappe.utils import cint, pretty_date
+from frappe.utils import cint, pretty_date, strip_html
 
 from hrms.hr.doctype.job_opening.job_opening import get_salary_label, get_team_names
 
@@ -106,9 +107,37 @@ def get_listed_openings_query(filters=None, txt=None):
 		query = query.where(getattr(jo, d).isin(filters[d]))
 
 	if txt:
-		query = query.where(jo.job_title.like(f"%{txt}%") | jo.description.like(f"%{txt}%"))
+		# "IN ()" is not valid SQL, so a search with no match filters on a name no row has
+		query = query.where(jo.name.isin(get_search_matches(txt) or [""]))
 
 	return query
+
+
+def get_search_matches(txt: str) -> list[str]:
+	"""Published open roles whose title or description, as a visitor reads it, contains `txt`.
+
+	Matched here and not with LIKE: the description is HTML, so LIKE would match its tags
+	("strong") and miss its entities ("R&D" is stored as "R&amp;D").
+	"""
+	needle = normalize_text(txt)
+	openings = frappe.get_all(
+		"Job Opening",
+		filters={"publish": 1, "status": "Open"},
+		fields=["name", "job_title", "description"],
+	)
+	return [
+		d.name
+		for d in openings
+		if needle in normalize_text(d.job_title) or needle in normalize_text(html_to_text(d.description))
+	]
+
+
+def html_to_text(html: str | None) -> str:
+	return unescape(strip_html(html or ""))
+
+
+def normalize_text(text: str | None) -> str:
+	return " ".join((text or "").split()).casefold()
 
 
 def get_published_openings():

@@ -153,6 +153,26 @@ class TestCareersPages(HRMSTestSuite):
 		self.assertEqual([d.job_title for d in results], ["Careers Filter Goa"])
 		self.assertEqual(get_no_of_pages(in_goa, "Careers Filter", 1), 1)
 
+	def test_search_matches_the_text_a_visitor_reads(self):
+		get_listed_opening(
+			job_title="Careers Search",
+			publish=1,
+			description="<p><strong>Ship</strong> R&amp;D work,\n100% remote.</p>",
+		).insert()
+
+		def found(txt):
+			return "Careers Search" in [d.job_title for d in get_job_openings({}, txt, team_names={})]
+
+		self.assertTrue(found("ship r&d"))
+		self.assertTrue(found("work, 100% REMOTE"))
+		self.assertTrue(found("careers search"))
+		self.assertFalse(found("strong"))
+		self.assertFalse(found("&amp;"))
+		# % and _ are plain characters, not LIKE wildcards
+		self.assertFalse(found("Ship%work"))
+		self.assertFalse(found("Sh_p"))
+		self.assertEqual(get_no_of_pages({}, "Careers Search zzz"), 0)
+
 	def test_older_callers_work_without_the_new_arguments(self):
 		opening = get_listed_opening(job_title="Careers Compat", publish=1).insert()
 		team = frappe.db.get_value("Department", opening.department, "department_name")
