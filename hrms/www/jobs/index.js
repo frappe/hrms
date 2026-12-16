@@ -16,12 +16,10 @@ $(() => {
 	search_box.addEventListener("search", () => form.requestSubmit());
 
 	// the roles follow the search box once the visitor pauses typing
-	let search_timer;
 	let search_request;
-	search_box.addEventListener("input", () => {
-		clearTimeout(search_timer);
-		search_timer = setTimeout(show_search_results, 300);
-	});
+	const search_on_pause = frappe.utils.debounce(show_search_results, 300);
+	search_box.addEventListener("input", search_on_pause);
+	form.addEventListener("submit", () => search_on_pause.cancel());
 
 	// phones keep the native picker
 	if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
