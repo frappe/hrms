@@ -29,9 +29,11 @@ def get_context(context):
 	filters, txt, sort, offset = get_filters_txt_sort_offset(page_len)
 	published = get_published_openings()
 	team_names = get_team_names([d.department for d in published])
-	context.job_openings = get_job_openings(filters, txt, sort, page_len, offset, team_names=team_names)
 	context.no_of_pages = get_no_of_pages(filters, txt, page_len)
+	# A page past the end, such as an old bookmark after roles closed, opens the last page
 	context.current_page = get_current_page(offset, page_len, context.no_of_pages)
+	offset = (context.current_page - 1) * page_len
+	context.job_openings = get_job_openings(filters, txt, sort, page_len, offset, team_names=team_names)
 	context.filter_controls = get_filter_controls(filters, published, team_names)
 	# kept for sites whose own /jobs template still reads it
 	context.all_filters = get_all_filters(filters, published)
