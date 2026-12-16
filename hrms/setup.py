@@ -301,7 +301,7 @@ def get_custom_fields():
 			{
 				"fieldname": "employee_profile",
 				"fieldtype": "Vue Component",
-				"options": "hrms.page.employee-profile",
+				"options": "hrms.employee_profile",
 				"label": _("Profile"),
 				"insert_after": "profile",
 				"depends_on": "eval:!doc.__islocal",
@@ -827,7 +827,7 @@ def get_user_types_data():
 				"Training Feedback": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
 				# shifts
 				"Employee Checkin": ["read"],
-				"Shift Request": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
+				"Shift Request": ["read", "write", "create", "delete"],
 				# misc
 				"Employee Grievance": ["read", "write", "create", "delete"],
 				"Employee Referral": ["read", "write", "create", "delete"],

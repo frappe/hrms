@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import getdate
 
@@ -370,7 +372,17 @@ BootStrapTestData()
 class HRMSTestSuite(ERPNextTestSuite):
 	"""Class for creating HRMS test records"""
 
-	pass
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		# PDFs can render with Chromium, which tests cannot download
+		patcher = patch("frappe.attach_print", side_effect=attach_test_print)
+		patcher.start()
+		cls.addClassCleanup(patcher.stop)
+
+
+def attach_test_print(doctype, name, file_name=None, **kwargs):
+	return {"fname": f"{file_name or name}.pdf", "fcontent": b"%PDF-1.4"}
 
 
 def make_user(email: str, role: str = "HR Manager") -> str:

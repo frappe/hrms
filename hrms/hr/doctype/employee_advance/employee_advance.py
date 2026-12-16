@@ -25,6 +25,7 @@ class EmployeeAdvance(Document):
 		self.validate_advance_amount()
 		self.validate_advance_account_currency()
 		self.validate_advance_account_type()
+		self.reset_settlement_amounts()
 		self.set_status()
 		self.set_pending_amount()
 
@@ -78,6 +79,9 @@ class EmployeeAdvance(Document):
 	def validate_advance_amount(self):
 		if flt(self.advance_amount) <= 0:
 			frappe.throw(_("Advance Amount must be greater than zero."))
+
+	def reset_settlement_amounts(self):
+		self.paid_amount = self.base_paid_amount = self.claimed_amount = self.return_amount = 0
 
 	def validate_advance_account_type(self):
 		if not self.advance_account:
@@ -268,6 +272,8 @@ def create_return_through_additional_salary(doc: str | dict | Document) -> Docum
 
 	if isinstance(doc, str):
 		doc = frappe._dict(json.loads(doc))
+
+	frappe.has_permission("Employee Advance", "read", doc=doc.name, throw=True)
 
 	additional_salary = frappe.new_doc("Additional Salary")
 	additional_salary.employee = doc.employee

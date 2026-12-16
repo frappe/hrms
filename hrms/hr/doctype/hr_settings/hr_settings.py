@@ -4,8 +4,9 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
-from frappe.utils import format_date
+from frappe.utils import cint, format_date
 
 # Wether to proceed with frequency change
 PROCEED_WITH_FREQUENCY_CHANGE = False
@@ -14,12 +15,22 @@ PROCEED_WITH_FREQUENCY_CHANGE = False
 class HRSettings(Document):
 	def validate(self):
 		self.set_naming_series()
+		self.validate_retirement_age()
 
 		# Based on proceed flag
 		global PROCEED_WITH_FREQUENCY_CHANGE
 		if not PROCEED_WITH_FREQUENCY_CHANGE:
 			self.validate_frequency_change()
 		PROCEED_WITH_FREQUENCY_CHANGE = False
+
+	def validate_retirement_age(self):
+		if cint(self.retirement_age) > 100:
+			frappe.throw(
+				_("Value cannot be more than {0} for {1}").format(
+					frappe.bold(100), frappe.bold(_(self.meta.get_label("retirement_age")))
+				),
+				title=_("Value is too large"),
+			)
 
 	def set_naming_series(self):
 		from erpnext.utilities.naming import set_by_naming_series

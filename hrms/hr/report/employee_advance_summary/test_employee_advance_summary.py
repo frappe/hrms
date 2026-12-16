@@ -101,3 +101,24 @@ class TestEmployeeAdvanceSummary(HRMSTestSuite):
 		)
 		self.assertEqual(total_row.currency, advance.currency)
 		self.assertEqual(total_row.indent, 0)
+
+	def test_report_shows_only_permitted_advances(self):
+		user = "advance_summary_employee@example.com"
+		employee = make_employee(user, company="_Test Company", create_user_permission=1)
+		colleague = make_employee("advance_summary_colleague@example.com", company="_Test Company")
+
+		advance = make_employee_advance(employee).name
+		colleague_advance = make_employee_advance(colleague).name
+
+		with self.set_user(user):
+			rows = execute(frappe._dict(company="_Test Company"))[1]
+			self.assertEqual({row.name for row in rows}, {advance})
+
+			rows = execute(frappe._dict(company="_Test Company", group_by="Employee"))[1]
+			titles = {row.title for row in rows}
+			self.assertIn(advance, titles)
+			self.assertNotIn(colleague_advance, titles)
+			self.assertFalse([title for title in titles if colleague in str(title)])
+
+		rows = execute(frappe._dict(company="_Test Company"))[1]
+		self.assertTrue({advance, colleague_advance} <= {row.name for row in rows})

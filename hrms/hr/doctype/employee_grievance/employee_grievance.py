@@ -5,8 +5,13 @@ import frappe
 from frappe import _, bold
 from frappe.model.document import Document
 
+from hrms.hr.utils import validate_own_employee
+
 
 class EmployeeGrievance(Document):
+	def validate(self):
+		validate_own_employee(self, "raised_by")
+
 	def on_submit(self):
 		if self.status not in ["Invalid", "Resolved"]:
 			frappe.throw(

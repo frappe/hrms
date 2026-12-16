@@ -28,6 +28,7 @@ from hrms.hr.doctype.leave_application.leave_application import (
 	LeaveDayBlockedError,
 	NotAnOptionalHoliday,
 	OverlapError,
+	get_events,
 	get_leave_allocation_records,
 	get_leave_balance_on,
 	get_leave_details,
@@ -42,8 +43,13 @@ from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 	make_holiday_list,
 	make_leave_application,
 )
-from hrms.tests.test_utils import add_date_to_holiday_list, get_first_sunday, get_non_holiday_date
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.test_utils import (
+	add_date_to_holiday_list,
+	create_department,
+	get_first_sunday,
+	get_non_holiday_date,
+)
+from hrms.tests.utils import HRMSTestSuite, make_user
 
 
 class TestLeaveApplication(HRMSTestSuite):
@@ -1619,6 +1625,39 @@ class TestLeaveApplication(HRMSTestSuite):
 			leave_application.from_date,
 			leave_application=own_leave_application.name,
 		)
+
+	def test_calendar_shows_other_employees_leaves_only_to_permitted_users(self):
+		frappe.db.set_single_value("HR Settings", "show_leaves_of_all_department_members_in_calendar", 1)
+		department = create_department("Leave Calendar Test")
+		employee = make_employee(
+			"leave_calendar_owner@example.com",
+			"_Test Company",
+			department=department,
+			create_user_permission=0,
+		)
+		make_employee(
+			"leave_calendar_colleague@example.com",
+			"_Test Company",
+			department=department,
+			create_user_permission=0,
+		)
+		outsider = make_user("leave_calendar_outsider@example.com", "Accounts User")
+		make_allocation_record(employee, from_date="2026-04-01", to_date="2027-03-31")
+		leave_application = make_leave_application(
+			employee,
+			from_date="2026-04-20",
+			to_date="2026-04-20",
+			leave_type="_Test Leave Type",
+			status="Open",
+			submit=False,
+		)
+
+		with self.set_user("leave_calendar_colleague@example.com"):
+			events = get_events("2026-04-01", "2026-04-30", "[]")
+			self.assertIn(leave_application.name, [event["name"] for event in events])
+
+		with self.set_user(outsider):
+			self.assertRaises(frappe.PermissionError, get_events, "2026-04-01", "2026-04-30", "[]")
 
 
 def create_carry_forwarded_allocation(employee, leave_type, date=None):

@@ -111,6 +111,10 @@ class Interview(Document):
 	def reschedule_interview(
 		self, scheduled_on: datetime.date, from_time: datetime.time, to_time: datetime.time
 	) -> None:
+		self.check_permission("write")
+		if self.docstatus != 0:
+			frappe.throw(_("Only draft interviews can be rescheduled"), title=_("Not Allowed"))
+
 		if (
 			getdate(scheduled_on) == getdate(self.scheduled_on)
 			and get_time(from_time) == get_time(self.from_time)
@@ -390,6 +394,7 @@ def create_interview_feedback(data: str | dict, interview_name: str, interviewer
 def get_interviewer_list(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Interview", "read", throw=True)
 	filters = [
 		["Has Role", "parent", "like", f"%{txt}%"],
 		["Has Role", "role", "=", "interviewer"],

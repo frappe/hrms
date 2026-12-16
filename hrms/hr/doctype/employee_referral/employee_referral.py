@@ -49,6 +49,7 @@ class EmployeeReferral(Document):
 @frappe.whitelist(methods=["POST"])
 def create_job_applicant(source_name: str, target_doc: str | Document | None = None) -> Document:
 	emp_ref = frappe.get_doc("Employee Referral", source_name)
+	emp_ref.check_permission("write")
 	# just for Api call if some set status apart from default Status
 	status = emp_ref.status
 	if emp_ref.status in ["Pending", "In process"]:
@@ -82,6 +83,7 @@ def create_job_applicant(source_name: str, target_doc: str | Document | None = N
 @frappe.whitelist()
 def create_additional_salary(employee_referral: str) -> Document:
 	doc = frappe.get_doc("Employee Referral", employee_referral)
+	doc.check_permission("read")
 
 	if not frappe.db.exists("Additional Salary", {"ref_docname": doc.name}):
 		additional_salary = frappe.new_doc("Additional Salary")

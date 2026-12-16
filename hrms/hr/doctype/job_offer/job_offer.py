@@ -47,6 +47,7 @@ class JobOffer(Document):
 			and communication.communication_type == "Communication"
 			and communication.sent_or_received == "Sent"
 			and self.is_addressed_to_applicant(communication)
+			and self.has_permission("email")
 		):
 			self.db_set("status", "Awaiting Response")
 
@@ -413,10 +414,10 @@ def get_offer_acceptance_rate(company: str | None = None, department: str | None
 	if department:
 		filters["department"] = department
 
-	total_offers = frappe.db.count("Job Offer", filters=filters)
+	total_offers = len(frappe.get_list("Job Offer", filters=filters, pluck="name"))
 
 	filters["status"] = "Accepted"
-	total_accepted = frappe.db.count("Job Offer", filters=filters)
+	total_accepted = len(frappe.get_list("Job Offer", filters=filters, pluck="name"))
 
 	return {
 		"value": flt(total_accepted) / flt(total_offers) * 100 if total_offers else 0,

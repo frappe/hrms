@@ -18,9 +18,34 @@ class EmployeeBenefitApplication(Document):
 		validate_active_employee(self.employee)
 		self.validate_duplicate_on_payroll_period()
 		if self.employee_benefits:
+			self.set_max_benefit_amounts()
 			self.validate_max_benefit()
 		else:
 			frappe.throw(_("As per your assigned Salary Structure you cannot apply for benefits"))
+
+	def set_max_benefit_amounts(self):
+		salary_structure_assignment = get_salary_structure_assignment(self.employee, self.date)
+		self.max_benefits = flt(
+			frappe.db.get_value("Salary Structure Assignment", salary_structure_assignment, "max_benefits")
+		)
+
+		EmployeeBenefitDetail = frappe.qb.DocType("Employee Benefit Detail")
+		max_benefit_amounts = dict(
+			frappe.qb.from_(EmployeeBenefitDetail)
+			.select(EmployeeBenefitDetail.salary_component, EmployeeBenefitDetail.amount)
+			.where(EmployeeBenefitDetail.parenttype == "Salary Structure Assignment")
+			.where(EmployeeBenefitDetail.parent == salary_structure_assignment)
+			.run()
+		)
+
+		for benefit in self.employee_benefits:
+			if benefit.salary_component not in max_benefit_amounts:
+				frappe.throw(
+					_("Component {0} is not a benefit in the Salary Structure Assignment {1}").format(
+						benefit.salary_component, salary_structure_assignment
+					)
+				)
+			benefit.max_benefit_amount = max_benefit_amounts[benefit.salary_component]
 
 	def validate_max_benefit(self):
 		total_benefit_amount = 0
