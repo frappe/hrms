@@ -97,6 +97,14 @@
 	right: calc(var(--spacing) * 2);
 }
 
+/* its own row, so sort and the view switch stay put whichever filters show */
+.careers-toolbar-actions {
+	display: flex;
+	flex: 1 1 100%;
+	align-items: center;
+	gap: calc(var(--spacing) * 2);
+}
+
 .careers-sort-label {
 	display: none;
 }
