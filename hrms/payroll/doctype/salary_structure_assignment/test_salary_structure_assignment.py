@@ -2,12 +2,15 @@
 # See license.txt
 
 import frappe
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_days, add_months, get_first_day, get_last_day, nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.payroll.doctype.salary_structure.salary_structure import make_salary_slip
-from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+from hrms.payroll.doctype.salary_structure.test_salary_structure import (
+	create_salary_structure_assignment,
+	make_salary_structure,
+)
 from hrms.tests.utils import HRMSTestSuite
 
 
@@ -531,3 +534,55 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 
 		usd_assignment.cancel()
 		self.assertEqual(get_employee_currency(emp), "INR")
+
+	def test_cancel_blocked_while_a_submitted_salary_slip_uses_it(self):
+		emp = make_employee("ssa_in_use@test.com", company="_Test Company")
+		structure = make_salary_structure(
+			"SSA Test In Use",
+			"Monthly",
+			employee=emp,
+			company="_Test Company",
+			from_date=get_first_day(nowdate()),
+		)
+		assignment = frappe.get_last_doc("Salary Structure Assignment", filters={"employee": emp})
+		salary_slip = make_salary_slip(structure.name, employee=emp)
+		salary_slip.submit()
+
+		with self.assertRaises(frappe.ValidationError) as error:
+			assignment.cancel()
+		self.assertIn(salary_slip.name, str(error.exception))
+
+		salary_slip.cancel()
+		assignment.reload().cancel()
+		self.assertEqual(assignment.docstatus, 2)
+
+	def test_cancel_allowed_for_assignments_a_submitted_salary_slip_did_not_use(self):
+		emp = make_employee("ssa_not_in_use@test.com", company="_Test Company")
+		month_start = get_first_day(nowdate())
+		structure = make_salary_structure(
+			"SSA Test Not In Use",
+			"Monthly",
+			employee=emp,
+			company="_Test Company",
+			from_date=add_months(month_start, -2),
+		)
+		ended = frappe.get_last_doc("Salary Structure Assignment", filters={"employee": emp})
+		current = create_salary_structure_assignment(
+			emp, structure.name, from_date=month_start, company="_Test Company", allow_duplicate=True
+		)
+		make_salary_slip(structure.name, employee=emp).submit()
+		# created after the slip, so the slip could not have used it
+		created_after_slip = create_salary_structure_assignment(
+			emp,
+			structure.name,
+			from_date=add_days(month_start, 14),
+			company="_Test Company",
+			allow_duplicate=True,
+		)
+
+		self.assertRaises(frappe.ValidationError, current.cancel)
+
+		created_after_slip.cancel()
+		# ends before the slip's period starts
+		ended.reload().cancel()
+		self.assertEqual((created_after_slip.docstatus, ended.docstatus), (2, 2))
