@@ -35,16 +35,12 @@ $(() => {
 		}),
 	);
 
+	// the server renders each button's page, so a bad ?page= in the link cannot throw them off
 	document
-		.querySelectorAll("[name=pagination]")
+		.querySelectorAll(".careers-pagination [data-page]")
 		.forEach((button) =>
-			button.addEventListener("click", () => go_to_page(Number(button.id))),
+			button.addEventListener("click", () => go_to_page(button.dataset.page)),
 		);
-	const current_page = Number(new URLSearchParams(location.search).get("page")) || 1;
-	document
-		.getElementById("previous")
-		?.addEventListener("click", () => go_to_page(current_page - 1));
-	document.getElementById("next")?.addEventListener("click", () => go_to_page(current_page + 1));
 
 	function show_as_dropdown(select) {
 		const button = document.createElement("button");

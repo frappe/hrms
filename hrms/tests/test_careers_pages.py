@@ -1,3 +1,5 @@
+import re
+
 import frappe
 from frappe.utils import getdate, set_request
 from frappe.website.serve import get_response_content
@@ -131,6 +133,19 @@ class TestCareersPages(HRMSTestSuite):
 
 		body = render_body("/jobs", "query=Careers+Last+Page&page=9")
 		self.assertTrue(f'href="/{opening.route}"' in body, "the role is not listed")
+
+	def test_page_buttons_go_to_pages_next_to_the_one_shown(self):
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		for i in range(21):
+			get_listed_opening(job_title=f"Careers Paging {i}", publish=1).insert()
+
+		def target(body, label):
+			match = re.search(rf'data-page="(-?\d+)"[^>]*aria-label="{label}"', body)
+			return match and match.group(1)
+
+		for page, previous, following in (("-2", "0", "2"), ("9", "1", "3")):
+			body = render_body("/jobs", f"query=Careers+Paging&page={page}")
+			self.assertEqual((target(body, "Previous"), target(body, "Next")), (previous, following), page)
 
 	def test_unpublished_and_closed_openings_stay_hidden(self):
 		cases = {"Careers Open": (1, "Open"), "Careers Draft": (0, "Open"), "Careers Closed": (1, "Closed")}
