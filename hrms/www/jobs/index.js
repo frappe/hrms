@@ -12,7 +12,16 @@ $(() => {
 		select.addEventListener("change", () => form.requestSubmit()),
 	);
 
-	form.querySelector("#search-box").addEventListener("search", () => form.requestSubmit());
+	const search_box = form.querySelector("#search-box");
+	search_box.addEventListener("search", () => form.requestSubmit());
+
+	// the roles follow the search box once the visitor pauses typing
+	let search_timer;
+	let search_request;
+	search_box.addEventListener("input", () => {
+		clearTimeout(search_timer);
+		search_timer = setTimeout(show_search_results, 300);
+	});
 
 	// phones keep the native picker
 	if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -35,12 +44,39 @@ $(() => {
 		}),
 	);
 
-	// the server renders each button's page, so a bad ?page= in the link cannot throw them off
-	document
-		.querySelectorAll(".careers-pagination [data-page]")
-		.forEach((button) =>
-			button.addEventListener("click", () => go_to_page(button.dataset.page)),
-		);
+	// the server renders each button's page, so a bad ?page= in the link cannot throw them off.
+	// Listened to on the document: a search replaces the buttons.
+	document.addEventListener("click", (e) => {
+		const button = e.target.closest(".careers-pagination [data-page]");
+		if (button) go_to_page(button.dataset.page);
+	});
+
+	async function show_search_results() {
+		search_request?.abort();
+		search_request = new AbortController();
+		// no page: a new search starts from the first page
+		const params = new URLSearchParams(new FormData(form)).toString();
+		const url = params ? "/jobs?" + params : "/jobs";
+
+		let response;
+		try {
+			response = await fetch(url, { signal: search_request.signal });
+		} catch (e) {
+			return; // a newer search took over, or the network failed; Enter still works
+		}
+		const page = new DOMParser().parseFromString(await response.text(), "text/html");
+		const results = page.getElementById("careers-results");
+		if (!response.ok || !results) {
+			location.href = url;
+			return;
+		}
+
+		document.getElementById("careers-results").replaceWith(results);
+		form.querySelector("[name=clear-filters]")?.remove();
+		const clear_filters = page.querySelector("#careers-filters [name=clear-filters]");
+		if (clear_filters) form.querySelector(".careers-views").before(clear_filters);
+		history.replaceState(null, "", url);
+	}
 
 	function show_as_dropdown(select) {
 		const button = document.createElement("button");
