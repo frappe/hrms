@@ -168,13 +168,17 @@ def get_all_filters(filters=None, openings=None):
 
 
 def get_filter_controls(filters, openings, team_names):
-	"""Selects for the toolbar; a select with nothing to choose stays hidden unless it is in use."""
+	"""Selects for the toolbar; a select with nothing to choose stays hidden unless it is in use.
+
+	Whether a select shows depends on every published opening, so picking a company, which
+	narrows the other selects' options, never takes a select away from the toolbar."""
 	all_filters = get_all_filters(filters, openings)
+	unscoped = get_all_filters({}, openings)
 	controls = []
 	for key, (label, all_label) in FILTERS.items():
-		values = all_filters.get(key)
+		values = all_filters.get(key, [])
 		selected = filters.get(key, [])
-		if not values or (len(values) < 2 and not selected):
+		if len(unscoped.get(key, [])) < 2 and not selected:
 			continue
 		labels = get_option_labels(key, values, team_names)
 		controls.append(
