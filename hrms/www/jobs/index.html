@@ -128,7 +128,7 @@
 
 	{%- if no_of_pages > 1 -%}
 	<nav class="careers-pagination" aria-label="{{ _('Pagination') | e }}">
-		<button id="previous" class="es-button" data-variant="ghost" data-icon-button="true" aria-label="{{ _('Previous') | e }}" {{ "disabled" if current_page <= 1 }}>
+		<button class="es-button" data-page="{{ current_page - 1 }}" data-variant="ghost" data-icon-button="true" aria-label="{{ _('Previous') | e }}" {{ "disabled" if current_page <= 1 }}>
 			{{ icon("chevron-left") }}
 		</button>
 		{% set initial_page = 1 if current_page == 1 else ((current_page / 3 + 0.5) | round(method='floor')|int * 3 - 2) %}
@@ -136,16 +136,15 @@
 		{% for i in range(no_of_displayed_pages) %}
 			{% set pg = i + initial_page %}
 			<button
-				id="{{ pg }}"
-				name="pagination"
 				class="es-button"
+				data-page="{{ pg }}"
 				data-variant="{{ 'subtle' if pg == current_page else 'ghost' }}"
 				{{ 'aria-current="page"' if pg == current_page }}
 			>
 				{% if (loop.first and pg != 1) or (loop.last and pg != no_of_pages) %}...{% else %}{{ pg }}{% endif %}
 			</button>
 		{% endfor %}
-		<button id="next" class="es-button" data-variant="ghost" data-icon-button="true" aria-label="{{ _('Next') | e }}" {{ "disabled" if current_page >= no_of_pages }}>
+		<button class="es-button" data-page="{{ current_page + 1 }}" data-variant="ghost" data-icon-button="true" aria-label="{{ _('Next') | e }}" {{ "disabled" if current_page >= no_of_pages }}>
 			{{ icon("chevron-right") }}
 		</button>
 	</nav>
