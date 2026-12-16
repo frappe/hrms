@@ -386,14 +386,11 @@ def update_previous_leave_allocation(allocation, annual_allocation, e_leave_type
 	allocation = frappe.get_doc("Leave Allocation", allocation.name)
 	precision = allocation.precision("total_leaves_allocated")
 	annual_allocation = flt(annual_allocation, precision)
-	earned_leaves = flt(
-		get_monthly_earned_leave(
-			date_of_joining,
-			annual_allocation,
-			e_leave_type.earned_leave_frequency,
-			e_leave_type.rounding,
-		),
-		precision,
+	earned_leaves = get_monthly_earned_leave(
+		date_of_joining,
+		annual_allocation,
+		e_leave_type.earned_leave_frequency,
+		e_leave_type.rounding,
 	)
 
 	new_allocation_without_cf = flt(
@@ -401,7 +398,7 @@ def update_previous_leave_allocation(allocation, annual_allocation, e_leave_type
 		precision,
 	)
 	if e_leave_type.max_leaves_allowed:
-		leave_quota = flt(e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated, precision)
+		leave_quota = e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated
 		if leave_quota <= 0:
 			return
 		else:

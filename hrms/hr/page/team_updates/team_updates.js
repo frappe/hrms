@@ -55,7 +55,7 @@ frappe.team_updates = {
 	add_row: function (data) {
 		var me = frappe.team_updates;
 
-		data.by = frappe.user.full_name(data.sender);
+		data.by = frappe.utils.escape_html(frappe.user.full_name(data.sender));
 		data.avatar = frappe.avatar(data.sender);
 		data.when = comment_when(data.creation);
 
