@@ -125,6 +125,13 @@ class TestCareersPages(HRMSTestSuite):
 			set_request(method="GET", path="/jobs", query_string=f"page={page}")
 			self.assertEqual(get_filters_txt_sort_offset()[3], offset, page)
 
+	def test_page_past_the_end_opens_the_last_page(self):
+		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		opening = get_listed_opening(job_title="Careers Last Page", publish=1).insert()
+
+		body = render_body("/jobs", "query=Careers+Last+Page&page=9")
+		self.assertTrue(f'href="/{opening.route}"' in body, "the role is not listed")
+
 	def test_unpublished_and_closed_openings_stay_hidden(self):
 		cases = {"Careers Open": (1, "Open"), "Careers Draft": (0, "Open"), "Careers Closed": (1, "Closed")}
 		for title, (publish, status) in cases.items():
