@@ -53,6 +53,7 @@ class JobOffer(Document):
 
 		amended_from: DF.Link | None
 		applicant_email: DF.Data
+		accepted_on: DF.Date | None
 		applicant_name: DF.Data
 		base: DF.Currency
 		branch: DF.Link | None
@@ -122,11 +123,19 @@ class JobOffer(Document):
 
 	def validate(self):
 		self.set_status()
+		self.set_accepted_on()
 		self.validate_vacancies()
 		self.validate_duplicate_job_offer()
 		self.set_compensation()
 		self.set_leave_details()
 		self.set_working_hours()
+
+	def set_accepted_on(self):
+		"""The day the offer turned Accepted, which time to hire counts to. A move back clears it."""
+		if self.status != "Accepted":
+			self.accepted_on = None
+		elif not self.accepted_on:
+			self.accepted_on = getdate()
 
 	def set_status(self):
 		if self.docstatus == 0 and self.status in (None, "", "Ready to Send", "Awaiting Response"):
@@ -272,6 +281,7 @@ class JobOffer(Document):
 				_("Offer status must be Ready to Send, Awaiting Response, Accepted or Rejected."),
 				title=_("Not Allowed"),
 			)
+		self.set_accepted_on()
 
 	def on_cancel(self):
 		"""A cancelled decline no longer rejects the applicant. A cancelled acceptance needs nothing
