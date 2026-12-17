@@ -11,10 +11,10 @@
 					{{ props.doc.reason }}
 				</div>
 				<div class="text-xs font-normal text-gray-500">
-					<span>{{ props.doc.attendance_dates || getDates(props.doc) }}</span>
+					<bdi>{{ props.doc.attendance_dates || getDates(props.doc) }}</bdi>
 					<span v-if="getTotalDays(props.doc) > 0">
 						<span class="whitespace-pre"> &middot; </span>
-						<span class="whitespace-nowrap">{{ __("{0}d", [getTotalDays(props.doc)]) }}</span>
+						<bdi class="whitespace-nowrap">{{ __("{0}d", [getTotalDays(props.doc)]) }}</bdi>
 					</span>
 				</div>
 			</div>

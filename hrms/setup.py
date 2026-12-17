@@ -4,6 +4,7 @@ from collections import defaultdict
 import frappe
 from frappe import N_ as _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.desk.page.setup_wizard.setup_wizard import make_records
 from frappe.permissions import add_permission, update_permission_property
 
@@ -18,6 +19,7 @@ def after_install():
 	set_employee_form_layout()
 	create_salary_slip_loan_fields()
 	make_fixtures()
+	set_default_salary_slip_print_format()
 	create_default_template()
 	setup_notifications()
 	update_hr_defaults()
@@ -30,9 +32,32 @@ def after_install():
 	run_post_install_patches()
 	add_default_hr_permissions()
 	restrict_employee_ctc()
+	show_employee_name_in_links()
 
 	if is_new_hr_site():
 		set_hrms_as_default_app()
+
+
+def set_default_salary_slip_print_format():
+	if frappe.get_meta("Salary Slip").default_print_format or frappe.db.exists(
+		"Property Setter", {"doc_type": "Salary Slip", "property": "default_print_format"}
+	):
+		return
+
+	if not frappe.db.exists(
+		"Print Format", {"name": "Salary Slip Classic", "doc_type": "Salary Slip", "disabled": 0}
+	):
+		return
+
+	frappe.make_property_setter(
+		{
+			"doctype_or_field": "DocType",
+			"doctype": "Salary Slip",
+			"property": "default_print_format",
+			"property_type": "Data",
+			"value": "Salary Slip Classic",
+		}
+	)
 
 
 def before_uninstall():
@@ -42,6 +67,8 @@ def before_uninstall():
 	for setter in get_employee_layout_setters():
 		frappe.db.delete("Property Setter", setter)
 	frappe.db.delete("Property Setter", EMPLOYEE_CTC_PERMLEVEL)
+	# a choice the site made in Customize Form is not system generated, so it stays
+	frappe.db.delete("Property Setter", {**EMPLOYEE_NAME_IN_LINKS, "is_system_generated": 1})
 	delete_company_fixtures()
 
 
@@ -64,8 +91,6 @@ EMPLOYEE_DETAILS_TAB_LABEL = {"doc_type": "Employee", "field_name": "basic_detai
 
 def rename_employee_details_tab():
 	"""The first tab is also labelled Overview, so it is renamed to Details."""
-	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-
 	make_property_setter(
 		"Employee", "basic_details_tab", "label", "Details", "Data", validate_fields_for_doctype=False
 	)
@@ -171,8 +196,6 @@ CTC_ROLE_PERMISSIONS = {
 
 
 def restrict_employee_ctc():
-	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-
 	make_property_setter("Employee", "ctc", "permlevel", 1, "Int", validate_fields_for_doctype=False)
 
 	for role, ptypes in CTC_ROLE_PERMISSIONS.items():
@@ -181,6 +204,25 @@ def restrict_employee_ctc():
 
 		for ptype, value in ptypes.items():
 			update_permission_property("Employee", role, permlevel=1, ptype=ptype, value=value)
+
+
+EMPLOYEE_NAME_IN_LINKS = {"doc_type": "Employee", "property": "show_title_field_in_link"}
+
+
+def show_employee_name_in_links():
+	"""Show the employee's name instead of the ID wherever an Employee is linked.
+	A site that already set this either way keeps its choice."""
+	if frappe.db.exists("Property Setter", EMPLOYEE_NAME_IN_LINKS):
+		return
+
+	make_property_setter(
+		"Employee",
+		None,
+		"show_title_field_in_link",
+		1,
+		"Check",
+		for_doctype=True,
+	)
 
 
 def get_regional_custom_fields():
@@ -219,6 +261,7 @@ def get_customizations():
 			EMPLOYEE_DETAILS_TAB_LABEL,
 			*get_employee_layout_setters(),
 			EMPLOYEE_CTC_PERMLEVEL,
+			EMPLOYEE_NAME_IN_LINKS,
 		],
 		"Custom DocPerm": [
 			{"parent": doctype, "role": role}
@@ -277,6 +320,7 @@ def get_custom_fields():
 			{
 				"fieldname": "default_employee_advance_account",
 				"fieldtype": "Link",
+				"ignore_user_permissions": 1,
 				"label": _("Default Employee Advance Account"),
 				"no_copy": 1,
 				"options": "Account",
@@ -387,7 +431,7 @@ def get_custom_fields():
 			{
 				"fieldname": "employee_profile",
 				"fieldtype": "Vue Component",
-				"options": "hrms.page.employee-profile",
+				"options": "hrms.employee_profile",
 				"label": _("Profile"),
 				"insert_after": "profile",
 				"depends_on": "eval:!doc.__islocal",
@@ -905,7 +949,7 @@ def get_user_types_data():
 				"Training Feedback": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
 				# shifts
 				"Employee Checkin": ["read"],
-				"Shift Request": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
+				"Shift Request": ["read", "write", "create", "delete"],
 				# misc
 				"Employee Grievance": ["read", "write", "create", "delete"],
 				"Employee Referral": ["read", "write", "create", "delete"],

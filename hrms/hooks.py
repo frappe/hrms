@@ -154,10 +154,12 @@ studio_app_boot = {
 
 permission_query_conditions = {
 	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.get_permission_query_conditions",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.get_permission_query_conditions",
 }
 
 has_permission = {
 	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.has_permission",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
 }
 
 # DocType Class
@@ -180,10 +182,7 @@ doc_events = {
 		"on_trash": "hrms.hr.doctype.appointment_letter.appointment_letter.reopen_onboarding_on_unsent",
 	},
 	"User": {
-		"validate": [
-			"erpnext.setup.doctype.employee.employee.validate_employee_role",
-			"hrms.overrides.employee_master.update_approver_user_roles",
-		],
+		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
 		"on_trash": "hrms.hr.doctype.employee_onboarding.employee_onboarding.unlink_deleted_user",
 		"after_rename": "hrms.hr.doctype.employee_onboarding.employee_onboarding.rename_onboarding_user",
 	},

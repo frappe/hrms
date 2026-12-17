@@ -26,6 +26,7 @@ from hrms.hr.doctype.shift_assignment.shift_assignment import has_overlapping_ti
 from hrms.hr.utils import (
 	get_holidays_for_employee,
 	validate_active_employee,
+	validate_date_range_length,
 )
 from hrms.utils.holiday_list import get_holiday_dates_between_range
 
@@ -484,6 +485,7 @@ def get_unmarked_days(
 
 	from_date = max(getdate(from_date), joining_date or getdate(from_date))
 	to_date = min(getdate(to_date), relieving_date or getdate(to_date))
+	validate_date_range_length(from_date, to_date)
 
 	records = frappe.get_all(
 		"Attendance",
@@ -540,6 +542,7 @@ def get_employee_shift(employee: str, for_date: str | date | None = None) -> str
 			"status": "Active",
 			"start_date": ("<=", for_date),
 		},
+		or_filters=[["end_date", ">=", for_date], ["end_date", "is", "not set"]],
 		fields=["shift_type", "start_date"],
 		order_by="start_date desc",
 		limit=1,

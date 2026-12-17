@@ -77,6 +77,7 @@ STANDARD_ACTIVITIES = [
 		"action": "Appointment Letter",
 		"depends_on_action": "Create Employee",
 	},
+	{"activity_name": "Send NDA", "action": "NDA"},
 ]
 
 
@@ -148,6 +149,8 @@ class OnboardingActivities:
 				done = bool(self.user)
 			case "Appointment Letter":
 				done = bool(self.appointment_letter_sent_on)
+			case "NDA":
+				done = bool(self.nda_sent_on)
 			case "Create Employee":
 				reference_name = self.employee
 				done = bool(self.employee)
@@ -265,11 +268,20 @@ class OnboardingActivities:
 			frappe.share.add_docshare(self.doctype, self.name, user, flags={"ignore_share_permission": True})
 
 	def unshare_with_former_assignee(self, user: str | None) -> None:
-		if not user or any(row.user == user for row in self.activities):
+		if not user or any(row.user == user for row in self.activities) or not self.has_permission("share"):
 			return
 
 		share = frappe.db.get_value(
-			"DocShare", {"share_doctype": self.doctype, "share_name": self.name, "user": user}
+			"DocShare",
+			{
+				"share_doctype": self.doctype,
+				"share_name": self.name,
+				"user": user,
+				"read": 1,
+				"write": 0,
+				"submit": 0,
+				"share": 0,
+			},
 		)
 		if share:
 			frappe.delete_doc(
@@ -312,6 +324,8 @@ class OnboardingActivities:
 
 		if is_finished(activity):
 			frappe.throw(_("{0} is already finished").format(activity.activity_name))
+		if user and not self.has_permission("read", user=user):
+			self.check_permission("share")
 		self.hand_over_activity(activity, user or None)
 
 	@frappe.whitelist(methods=["POST"])
@@ -538,6 +552,15 @@ def validate_unique_actions(rows, where: str) -> None:
 		if key in seen:
 			frappe.throw(_("Row #{0}: {1} is already on {2}").format(row.idx, _(row.activity_name), where))
 		seen.add(key)
+
+
+def validate_nda_print_format(print_format: str) -> None:
+	details = frappe.db.get_value("Print Format", print_format, ["doc_type", "disabled"], as_dict=True)
+	if not details or details.doc_type != "Employee Onboarding" or details.disabled:
+		frappe.throw(
+			_("Pick an enabled print format for Employee Onboarding to send as the NDA"),
+			title=_("Invalid Print Format"),
+		)
 
 
 def validate_required_for_employee_creation(rows) -> None:

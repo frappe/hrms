@@ -278,8 +278,7 @@ def update_status(status: str, goals: str | list) -> None:
 def add_tree_node():
 	from frappe.desk.treeview import make_tree_args
 
-	args = frappe.form_dict
-	args = make_tree_args(**args)
+	args = make_tree_args(**{**frappe.form_dict, "doctype": "Goal"})
 
 	if args.parent_goal == "All Goals" or not frappe.db.exists("Goal", args.parent_goal):
 		args.parent_goal = None
