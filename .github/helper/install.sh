@@ -51,7 +51,7 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
         pilot -b frappe-bench set-bench-config mariadb_port 3306
         pilot -b frappe-bench set-bench-config mariadb_admin_user root
         pilot -b frappe-bench set-bench-config mariadb_password root
-        pilot -b frappe-bench init --skip-frontend
+        pilot -b frappe-bench init
 
         cd "$HOME/pilot/benches/frappe-bench" || exit 1
         uv pip install --python env/bin/python -e "apps/frappe[test]"
@@ -76,8 +76,7 @@ cd "$HOME/pilot/benches/frappe-bench" || exit 1
 rm -rf apps/hrms
 
 pilot get-app "${GITHUB_WORKSPACE}" --branch "$GITHUB_SHA" --skip-assets
-mkdir -p sites/assets
-[ -f sites/assets/assets.json ] || echo '{}' > sites/assets/assets.json
+pilot build --apps hrms --force
 
 jq '. + {root_login: "root", root_password: "root"}' \
     sites/common_site_config.json > "${RUNNER_TEMP:-/tmp}/common_site_config.json"
