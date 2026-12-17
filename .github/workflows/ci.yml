@@ -170,7 +170,12 @@ jobs:
           key: ${{ steps.cache-keys.outputs.site_key }}
 
       - name: Run Tests
+        working-directory: /home/runner/pilot/benches/frappe-bench
         run: |
+          pilot -b frappe-bench stop || true
+          for conf in redis_cache redis_queue; do
+            [ -f "config/$conf.conf" ] && redis-server "config/$conf.conf" --daemonize yes
+          done
           coverage_flag=""
           if [ "$WITH_COVERAGE" = "true" ]; then coverage_flag="--coverage"; fi
           pilot -b frappe-bench frappe --site test_site run-tests \
