@@ -99,7 +99,7 @@ def get_payroll_entries(accounts, filters):
 	payroll_filter = [
 		("payment_account", "IN", accounts),
 		("number_of_employees", ">", 0),
-		("Company", "=", filters.company),
+		("company", "=", filters.company),
 	]
 	if filters.to_date:
 		payroll_filter.append(("posting_date", "<", filters.to_date))
@@ -107,7 +107,7 @@ def get_payroll_entries(accounts, filters):
 	if filters.from_date:
 		payroll_filter.append(("posting_date", ">", filters.from_date))
 
-	entries = get_all("Payroll Entry", payroll_filter, ["name", "payment_account"])
+	entries = frappe.get_list("Payroll Entry", payroll_filter, ["name", "payment_account"])
 
 	payment_accounts = [d.payment_account for d in entries]
 	entries = set_company_account(payment_accounts, entries)
@@ -116,7 +116,7 @@ def get_payroll_entries(accounts, filters):
 
 def get_salary_slips(payroll_entries):
 	payroll = [d.name for d in payroll_entries]
-	salary_slips = get_all(
+	salary_slips = frappe.get_list(
 		"Salary Slip",
 		filters=[("payroll_entry", "IN", payroll)],
 		fields=[

@@ -7,8 +7,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.model.workflow import get_workflow_name
-from frappe.query_builder.functions import Sum
-from frappe.utils import cstr, flt, get_link_to_form, today
+from frappe.query_builder.functions import IfNull, Sum
+from frappe.utils import cstr, flt, fmt_money, get_link_to_form, today
 
 import erpnext
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
@@ -118,6 +118,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 		self.calculate_taxes()
 		self.set_status()
 		self.validate_company_and_department()
+		self.validate_expense_approver()
 		if self.task and not self.project:
 			self.project = frappe.db.get_value("Task", self.task, "project")
 
@@ -203,6 +204,14 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 					_("Department {0} does not belong to company: {1}").format(self.department, self.company),
 					exc=MismatchError,
 				)
+
+	def validate_expense_approver(self):
+		if (
+			self.docstatus != 2
+			and not self.expense_approver
+			and frappe.db.get_single_value("HR Settings", "expense_approver_mandatory_in_expense_claim")
+		):
+			frappe.throw(_("Expense Approver is mandatory"))
 
 	def validate_for_self_approval(self):
 		self_expense_approval_not_allowed = frappe.db.get_single_value(
@@ -606,8 +615,52 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 			self.set_base_fields_amount(d, ["advance_paid", "unclaimed_amount"], d.exchange_rate)
 			self.set_base_fields_amount(d, ["allocated_amount"])
 
+		self.validate_scheduled_advance_return(precision)
+
 		if self.total_advance_amount:
 			self.validate_total_advance_amount(precision)
+
+	def validate_scheduled_advance_return(self, precision):
+		"""Prevent claiming an advance amount already scheduled for return via Additional Salary"""
+		from hrms.hr.doctype.employee_advance.employee_advance import get_pending_scheduled_return
+
+		allocated_by_advance = {}
+		for d in self.get("advances"):
+			if flt(d.allocated_amount):
+				allocated_by_advance.setdefault(d.employee_advance, 0)
+				allocated_by_advance[d.employee_advance] += flt(d.allocated_amount)
+
+		for employee_advance, allocated_amount in allocated_by_advance.items():
+			pending_scheduled = get_pending_scheduled_return(employee_advance)
+			if not pending_scheduled:
+				continue
+
+			advance = frappe.db.get_value(
+				"Employee Advance",
+				employee_advance,
+				["paid_amount", "claimed_amount", "return_amount"],
+				as_dict=True,
+			)
+			available_amount = flt(
+				flt(advance.paid_amount)
+				- flt(advance.claimed_amount)
+				- flt(advance.return_amount)
+				- pending_scheduled,
+				precision,
+			)
+
+			if flt(allocated_amount, precision) > max(0, available_amount):
+				frappe.throw(
+					_(
+						"Allocated amount {0} against Employee Advance {1} cannot be greater than {2}, as {3} is already scheduled for return via Additional Salary."
+					).format(
+						frappe.bold(fmt_money(allocated_amount, currency=self.currency)),
+						get_link_to_form("Employee Advance", employee_advance),
+						frappe.bold(fmt_money(max(0, available_amount), currency=self.currency)),
+						frappe.bold(fmt_money(pending_scheduled, currency=self.currency)),
+					),
+					title=_("Advance Scheduled for Return"),
+				)
 
 	def validate_advance_row(self, d, precision):
 		advance_details = frappe.db.get_value(
@@ -736,13 +789,14 @@ def get_outstanding_amount_for_claim(claim):
 
 @frappe.whitelist()
 def get_expense_claim_account_and_cost_center(expense_claim_type: str, company: str) -> dict:
+	frappe.has_permission("Expense Claim Type", "read", throw=True)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
 	data = get_expense_claim_account(expense_claim_type, company)
 	cost_center = erpnext.get_default_cost_center(company)
 
 	return {"account": data.get("account"), "cost_center": cost_center}
 
 
-@frappe.whitelist()
 def get_expense_claim_account(expense_claim_type: str, company: str) -> dict:
 	account = frappe.db.get_value(
 		"Expense Claim Account", {"parent": expense_claim_type, "company": company}, "default_account"
@@ -929,7 +983,7 @@ def get_expense_claim_advances(expense_claim, employee_advance):
 		.select(eca.reference_type, eca.reference_name, Sum(eca.allocated_amount).as_("claimed_amount"))
 		.where(
 			(eca.employee_advance == employee_advance.name)
-			& (eca.reference_name.isin(advance_payment_voucher_nos))
+			& (eca.reference_name.isin(advance_payment_voucher_nos) | (IfNull(eca.reference_name, "") == ""))
 			& (ec.approval_status == "Approved")
 			& (ec.docstatus == 1)
 		)
@@ -937,15 +991,30 @@ def get_expense_claim_advances(expense_claim, employee_advance):
 	).run(as_dict=True)
 
 	claimed_map = {(d.reference_type, d.reference_name): flt(d.claimed_amount) for d in claimed_payments}
+	# claims made before v16 have no payment reference, so count them against the oldest payments first
+	unreferenced_claimed_amount = sum(flt(d.claimed_amount) for d in claimed_payments if not d.reference_name)
+
+	from hrms.hr.doctype.employee_advance.employee_advance import get_pending_scheduled_return
+
+	# amount scheduled for return via Additional Salary is not available for claiming
+	pending_scheduled = get_pending_scheduled_return(employee_advance.name)
 
 	for advance in advance_payments:
 		paid_amount = flt(advance["amount"])
 		claimed_amount = claimed_map.get((advance["voucher_type"], advance["voucher_no"]), 0)
+		legacy_claimed_amount = min(paid_amount - claimed_amount, unreferenced_claimed_amount)
+		claimed_amount += legacy_claimed_amount
+		unreferenced_claimed_amount -= legacy_claimed_amount
 		unclaimed_amount = paid_amount - claimed_amount
 		return_amount = flt(employee_advance.return_amount)
 		allocated_amount = get_allocation_amount(
 			paid_amount=paid_amount, claimed_amount=claimed_amount, return_amount=return_amount
 		)
+
+		if pending_scheduled and allocated_amount > 0:
+			reduction = min(allocated_amount, pending_scheduled)
+			allocated_amount -= reduction
+			pending_scheduled -= reduction
 
 		expense_claim.append(
 			"advances",

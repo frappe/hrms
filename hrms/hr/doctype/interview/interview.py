@@ -7,8 +7,17 @@ import datetime
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.query_builder.functions import Avg
-from frappe.utils import cint, cstr, get_datetime, get_link_to_form, get_time, getdate, nowtime
+from frappe.query_builder.functions import Avg, Coalesce
+from frappe.utils import (
+	cint,
+	cstr,
+	get_datetime,
+	get_email_addresses,
+	get_link_to_form,
+	get_time,
+	getdate,
+	nowtime,
+)
 
 
 class DuplicateInterviewRoundError(frappe.ValidationError):
@@ -111,6 +120,10 @@ class Interview(Document):
 	def reschedule_interview(
 		self, scheduled_on: datetime.date, from_time: datetime.time, to_time: datetime.time
 	) -> None:
+		self.check_permission("write")
+		if self.docstatus != 0:
+			frappe.throw(_("Only draft interviews can be rescheduled"), title=_("Not Allowed"))
+
 		if (
 			getdate(scheduled_on) == getdate(self.scheduled_on)
 			and get_time(from_time) == get_time(self.from_time)
@@ -172,9 +185,11 @@ def get_recipients(name, for_feedback=0):
 		feedback_given_interviewers = frappe.get_all(
 			"Interview Feedback", filters={"interview": name, "docstatus": 1}, pluck="interviewer"
 		)
-		recipients = [d for d in interviewers if d not in feedback_given_interviewers]
+		recipients = list(
+			get_email_addresses(d for d in interviewers if d not in feedback_given_interviewers)
+		)
 	else:
-		recipients = interviewers
+		recipients = list(get_email_addresses(interviewers))
 		recipients.append(frappe.db.get_value("Job Applicant", interview.job_applicant, "email_id"))
 
 	return recipients
@@ -187,6 +202,7 @@ def get_feedback(interview: str) -> list[dict]:
 
 	interview_feedback = frappe.qb.DocType("Interview Feedback")
 	employee = frappe.qb.DocType("Employee")
+	user = frappe.qb.DocType("User")
 
 	return (
 		frappe.qb.from_(interview_feedback)
@@ -196,11 +212,13 @@ def get_feedback(interview: str) -> list[dict]:
 			interview_feedback.interviewer.as_("user"),
 			interview_feedback.feedback,
 			(interview_feedback.average_rating * 5).as_("total_score"),
-			employee.employee_name.as_("reviewer_name"),
+			Coalesce(employee.employee_name, user.full_name).as_("reviewer_name"),
 			employee.designation.as_("reviewer_designation"),
 		)
 		.left_join(employee)
 		.on(interview_feedback.interviewer == employee.user_id)
+		.left_join(user)
+		.on(interview_feedback.interviewer == user.name)
 		.where((interview_feedback.interview == interview) & (interview_feedback.docstatus == 1))
 		.orderby(interview_feedback.creation)
 	).run(as_dict=True)
@@ -390,6 +408,7 @@ def create_interview_feedback(data: str | dict, interview_name: str, interviewer
 def get_interviewer_list(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Interview", "read", throw=True)
 	filters = [
 		["Has Role", "parent", "like", f"%{txt}%"],
 		["Has Role", "role", "=", "interviewer"],

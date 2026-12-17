@@ -1,1 +1,2 @@
 hrms/patches/post_install/
+hrms/hr/doctype/leave_ledger_entry/leave_ledger_entry.json

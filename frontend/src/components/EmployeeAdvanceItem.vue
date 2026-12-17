@@ -18,13 +18,13 @@
 					{{ formatCurrency(props.doc.advance_amount, props.doc.currency) }}
 				</div>
 				<div class="text-xs font-normal text-gray-500">
-					<span>
+					<bdi>
 						{{ __(props.doc.purpose) }}
-					</span>
+					</bdi>
 					<span class="whitespace-pre"> &middot; </span>
-					<span class="whitespace-nowrap">
+					<bdi class="whitespace-nowrap">
 						{{ postingDate }}
-					</span>
+					</bdi>
 				</div>
 			</div>
 		</template>
@@ -37,13 +37,13 @@
 
 <script setup>
 import { FeatherIcon, Badge } from "frappe-ui"
-import { computed, inject } from "vue"
+import { computed } from "vue"
 
 import ListItem from "@/components/ListItem.vue"
 import EmployeeAdvanceIcon from "@/components/icons/EmployeeAdvanceIcon.vue"
 import { formatCurrency } from "@/utils/formatters"
+import { formatListDate } from "@/utils/dayjs"
 
-const dayjs = inject("$dayjs")
 const props = defineProps({
 	doc: {
 		type: Object,
@@ -68,7 +68,7 @@ const colorMap = {
 }
 
 const postingDate = computed(() => {
-	return dayjs(props.doc.posting_date).format("D MMM")
+	return formatListDate(props.doc.posting_date)
 })
 
 const status = computed(() => {

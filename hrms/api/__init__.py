@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model import get_permitted_fields
+from frappe.model.meta import get_parent_dt
 from frappe.model.workflow import get_workflow_name
 from frappe.query_builder import Order
 from frappe.utils import add_days, date_diff, getdate, strip_html
@@ -31,7 +32,7 @@ SUPPORTED_FIELD_TYPES = [
 def get_current_user_info() -> dict:
 	current_user = frappe.session.user
 	user = frappe.db.get_value(
-		"User", current_user, ["name", "first_name", "full_name", "user_image"], as_dict=True
+		"User", current_user, ["name", "email", "first_name", "full_name", "user_image"], as_dict=True
 	)
 	user["roles"] = frappe.get_roles(current_user)
 
@@ -105,6 +106,7 @@ def get_hr_settings() -> dict:
 		allow_geolocation_tracking=settings.allow_geolocation_tracking,
 		prevent_self_leave_approval=settings.prevent_self_leave_approval,
 		enable_multi_currency_expense_claim=settings.enable_multi_currency_expense_claim,
+		emp_created_by=settings.emp_created_by,
 	)
 
 
@@ -140,6 +142,9 @@ def are_push_notifications_enabled() -> bool:
 # Attendance
 @frappe.whitelist()
 def get_attendance_calendar_events(from_date: str, to_date: str) -> dict[str, str]:
+	from hrms.hr.utils import validate_date_range_length
+
+	validate_date_range_length(from_date, to_date)
 	employee = get_current_employee()
 	holidays = get_holidays_for_calendar(employee, from_date, to_date)
 	attendance = get_attendance_for_calendar(employee, from_date, to_date)
@@ -271,7 +276,14 @@ def get_filters(
 				"Leave Application": "leave_approver",
 				"Expense Claim": "expense_approver",
 			}
-			filters.status = "Open" if doctype == "Leave Application" else "Draft"
+			# an approved or rejected request stays a draft until the approver submits it
+			draft_statuses = {
+				"Shift Request": ["Draft", "Approved", "Rejected"],
+				"Leave Application": ["Open", "Approved", "Rejected"],
+				# its approval is tracked in approval_status, a draft's status is always Draft
+				"Expense Claim": ["Draft"],
+			}
+			filters.status = ("in", draft_statuses[doctype])
 			if approver_id:
 				filters[approver_field_map[doctype]] = approver_id
 	else:
@@ -301,13 +313,20 @@ def get_shift_request_approvers(employee: str) -> str | list[str]:
 				"approver",
 			)
 
-	shift_request_approver_name = frappe.db.get_value("User", shift_request_approver, "full_name", cache=True)
+	shift_request_approver_name, shift_request_approver_email = frappe.db.get_value(
+		"User", shift_request_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 
 	if shift_request_approver and shift_request_approver not in [
 		approver.name for approver in department_approvers
 	]:
 		department_approvers.insert(
-			0, {"name": shift_request_approver, "full_name": shift_request_approver_name}
+			0,
+			{
+				"name": shift_request_approver,
+				"full_name": shift_request_approver_name,
+				"email": shift_request_approver_email,
+			},
 		)
 
 	return department_approvers
@@ -452,11 +471,15 @@ def get_leave_approval_details(employee: str) -> dict:
 			"approver",
 		)
 
-	leave_approver_name = frappe.db.get_value("User", leave_approver, "full_name", cache=True)
+	leave_approver_name, leave_approver_email = frappe.db.get_value(
+		"User", leave_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "leave_approvers")
 
 	if leave_approver and leave_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": leave_approver, "full_name": leave_approver_name})
+		department_approvers.append(
+			{"name": leave_approver, "full_name": leave_approver_name, "email": leave_approver_email}
+		)
 
 	return dict(
 		leave_approver=leave_approver,
@@ -489,7 +512,7 @@ def get_department_approvers(department: str, parentfield: str) -> list[str]:
 		frappe.qb.from_(User)
 		.join(Approver)
 		.on(Approver.approver == User.name)
-		.select(User.name.as_("name"), User.full_name.as_("full_name"))
+		.select(User.name.as_("name"), User.full_name.as_("full_name"), User.email.as_("email"))
 		.where((Approver.parent.isin(departments)) & (Approver.parentfield == parentfield))
 	).run(as_dict=True)
 
@@ -604,14 +627,13 @@ def get_expense_claim_summary() -> dict:
 
 @frappe.whitelist()
 def get_expense_type_description(expense_type: str) -> str:
+	frappe.has_permission("Expense Claim Type", "read", throw=True)
 	return frappe.db.get_value("Expense Claim Type", expense_type, "description")
 
 
 @frappe.whitelist()
 def get_expense_claim_types() -> list[dict]:
-	ClaimType = frappe.qb.DocType("Expense Claim Type")
-
-	return (frappe.qb.from_(ClaimType).select(ClaimType.name, ClaimType.description)).run(as_dict=True)
+	return frappe.get_list("Expense Claim Type", fields=["name", "description"])
 
 
 @frappe.whitelist()
@@ -630,11 +652,15 @@ def get_expense_approval_details(employee: str) -> dict:
 			"approver",
 		)
 
-	expense_approver_name = frappe.db.get_value("User", expense_approver, "full_name", cache=True)
+	expense_approver_name, expense_approver_email = frappe.db.get_value(
+		"User", expense_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "expense_approvers")
 
 	if expense_approver and expense_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": expense_approver, "full_name": expense_approver_name})
+		department_approvers.append(
+			{"name": expense_approver, "full_name": expense_approver_name, "email": expense_approver_email}
+		)
 
 	return dict(
 		expense_approver=expense_approver,
@@ -710,7 +736,9 @@ def get_company_cost_center_and_expense_account(company: str) -> dict:
 # Form View APIs
 @frappe.whitelist()
 def get_doctype_fields(doctype: str) -> list[dict]:
-	fields = frappe.get_meta(doctype).fields
+	meta = frappe.get_meta(doctype)
+	frappe.has_permission(get_parent_dt(doctype) if meta.istable else doctype, "read", throw=True)
+	fields = meta.fields
 	return [
 		field
 		for field in fields
@@ -747,23 +775,23 @@ def upload_base64_file(
 
 	from frappe.handler import ALLOWED_MIMETYPES
 
+	frappe.has_permission(dt, "write", dn, throw=True)
+
 	decoded_content = base64.b64decode(content)
 	content_type = guess_type(filename)[0]
 	if content_type not in ALLOWED_MIMETYPES:
 		frappe.throw(_("You can only upload JPG, PNG, PDF, TXT or Microsoft documents."))
 
+	file_content = decoded_content
 	if content_type.startswith("image/jpeg"):
-		# transpose the image according to the orientation tag, and remove the orientation data
 		with Image.open(io.BytesIO(decoded_content)) as image:
-			transpose_img = ImageOps.exif_transpose(image)
-			# convert the image back to bytes
-			file_content = io.BytesIO()
-			transpose_img.save(file_content, format="JPEG")
-			file_content = file_content.getvalue()
-	else:
-		file_content = decoded_content
-
-	frappe.has_permission(dt, "write", dn, throw=True)
+			if image.width * image.height <= Image.MAX_IMAGE_PIXELS:
+				# transpose the image according to the orientation tag, and remove the orientation data
+				transpose_img = ImageOps.exif_transpose(image)
+				# convert the image back to bytes
+				file_content = io.BytesIO()
+				transpose_img.save(file_content, format="JPEG")
+				file_content = file_content.getvalue()
 
 	return frappe.get_doc(
 		{
@@ -811,6 +839,7 @@ def _download_pdf(doctype: str, docname: str) -> str:
 # Workflow
 @frappe.whitelist()
 def get_workflow(doctype: str) -> dict:
+	frappe.has_permission(doctype, "read", throw=True)
 	workflow = get_workflow_name(doctype)
 	if not workflow:
 		return frappe._dict()
