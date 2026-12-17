@@ -124,13 +124,6 @@ jobs:
               restore-keys: |
                 ${{ runner.os }}-uv-pip-
 
-          - name: Restore site snapshot cache
-            id: site-cache
-            uses: actions/cache/restore@v4
-            with:
-              path: /home/runner/.cache/hrms-mariadb-site
-              key: ${{ steps.cache-keys.outputs.site_key }}
-
           - name: Restore test timings
             uses: actions/cache/restore@v4
             with:
@@ -160,25 +153,10 @@ jobs:
         run: bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
         env:
           INSTALL_STAGE: site
-          SITE_HIT: ${{ steps.site-cache.outputs.cache-hit }}
-
-      - name: Save site snapshot cache
-        if: matrix.container == 1 && steps.site-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: /home/runner/.cache/hrms-mariadb-site
-          key: ${{ steps.cache-keys.outputs.site_key }}
 
       - name: Run Tests
         working-directory: /home/runner/pilot/benches/frappe-bench
         run: |
-          pilot -b frappe-bench stop || true
-          sleep 1
-          for service in cache queue; do
-            redis-server "config/redis_${service}.conf" > "$RUNNER_TEMP/redis-${service}.log" 2>&1 &
-            url=$(jq -r ".redis_${service}" sites/common_site_config.json)
-            timeout 15 bash -c 'until redis-cli -u "$1" ping | grep -qx PONG; do sleep 0.5; done' _ "$url"
-          done
           coverage_flag=""
           if [ "$WITH_COVERAGE" = "true" ]; then coverage_flag="--coverage"; fi
           pilot -b frappe-bench frappe --site test_site run-tests \
