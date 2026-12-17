@@ -95,9 +95,11 @@ if [ "${SITE_HIT:-false}" = "true" ] && [ -f "$snapshot_dir/dump.sql" ] && [ -d 
     db_pass=$(jq -r '.db_password' "sites/$site_name/site_config.json")
     mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "CREATE DATABASE IF NOT EXISTS \`${db_name}\`; CREATE USER IF NOT EXISTS '${db_name}'@'%' IDENTIFIED BY '${db_pass}'; GRANT ALL PRIVILEGES ON \`${db_name}\`.* TO '${db_name}'@'%'; FLUSH PRIVILEGES;"
     mariadb --host 127.0.0.1 --port 3306 -u root -proot "$db_name" < "$snapshot_dir/dump.sql"
+    pilot frappe --site "$site_name" disable-scheduler
     pilot frappe --site "$site_name" migrate
 else
     pilot new-site "$site_name" --admin-password admin --apps frappe payments erpnext lending hrms --skip-assets
+    pilot frappe --site "$site_name" disable-scheduler
     jq '. + {
         allow_tests: true,
         use_mysqlclient: 1,
