@@ -251,8 +251,8 @@ const submitLog = async () => {
 				title: __("Check-in updated"),
 				text:
 					shownAction === "IN"
-						? __("You are already checked in. Tap Check Out.")
-						: __("You are already checked out. Tap Check In."),
+						? __("You are already checked in. Use Check Out.")
+						: __("You are already checked out. Use Check In."),
 				icon: "info",
 				position: "bottom-center",
 			})

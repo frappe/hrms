@@ -145,8 +145,8 @@ async function is_checkin_allowed(listview, next) {
 	frappe.msgprint({
 		message:
 			state.next_log_type === "OUT"
-				? __("You are already checked in. Tap Check Out.")
-				: __("You are already checked out. Tap Check In."),
+				? __("You are already checked in. Use Check Out.")
+				: __("You are already checked out. Use Check In."),
 		title: __("Check-in updated"),
 		indicator: "orange",
 	});
