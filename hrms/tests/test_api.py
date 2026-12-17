@@ -1,14 +1,19 @@
+from datetime import timedelta
+
 import frappe
+from frappe.utils import now_datetime
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.api import (
+	get_checkin_state,
 	get_company_currencies,
 	get_expense_approval_details,
 	get_holidays_for_employee,
 	get_leave_approval_details,
 	get_shift_request_approvers,
 )
+from hrms.hr.doctype.employee_checkin.test_employee_checkin import make_checkin
 from hrms.overrides.employee_master import get_timeline_data
 from hrms.tests.utils import HRMSTestSuite, make_company_restricted_user
 from hrms.utils.holiday_list import get_holiday_list_for_employee
@@ -118,3 +123,40 @@ class TestAPI(HRMSTestSuite):
 		}
 		self.assertLessEqual(set(pending_leaves), leaves)
 		self.assertNotIn(withdrawn_leave.name, leaves)
+
+	def test_get_checkin_state(self):
+		user = "test_checkin_state@example.com"
+		employee = make_employee(user, company="_Test Company")
+		time = now_datetime().replace(microsecond=0)
+
+		def get_state():
+			frappe.set_user(user)
+			try:
+				return get_checkin_state()
+			finally:
+				frappe.set_user("Administrator")
+
+		self.assertEqual(get_state(), {"last_log": None, "next_log_type": "IN"})
+
+		make_checkin(employee, time - timedelta(hours=8), log_type="IN")
+		state = get_state()
+		self.assertEqual(state["last_log"].log_type, "IN")
+		self.assertEqual(state["next_log_type"], "OUT")
+
+		make_checkin(employee, time - timedelta(hours=4), log_type="OUT")
+		self.assertEqual(get_state()["next_log_type"], "IN")
+
+		# same time: the log created last wins
+		make_checkin(employee, time, log_type="IN")
+		make_checkin(employee, time, log_type="OUT")
+		state = get_state()
+		self.assertEqual(state["last_log"].log_type, "OUT")
+		self.assertEqual(state["next_log_type"], "IN")
+
+		# another employee's logs are not used
+		other_employee = make_employee("test_checkin_state_other@example.com", company="_Test Company")
+		make_checkin(other_employee, time + timedelta(hours=1), log_type="IN")
+		self.assertEqual(get_state()["next_log_type"], "IN")
+
+		frappe.set_user("Administrator")
+		self.assertRaisesRegex(frappe.PermissionError, "Employee not found", get_checkin_state)
