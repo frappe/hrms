@@ -18,6 +18,7 @@ from hrms.hr.doctype.employee_advance.employee_advance import (
 )
 from hrms.payroll.doctype.payroll_entry.payroll_entry import (
 	PayrollEntry,
+	employee_query,
 	get_end_date,
 	get_start_end_dates,
 	set_match_conditions,
@@ -36,7 +37,7 @@ from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 	make_salary_structure,
 )
 from hrms.tests.test_utils import create_department
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
 from hrms.utils import get_date_range
 
 
@@ -919,6 +920,28 @@ class TestPayrollEntry(HRMSTestSuite):
 		payroll_entry.submit_salary_slips()
 		assert_salary_slips_accrued(self, payroll_entry)
 
+	def test_bank_entry_without_payment_account(self):
+		company_doc = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("test_employee13@payroll.com", company=company_doc.name)
+		setup_salary_structure(employee, company_doc)
+
+		dates = get_start_end_dates("Monthly", nowdate())
+		payroll_entry = get_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=company_doc.default_payroll_payable_account,
+			currency=company_doc.default_currency,
+			company=company_doc.name,
+			cost_center="Main - _TC",
+		)
+		payroll_entry.submit()
+		payroll_entry.submit_salary_slips()
+
+		payroll_entry.db_set("payment_account", None)
+		payroll_entry.reload()
+
+		self.assertRaises(frappe.ValidationError, payroll_entry.make_bank_entry)
+
 	@if_lending_app_installed
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0}
@@ -1501,6 +1524,29 @@ class TestPayrollEntry(HRMSTestSuite):
 		self.assertIn("'A'", query_sql)
 		self.assertNotIn("Employee Grade", query_sql)
 		self.assertNotIn("Unknown Doctype", query_sql)
+
+	def test_employee_query_searches_only_permitted_employee_fields(self):
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("employee_query_search@payroll.com", company=company.name)
+		frappe.db.set_value("Employee", employee, "ctc", 424242)
+		setup_salary_structure(employee, company)
+		dates = get_start_end_dates("Monthly", nowdate())
+		filters = {
+			"company": company.name,
+			"currency": company.default_currency,
+			"payroll_frequency": "Monthly",
+			"salary_slip_based_on_timesheet": 0,
+			"payroll_payable_account": company.default_payroll_payable_account,
+			"start_date": dates.start_date,
+			"end_date": dates.end_date,
+		}
+
+		employees = employee_query("Employee", "employee_query_search", "name", 0, 20, filters)
+		self.assertIn(employee, [row[0] for row in employees])
+		self.assertEqual(employee_query("Employee", "424242", "ctc", 0, 20, filters), [])
+
+		with self.set_user(make_user("employee_query_outsider@example.com", "Website Manager")):
+			self.assertRaises(frappe.PermissionError, employee_query, "Employee", "", "name", 0, 20, filters)
 
 
 def get_payroll_entry(**args):

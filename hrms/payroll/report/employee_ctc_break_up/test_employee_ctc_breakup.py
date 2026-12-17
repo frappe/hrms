@@ -10,8 +10,8 @@ from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 	create_salary_structure_assignment,
 	make_salary_structure,
 )
-from hrms.payroll.report.employee_ctc_break_up.employee_ctc_break_up import SalaryBreakupReport
-from hrms.tests.utils import HRMSTestSuite
+from hrms.payroll.report.employee_ctc_break_up.employee_ctc_break_up import SalaryBreakupReport, execute
+from hrms.tests.utils import HRMSTestSuite, make_company_restricted_user
 
 
 class TestEmployeeCTCBreakup(HRMSTestSuite):
@@ -339,3 +339,39 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 		salary_structure_assignment.save()
 		ctc_breakup = SalaryBreakupReport(employee, salary_structure_assignment.name)
 		self.assertEqual(ctc_breakup.ctc, 1116000)
+
+	def test_report_needs_read_access_to_the_employee(self):
+		employee = make_employee("test_ctc_access@example.com", company="_Test Company")
+		salary_structure = make_salary_structure("Test CTC Breakup", payroll_frequency="Monthly")
+		assignment = create_salary_structure_assignment(
+			employee, salary_structure.name, base=60000, from_date=get_year_start(getdate())
+		)
+		assignment.ctc = 1116000
+		assignment.save()
+		filters = {"employee": employee, "salary_structure_assignment": assignment.name}
+
+		self.assertTrue(execute(filters)[1])
+
+		user = make_company_restricted_user(
+			"test_ctc_access_hr@example.com", "_Test Company with perpetual inventory", "HR User"
+		)
+		with self.set_user(user):
+			self.assertRaises(frappe.PermissionError, execute, filters)
+
+	def test_profile_card_shows_employee_details_as_text(self):
+		employee = make_employee("test_ctc_card@example.com", company="_Test Company")
+		frappe.db.set_value(
+			"Employee",
+			employee,
+			{"employee_name": "<img src=x onerror=alert(1)//", "image": "/files/a.png onerror=alert(2)"},
+		)
+		salary_structure = make_salary_structure("Test CTC Breakup", payroll_frequency="Monthly")
+		assignment = create_salary_structure_assignment(
+			employee, salary_structure.name, base=60000, from_date=get_year_start(getdate())
+		)
+
+		message = SalaryBreakupReport(employee, assignment.name).get_message()
+
+		self.assertIn("&lt;img src=x onerror=alert(1)//", message)
+		self.assertIn('src="/files/a.png onerror=alert(2)"', message)
+		self.assertNotIn("<img src=x", message)

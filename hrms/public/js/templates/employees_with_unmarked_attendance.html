@@ -22,8 +22,8 @@
 	<tbody>
 		{% for item in data %}
 			<tr>
-				<td class="text-left"> {{ item.employee }} </td>
-				<td class="text-left"> {{ item.employee_name }} </td>
+				<td class="text-left"> {{ frappe.utils.escape_html(item.employee) }} </td>
+				<td class="text-left"> {{ frappe.utils.escape_html(item.employee_name) }} </td>
 				<td class="text-left"> {{ item.unmarked_days }} </td>
 			</tr>
 		{% } %}

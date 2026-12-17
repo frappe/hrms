@@ -10,7 +10,7 @@ from frappe.utils import add_days, comma_or, date_diff, format_date, get_link_to
 from erpnext.setup.doctype.employee.employee import is_holiday
 
 import hrms
-from hrms.hr.utils import validate_active_employee, validate_dates
+from hrms.hr.utils import validate_active_employee, validate_date_range_length, validate_dates
 
 
 class OverlappingAttendanceRequestError(frappe.ValidationError):
@@ -44,6 +44,7 @@ class AttendanceRequest(Document):
 	def validate(self):
 		validate_active_employee(self.employee)
 		validate_dates(self, self.from_date, self.to_date, False)
+		validate_date_range_length(self.from_date, self.to_date)
 		self.validate_shifts()
 		self.validate_half_day()
 		self.validate_request_overlap()
@@ -400,6 +401,7 @@ class AttendanceRequest(Document):
 
 	@frappe.whitelist()
 	def get_attendance_warnings(self) -> list:
+		validate_date_range_length(self.from_date, self.to_date)
 		attendance_warnings = []
 		request_days = date_diff(self.to_date, self.from_date) + 1
 

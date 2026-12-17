@@ -58,3 +58,15 @@ class PWANotification(Document):
 			return f"{base_url}/expense-claims/{self.reference_document_name}"
 
 		return base_url
+
+
+def get_permission_query_conditions(user: str | None = None) -> str:
+	user = user or frappe.session.user
+	if "System Manager" in frappe.get_roles(user):
+		return ""
+	return f"`tabPWA Notification`.`to_user` = {frappe.db.escape(user)}"
+
+
+def has_permission(doc, ptype: str | None = None, user: str | None = None) -> bool:
+	user = user or frappe.session.user
+	return "System Manager" in frappe.get_roles(user) or doc.to_user == user
