@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 import frappe
 from frappe.email.doctype.email_template.email_template import get_email_template
+from frappe.tests.classes.context_managers import freeze_time
 from frappe.utils import add_days, get_weekday, getdate, nowdate
 
 from erpnext.setup.doctype.designation.test_designation import create_designation
@@ -182,6 +183,61 @@ class TestJobOffer(HRMSTestSuite):
 			self.assertRaises(frappe.ValidationError, job_offer.save)
 			job_offer.reload()
 		self.assertEqual(job_offer.status, "Awaiting Response")
+
+	def test_accepted_on_is_the_day_the_offer_was_accepted(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(status="Awaiting Response")
+		job_offer.submit()
+		self.assertIsNone(job_offer.accepted_on)
+
+		accepted_day = getdate(f"{getdate().year}-03-10")
+		with freeze_time(accepted_day):
+			job_offer.status = "Accepted"
+			job_offer.save()
+		self.assertEqual(job_offer.accepted_on, accepted_day)
+
+		job_offer.save()
+		self.assertEqual(job_offer.accepted_on, accepted_day, "a later save moved the day")
+
+		job_offer.status = "Awaiting Response"
+		job_offer.save()
+		self.assertIsNone(job_offer.accepted_on)
+
+	def test_draft_offer_accepted_gets_accepted_on(self):
+		job_offer = create_job_offer(status="Accepted")
+		job_offer.insert()
+		self.assertEqual(job_offer.accepted_on, getdate())
+
+	def test_patch_fills_accepted_on_from_the_change_history(self):
+		from hrms.patches.v16_0.set_job_offer_accepted_on import execute
+
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		with_history, without_history = (
+			create_job_offer(
+				applicant_name=name,
+				applicant_email=f"{name.lower().replace(' ', '.')}@example.com",
+				status="Accepted",
+			)
+			for name in ("Priya Nair", "Rahul Mehta")
+		)
+		for offer in (with_history, without_history):
+			offer.submit()
+			offer.db_set("accepted_on", None)
+
+		accepted_day = getdate(f"{getdate().year}-03-10")
+		with freeze_time(accepted_day):
+			frappe.get_doc(
+				{
+					"doctype": "Version",
+					"ref_doctype": "Job Offer",
+					"docname": with_history.name,
+					"data": frappe.as_json({"changed": [["status", "Awaiting Response", "Accepted"]]}),
+				}
+			).insert(ignore_permissions=True)
+
+		execute()
+		self.assertEqual(frappe.db.get_value("Job Offer", with_history.name, "accepted_on"), accepted_day)
+		self.assertIsNone(frappe.db.get_value("Job Offer", without_history.name, "accepted_on"))
 
 	def test_job_offer_without_job_applicant(self):
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)

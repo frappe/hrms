@@ -16,6 +16,7 @@
   "offer_date",
   "offer_valid_till",
   "status",
+  "accepted_on",
   "role_section",
   "company",
   "department",
@@ -133,6 +134,17 @@
    "options": "Draft\nReady to Send\nAwaiting Response\nAccepted\nRejected\nCancelled",
    "print_hide": 1,
    "read_only_depends_on": "eval:doc.docstatus == 0"
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:doc.accepted_on",
+   "description": "The day the candidate accepted the offer",
+   "fieldname": "accepted_on",
+   "fieldtype": "Date",
+   "label": "Accepted On",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
   },
   {
    "fieldname": "offer_date",
@@ -515,7 +527,7 @@
  "icon": "handshake",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-15 13:00:00.000000",
+ "modified": "2026-12-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Job Offer",
