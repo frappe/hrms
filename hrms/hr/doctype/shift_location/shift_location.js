@@ -3,10 +3,7 @@
 
 frappe.ui.form.on("Shift Location", {
 	refresh: async (frm) => {
-		const allow_geolocation_tracking = await frappe.db.get_single_value(
-			"HR Settings",
-			"allow_geolocation_tracking",
-		);
+		const { allow_geolocation_tracking } = await frappe.xcall("hrms.api.get_hr_settings");
 
 		if (!allow_geolocation_tracking)
 			hide_field([
