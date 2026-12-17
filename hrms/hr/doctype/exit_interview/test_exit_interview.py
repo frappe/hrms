@@ -61,6 +61,7 @@ class TestExitInterview(HRMSTestSuite):
 		frappe.db.set_value("Employee", employee, "relieving_date", getdate())
 
 		interview = create_exit_interview(employee)
+		frappe.db.delete("Email Queue")
 		send_exit_questionnaire([interview])
 
 		email_queue = frappe.db.get_all("Email Queue", ["name", "message"], limit=1)
