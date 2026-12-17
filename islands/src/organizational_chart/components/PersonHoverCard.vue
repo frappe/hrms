@@ -42,7 +42,7 @@ const away = computed(() => (props.person.leave?.half_day ? "" : leave_label(pro
 					<span class="lucide-mail size-3.5 text-ink-gray-5" aria-hidden="true" />
 					<span class="truncate">{{ person.email }}</span>
 				</div>
-				<div v-if="away" class="flex items-center gap-2 text-ink-blue-7">
+				<div v-if="away" class="flex items-center gap-2 text-ink-amber-7">
 					<span class="lucide-tree-palm size-3.5" aria-hidden="true" />
 					{{ away }}
 				</div>

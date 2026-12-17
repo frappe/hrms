@@ -22,15 +22,21 @@ const selected = computed(() => chart.selected.value === props.node.id);
 		:aria-pressed="selected"
 		@click="chart.select(node.id)"
 	>
-		<span class="relative flex shrink-0">
+		<span class="relative flex shrink-0 bg-[inherit]">
 			<Avatar :image="node.image" :label="node.name" size="lg" />
+			<!-- the ring takes the card's colour, so the badge is cut out of the photo -->
 			<span
 				v-if="on_leave"
-				class="absolute -bottom-0.5 -end-0.5 rounded-full bg-surface-base p-0.5"
+				class="absolute -bottom-0.5 -end-0.5 rounded-full bg-[inherit] p-px"
+				role="img"
 				:title="on_leave"
 				:aria-label="on_leave"
 			>
-				<span class="block size-2 rounded-full bg-surface-blue-5" />
+				<span
+					class="flex size-2.5 items-center justify-center rounded-full bg-surface-amber-2"
+				>
+					<span class="lucide-tree-palm size-2 text-ink-amber-7" aria-hidden="true" />
+				</span>
 			</span>
 		</span>
 		<span class="min-w-0 flex-1">
