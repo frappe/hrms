@@ -154,10 +154,8 @@ async function is_checkin_allowed(listview, next) {
 }
 
 async function start_checkin(listview, next) {
-	const time = frappe.datetime.now_datetime();
-
 	if (!listview.track_geolocation) {
-		return submit_checkin(listview, next, time);
+		return submit_checkin(listview, next);
 	}
 
 	let coordinates;
@@ -187,10 +185,10 @@ async function start_checkin(listview, next) {
 		});
 	}
 
-	confirm_checkin_location(listview, next, time, coordinates);
+	confirm_checkin_location(listview, next, coordinates);
 }
 
-function confirm_checkin_location(listview, next, time, coordinates) {
+function confirm_checkin_location(listview, next, coordinates) {
 	const geojson = JSON.stringify({
 		type: "FeatureCollection",
 		features: [
@@ -213,7 +211,7 @@ function confirm_checkin_location(listview, next, time, coordinates) {
 				label: __("Time"),
 				fieldtype: "Datetime",
 				read_only: 1,
-				default: time,
+				default: frappe.datetime.now_datetime(),
 			},
 			{ fieldtype: "Section Break", hide_border: 1 },
 			{
@@ -243,7 +241,7 @@ function confirm_checkin_location(listview, next, time, coordinates) {
 		primary_action_label: __("Confirm {0}", [next.label]),
 		primary_action_loading_label: next.working_label,
 		primary_action: async () => {
-			const checkin = await submit_checkin(listview, next, time, coordinates);
+			const checkin = await submit_checkin(listview, next, coordinates);
 			if (checkin || listview.next_checkin?.log_type !== next.log_type) dialog.hide();
 		},
 	});
@@ -252,7 +250,7 @@ function confirm_checkin_location(listview, next, time, coordinates) {
 	dialog.show();
 }
 
-async function submit_checkin(listview, next, time, coordinates) {
+async function submit_checkin(listview, next, coordinates) {
 	if (listview.checkin_in_progress) return;
 	listview.checkin_in_progress = true;
 
@@ -263,7 +261,7 @@ async function submit_checkin(listview, next, time, coordinates) {
 			doctype: "Employee Checkin",
 			employee: listview.checkin_employee.name,
 			log_type: next.log_type,
-			time: time,
+			time: frappe.datetime.now_datetime(),
 			...(coordinates || {}),
 		});
 
