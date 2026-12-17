@@ -76,32 +76,33 @@ jobs:
           - name: Add to Hosts
             run: echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
 
-          - name: Compute cache keys
-            id: cache-keys
-            env:
-              FRAPPE_USER: ${{ github.event.inputs.user }}
-              FRAPPE_BRANCH: ${{ github.event.inputs.branch }}
-            run: |
-              githubbranch=${GITHUB_BASE_REF:-${GITHUB_REF##*/}}
-              frappeuser=${FRAPPE_USER:-"frappe"}
-              resolve_sha() {
-                local repo="$1" candidate="$2" sha=""
-                if [ -n "$candidate" ]; then
-                  sha=$(git ls-remote "https://github.com/${frappeuser}/${repo}" "refs/heads/$candidate" 2>/dev/null | awk '{print substr($1,1,12)}')
-                fi
-                if [ -z "$sha" ]; then
-                  sha=$(git ls-remote "https://github.com/${frappeuser}/${repo}" "refs/heads/develop" 2>/dev/null | awk '{print substr($1,1,12)}')
-                fi
-                echo "${sha:-develop}"
-              }
-              f_sha=$(resolve_sha frappe "${FRAPPE_BRANCH:-$githubbranch}")
-              e_sha=$(resolve_sha erpnext "$githubbranch")
-              p_sha=$(resolve_sha payments "${githubbranch%"-hotfix"}")
-              l_sha=$(resolve_sha lending develop)
-              deps_hash=$(sha256sum pyproject.toml | awk '{print substr($1,1,16)}')
-              schema_hash=$(git ls-files -s -- 'hrms/**/doctype/**/*.json' 'hrms/patches.txt' 'hrms/hooks.py' | sha256sum | awk '{print substr($1,1,16)}')
-              echo "bench_key=hrms-bench-v4-${{ runner.os }}-py3.14-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${deps_hash}" >> "$GITHUB_OUTPUT"
-              echo "site_key=hrms-site-v2-${{ runner.os }}-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${schema_hash}" >> "$GITHUB_OUTPUT"
+      - name: Compute cache keys
+        id: cache-keys
+        env:
+          FRAPPE_USER: ${{ github.event.inputs.user }}
+          FRAPPE_BRANCH: ${{ github.event.inputs.branch }}
+        run: |
+          githubbranch=${GITHUB_BASE_REF:-${GITHUB_REF##*/}}
+          frappeuser=${FRAPPE_USER:-"frappe"}
+          resolve_sha() {
+            local repo="$1" candidate="$2" sha=""
+            if [ -n "$candidate" ]; then
+              sha=$(git ls-remote "https://github.com/${frappeuser}/${repo}" "refs/heads/$candidate" 2>/dev/null | awk '{print substr($1,1,12)}')
+            fi
+            if [ -z "$sha" ]; then
+              sha=$(git ls-remote "https://github.com/${frappeuser}/${repo}" "refs/heads/develop" 2>/dev/null | awk '{print substr($1,1,12)}')
+            fi
+            echo "${sha:-develop}"
+          }
+          f_sha=$(resolve_sha frappe "${FRAPPE_BRANCH:-$githubbranch}")
+          e_sha=$(resolve_sha erpnext "$githubbranch")
+          p_sha=$(resolve_sha payments "${githubbranch%"-hotfix"}")
+          l_sha=$(resolve_sha lending develop)
+          deps_hash=$(sha256sum pyproject.toml | awk '{print substr($1,1,16)}')
+          schema_hash=$(git ls-files -s -- 'hrms/**/doctype/**/*.json' 'hrms/patches.txt' 'hrms/hooks.py' | sha256sum | awk '{print substr($1,1,16)}')
+          py_ver=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}")')
+          echo "bench_key=hrms-bench-v5-${{ runner.os }}-py${py_ver}-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${deps_hash}" >> "$GITHUB_OUTPUT"
+          echo "site_key=hrms-site-v2-${{ runner.os }}-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${schema_hash}" >> "$GITHUB_OUTPUT"
 
       - parallel:
           - name: Restore Pilot bench cache

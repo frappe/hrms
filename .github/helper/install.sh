@@ -35,7 +35,7 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
     wkhtml_pid=$!
 
     bench_dir="$HOME/pilot/benches/frappe-bench"
-    if [ "${BENCH_HIT:-false}" = "true" ] && [ -d "$bench_dir/env" ] && [ -d "$bench_dir/apps/hrms" ]; then
+    if [ "${BENCH_HIT:-false}" = "true" ] && [ -x "$bench_dir/env/bin/python" ] && [ -d "$bench_dir/apps/hrms" ]; then
         cd "$bench_dir" || exit 1
         git -C apps/hrms fetch --no-tags --depth 1 "${GITHUB_WORKSPACE}" HEAD
         git -C apps/hrms checkout -f FETCH_HEAD
