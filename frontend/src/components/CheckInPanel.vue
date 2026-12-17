@@ -240,7 +240,12 @@ const submitLog = async () => {
 	isSubmitting.value = true
 
 	try {
-		const latestState = await loadState()
+		const latestState = await loadState().catch(() => null)
+		if (!latestState) {
+			showError(__("Could not verify your last check-in. Please try again."))
+			return
+		}
+
 		if (latestState.next_log_type !== shownAction) {
 			toast({
 				title: __("Check-in updated"),
@@ -254,9 +259,8 @@ const submitLog = async () => {
 			return
 		}
 
-		await insertLog(shownAction, time)
-	} catch {
-		showError(__("Could not verify your last check-in. Please try again."))
+		// frappe-ui rethrows after onError has shown the message
+		await insertLog(shownAction, time).catch(() => {})
 	} finally {
 		isSubmitting.value = false
 	}
