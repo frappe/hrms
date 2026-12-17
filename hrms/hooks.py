@@ -77,6 +77,8 @@ doctype_js = {
 
 calendars = ["Leave Application"]
 
+gantt_calendar = ["hrms.hr.gantt.get_gantt_calendar"]
+
 # Generators
 # ----------
 
