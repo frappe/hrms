@@ -47,6 +47,7 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
         if [ "${#missing_pkgs[@]}" -gt 0 ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${missing_pkgs[@]}"
         fi
+        command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
     else
         frappebranch="$(resolve_branch frappe "${FRAPPE_BRANCH:-$githubbranch}")"
         erpnextbranch="$(resolve_branch erpnext "${ERPNEXT_BRANCH:-$githubbranch}")"

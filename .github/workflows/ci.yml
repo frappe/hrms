@@ -111,6 +111,7 @@ jobs:
               path: |
                 /home/runner/pilot
                 ~/.local/share/uv/python
+                ~/.local/bin/uv
               key: ${{ steps.cache-keys.outputs.bench_key }}
 
           - name: Cache uv and pip
@@ -152,6 +153,7 @@ jobs:
           path: |
             /home/runner/pilot
             ~/.local/share/uv/python
+            ~/.local/bin/uv
           key: ${{ steps.cache-keys.outputs.bench_key }}
 
       - name: Install app and create site
