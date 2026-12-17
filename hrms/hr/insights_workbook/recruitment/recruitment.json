@@ -169,14 +169,15 @@
      "decimals": 0,
      "shorten": false
     },
-    "order_by": [],
-    "split_by": {
-     "dimension": {
-      "column_name": "status",
-      "data_type": "String",
-      "dimension_name": "Status"
+    "order_by": [
+     {
+      "column": {
+       "column_name": "Applicants",
+       "type": "column"
+      },
+      "direction": "desc"
      }
-    },
+    ],
     "x_axis": {
      "dimension": {
       "column_name": "opening",
@@ -189,23 +190,46 @@
      "series": [
       {
        "measure": {
-        "aggregation": "count",
-        "column_name": "name",
         "data_type": "Integer",
+        "expression": {
+         "expression": "count()",
+         "type": "expression"
+        },
         "measure_name": "Applicants"
+       },
+       "type": "bar"
+      },
+      {
+       "measure": {
+        "data_type": "Integer",
+        "expression": {
+         "expression": "count_if(stage_reached >= 3)",
+         "type": "expression"
+        },
+        "measure_name": "Interviewed"
+       },
+       "type": "bar"
+      },
+      {
+       "measure": {
+        "data_type": "Integer",
+        "expression": {
+         "expression": "count_if(status == 'Hired')",
+         "type": "expression"
+        },
+        "measure_name": "Hired"
        },
        "type": "bar"
       }
      ],
-     "show_axis_label": true,
-     "stack": true
+     "show_axis_label": true
     }
    },
    "folder": null,
    "name": "recruitment-applicants-by-job-opening",
    "query": "recruitment-applicants",
    "sort_order": 10,
-   "title": "Applicants by Job Opening",
+   "title": "Hiring by Job Opening",
    "workbook": "recruitment"
   },
   "recruitment-applicants-by-source": {
@@ -676,7 +700,7 @@
      "filters": [],
      "logical_operator": "And"
     },
-    "limit": 100,
+    "limit": 10,
     "number_format": {
      "decimals": 0,
      "shorten": false
@@ -703,7 +727,7 @@
       {
        "measure": {
         "aggregation": "sum",
-        "column_name": "planned_vacancies",
+        "column_name": "positions",
         "data_type": "Integer",
         "measure_name": "Positions"
        },
@@ -727,7 +751,7 @@
      "filters": [],
      "logical_operator": "And"
     },
-    "limit": 100,
+    "limit": 10,
     "number_format": {
      "decimals": 0,
      "shorten": false
@@ -754,7 +778,7 @@
       {
        "measure": {
         "aggregation": "sum",
-        "column_name": "planned_vacancies",
+        "column_name": "positions",
         "data_type": "Integer",
         "measure_name": "Positions"
        },
@@ -1444,7 +1468,7 @@
  "folders": [],
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-17 12:30:00.000000",
+ "modified": "2026-12-17 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "recruitment",
@@ -2038,13 +2062,22 @@
      "type": "mutate"
     },
     {
+     "data_type": "Integer",
+     "expression": {
+      "expression": "case(if_null(planned_vacancies, 0) > 0, planned_vacancies, 1)",
+      "type": "expression"
+     },
+     "new_name": "positions",
+     "type": "mutate"
+    },
+    {
      "column_names": [
       "name",
       "job_title",
       "company",
       "department_name",
       "designation",
-      "planned_vacancies"
+      "positions"
      ],
      "type": "select"
     }
