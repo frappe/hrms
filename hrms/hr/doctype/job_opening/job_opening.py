@@ -7,13 +7,14 @@
 import frappe
 from frappe import _
 from frappe.model.naming import set_name_from_naming_options
-from frappe.utils import get_link_to_form, getdate, pretty_date
+from frappe.utils import cint, date_diff, flt, get_link_to_form, getdate, nowdate, pretty_date, strip_html
 from frappe.website.website_generator import WebsiteGenerator
 
 from hrms.hr.doctype.staffing_plan.staffing_plan import (
 	get_active_staffing_plan_details,
 	get_designation_counts,
 )
+from hrms.utils import set_powered_by
 
 
 class JobOpening(WebsiteGenerator):
@@ -68,6 +69,30 @@ class JobOpening(WebsiteGenerator):
 		self.update_closing_date()
 		self.validate_dates()
 		self.validate_current_vacancies()
+		self.validate_published_details()
+
+	def validate_published_details(self):
+		"""Publishing an opening needs the details the careers page shows. Checked when it goes live
+		(published, or reopened while published), so an older live opening still saves and closes."""
+		previous = self.get_doc_before_save()
+		was_live = previous and previous.publish and previous.status != "Closed"
+		if not self.publish or self.status == "Closed" or was_live:
+			return
+
+		has_value = {
+			"department": self.department,
+			"location": self.location,
+			"employment_type": self.employment_type,
+			"description": strip_html(self.description or "").strip(),
+		}
+		missing = [self.meta.get_label(field) for field, value in has_value.items() if not value]
+		if missing:
+			frappe.throw(
+				_("Add {0} before publishing this opening on the website.").format(
+					frappe.utils.comma_and([frappe.bold(_(label)) for label in missing])
+				),
+				title=_("Missing details"),
+			)
 
 	def on_update(self):
 		self.update_job_requisition_status()
@@ -140,7 +165,7 @@ class JobOpening(WebsiteGenerator):
 					).format(
 						frappe.bold(self.designation), get_link_to_form("Staffing Plan", self.staffing_plan)
 					),
-					title=_("Vacancies fulfilled"),
+					title=_("All vacancies filled"),
 				)
 
 	def is_opening_being_closed(self):
@@ -149,9 +174,16 @@ class JobOpening(WebsiteGenerator):
 
 		return frappe.db.get_value(self.doctype, self.name, "status") == "Open"
 
+	def get_hired_count(self) -> int:
+		"""Hired through an accepted offer, or as an employee made straight from the applicant."""
+		return frappe.db.count("Job Applicant", {"job_title": self.name, "status": "Hired"})
+
 	def update_job_requisition_status(self):
 		if self.status == "Closed" and self.job_requisition:
 			job_requisition = frappe.get_doc("Job Requisition", self.job_requisition)
+			if self.get_hired_count() < cint(job_requisition.no_of_positions):
+				return
+
 			job_requisition.status = "Filled"
 			job_requisition.completed_on = self.closed_on or job_requisition.completed_on or getdate()
 			job_requisition.flags.ignore_permissions = True
@@ -159,9 +191,78 @@ class JobOpening(WebsiteGenerator):
 			job_requisition.save()
 
 	def get_context(self, context):
+		set_powered_by(context)
 		context.no_of_applications = frappe.db.count("Job Applicant", {"job_title": self.name})
 		context.parents = [{"route": "jobs", "title": _("All Jobs")}]
 		context.posted_on = pretty_date(self.posted_on)
+		context.team = get_team_names([self.department]).get(self.department, self.department)
+		context.salary = get_salary_label(self)
+		context.days_left = (
+			date_diff(self.closes_on, nowdate()) if self.status == "Open" and self.closes_on else None
+		)
+
+
+# countries that read large numbers in lakhs and crores; the same split as desk number cards
+# (get_number_system in frappe/public/js/frappe/utils/utils.js)
+INDIAN_NUMBER_SYSTEM = ("Bangladesh", "India", "Myanmar", "Pakistan")
+
+
+def get_salary_label(opening) -> str:
+	"""The published salary range, shortened the way the company's country reads numbers (₹18L, $1.8M)."""
+	if not opening.publish_salary_range or not (opening.lower_range or opening.upper_range):
+		return ""
+
+	country = frappe.get_cached_value("Company", opening.company, "country") if opening.company else None
+	amounts = [
+		format_short_money(amount, opening.currency, country)
+		for amount in (opening.lower_range, opening.upper_range)
+		if amount
+	]
+	# whole phrases, so each language can word and order them its own way
+	label = _("{0} a month") if opening.salary_per == "Month" else _("{0} a year")
+	return label.format(" – ".join(amounts))
+
+
+def format_short_money(amount: float, currency: str | None, country: str | None) -> str:
+	number = shorten_number(amount, country)
+	symbol = (frappe.db.get_value("Currency", currency, "symbol", cache=True) or currency) if currency else ""
+	if not symbol:
+		return number
+	if frappe.db.get_value("Currency", currency, "symbol_on_right", cache=True):
+		return f"{number} {symbol}"
+	return f"{symbol}{number}" if len(symbol) == 1 else f"{symbol} {number}"
+
+
+def shorten_number(amount: float, country: str | None) -> str:
+	"""18,00,000 is "18L" in India and 1,800,000 is "1.8M" elsewhere, to one decimal."""
+	for divisor, unit in get_number_units(country):
+		if amount >= divisor:
+			return f"{flt(amount / divisor, 1):g}{unit}"
+	return f"{flt(amount, 1):g}"
+
+
+def get_number_units(country: str | None) -> list[tuple[float, str]]:
+	if country in INDIAN_NUMBER_SYSTEM:
+		units = [(1e7, "Cr"), (1e5, "L"), (1e3, "K")]
+	elif country == "Nepal":
+		units = [(1e11, "Kh"), (1e9, "Ar"), (1e7, "Cr"), (1e5, "L"), (1e3, "K")]
+	else:
+		units = [(1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")]
+	return [(divisor, _(unit, context="Number system")) for divisor, unit in units]
+
+
+def get_team_names(departments):
+	departments = [d for d in set(departments) if d]
+	if not departments:
+		return {}
+	return dict(
+		frappe.get_all(
+			"Department",
+			filters={"name": ("in", departments)},
+			fields=["name", "department_name"],
+			as_list=True,
+		)
+	)
 
 
 def close_expired_job_openings():

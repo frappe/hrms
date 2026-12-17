@@ -1,7 +1,11 @@
 # Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors and Contributors
 # See license.txt
 
+from urllib.parse import parse_qs, urlparse
+
 import frappe
+from frappe.email.doctype.email_template.email_template import get_email_template
+from frappe.tests.classes.context_managers import freeze_time
 from frappe.utils import add_days, get_weekday, getdate, nowdate
 
 from erpnext.setup.doctype.designation.test_designation import create_designation
@@ -15,6 +19,8 @@ from hrms.hr.doctype.job_offer.job_offer import (
 	get_holiday_summary,
 	get_leave_allocations,
 	get_offer_acceptance_rate,
+	get_offer_response_url,
+	respond_to_offer,
 )
 from hrms.hr.doctype.job_offer.job_offer import make_employee as make_employee_from_job_offer
 from hrms.hr.doctype.shift_type.test_shift_type import setup_shift_type
@@ -27,8 +33,10 @@ from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignmen
 from hrms.payroll.doctype.salary_structure_assignment.test_salary_structure_assignment import (
 	_make_component,
 )
+from hrms.setup import create_hiring_email_templates
 from hrms.tests.test_utils import create_job_applicant
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
+from hrms.www.job_offer_response import get_context as get_offer_response_context
 
 TAKE_HOME = "Take Home* (Income Tax applicable as per IT Act)"
 
@@ -63,7 +71,7 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer = create_job_offer(job_applicant=job_applicant.name)
 		job_offer.submit()
 		job_applicant.reload()
-		self.assertEqual(job_applicant.status, "Accepted")
+		self.assertEqual(job_applicant.status, "Hired")
 
 		# status update after rejection
 		job_offer.status = "Rejected"
@@ -71,6 +79,45 @@ class TestJobOffer(HRMSTestSuite):
 		job_applicant.reload()
 		self.assertEqual(job_applicant.status, "Rejected")
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 1)
+
+	def test_draft_job_offer_does_not_move_job_applicant(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_applicant = create_job_applicant(email_id="draft_offer@example.com")
+		job_offer = create_job_offer(job_applicant=job_applicant.name, status="Accepted")
+		job_offer.save()
+
+		job_applicant.reload()
+		self.assertEqual(job_applicant.status, "Applied")
+
+		job_offer.submit()
+		job_applicant.reload()
+		self.assertEqual(job_applicant.status, "Hired")
+
+	def test_cancelled_job_offer_reverts_job_applicant(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		for status in ("Accepted", "Rejected"):
+			job_applicant = create_job_applicant(email_id=f"cancel_{status.lower()}@example.com")
+			job_offer = create_job_offer(job_applicant=job_applicant.name, status=status)
+			job_offer.submit()
+
+			job_applicant.reload()
+			self.assertEqual(job_applicant.status, {"Accepted": "Hired", "Rejected": "Rejected"}[status])
+
+			job_offer.cancel()
+			job_applicant.reload()
+			self.assertEqual(job_applicant.status, "Shortlisted")
+
+	def test_cancelled_job_offer_keeps_newer_applicant_status(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_applicant = create_job_applicant(email_id="cancel_newer@example.com")
+		job_offer = create_job_offer(job_applicant=job_applicant.name, status="Accepted")
+		job_offer.submit()
+
+		frappe.db.set_value("Job Applicant", job_applicant.name, "status", "Rejected")
+		job_offer.cancel()
+
+		job_applicant.reload()
+		self.assertEqual(job_applicant.status, "Rejected")
 
 	def test_recruitment_metrics(self):
 		job_applicant1 = create_job_applicant(email_id="test_job_applicant1@example.com")
@@ -125,6 +172,72 @@ class TestJobOffer(HRMSTestSuite):
 		add_offer_email(job_offer, "Sent")
 		job_offer.reload()
 		self.assertEqual(job_offer.status, "Accepted")
+
+	def test_submitted_offer_cannot_go_back_to_draft(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(status="Awaiting Response")
+		job_offer.submit()
+
+		for status in ("Draft", "Cancelled"):
+			job_offer.status = status
+			self.assertRaises(frappe.ValidationError, job_offer.save)
+			job_offer.reload()
+		self.assertEqual(job_offer.status, "Awaiting Response")
+
+	def test_accepted_on_is_the_day_the_offer_was_accepted(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(status="Awaiting Response")
+		job_offer.submit()
+		self.assertIsNone(job_offer.accepted_on)
+
+		accepted_day = getdate(f"{getdate().year}-03-10")
+		with freeze_time(accepted_day):
+			job_offer.status = "Accepted"
+			job_offer.save()
+		self.assertEqual(job_offer.accepted_on, accepted_day)
+
+		job_offer.save()
+		self.assertEqual(job_offer.accepted_on, accepted_day, "a later save moved the day")
+
+		job_offer.status = "Awaiting Response"
+		job_offer.save()
+		self.assertIsNone(job_offer.accepted_on)
+
+	def test_draft_offer_accepted_gets_accepted_on(self):
+		job_offer = create_job_offer(status="Accepted")
+		job_offer.insert()
+		self.assertEqual(job_offer.accepted_on, getdate())
+
+	def test_patch_fills_accepted_on_from_the_change_history(self):
+		from hrms.patches.v16_0.set_job_offer_accepted_on import execute
+
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		with_history, without_history = (
+			create_job_offer(
+				applicant_name=name,
+				applicant_email=f"{name.lower().replace(' ', '.')}@example.com",
+				status="Accepted",
+			)
+			for name in ("Priya Nair", "Rahul Mehta")
+		)
+		for offer in (with_history, without_history):
+			offer.submit()
+			offer.db_set("accepted_on", None)
+
+		accepted_day = getdate(f"{getdate().year}-03-10")
+		with freeze_time(accepted_day):
+			frappe.get_doc(
+				{
+					"doctype": "Version",
+					"ref_doctype": "Job Offer",
+					"docname": with_history.name,
+					"data": frappe.as_json({"changed": [["status", "Awaiting Response", "Accepted"]]}),
+				}
+			).insert(ignore_permissions=True)
+
+		execute()
+		self.assertEqual(frappe.db.get_value("Job Offer", with_history.name, "accepted_on"), accepted_day)
+		self.assertIsNone(frappe.db.get_value("Job Offer", without_history.name, "accepted_on"))
 
 	def test_job_offer_without_job_applicant(self):
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
@@ -988,6 +1101,141 @@ def add_offer_email(job_offer, sent_or_received, recipients=None):
 			"reference_name": job_offer.name,
 		}
 	).insert(ignore_permissions=True)
+
+
+class TestJobOfferResponseLink(HRMSTestSuite):
+	def setUp(self):
+		super().setUp()
+		create_designation(designation_name="Researcher")
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+
+	def make_sent_offer(self, key: str, **kwargs):
+		applicant = create_job_applicant(
+			applicant_name="Priya Nair", email_id=f"offer_link_{key}@example.com", status="Shortlisted"
+		)
+		offer = create_job_offer(job_applicant=applicant.name, status="Awaiting Response", **kwargs)
+		offer.submit()
+		return offer
+
+	def get_key(self, offer) -> str:
+		return parse_qs(urlparse(get_offer_response_url(offer.name)).query)["key"][0]
+
+	def respond_as_guest(self, offer, key, answer):
+		with self.set_user("Guest"):
+			respond_to_offer(offer.name, key, answer)
+			self.assertEqual(frappe.session.user, "Guest")
+
+	def test_link_needs_write_access_and_keeps_its_key(self):
+		offer = self.make_sent_offer("access")
+		url = get_offer_response_url(offer.name)
+		self.assertIn(f"/job_offer_response?offer={offer.name}&key=", url)
+		self.assertEqual(get_offer_response_url(offer.name), url)
+
+		make_user("offer_link_employee@example.com", "Employee")
+		with self.set_user("offer_link_employee@example.com"):
+			self.assertRaises(frappe.PermissionError, get_offer_response_url, offer.name)
+
+	def test_candidate_accepts_from_the_link(self):
+		offer = self.make_sent_offer("accept")
+		self.respond_as_guest(offer, self.get_key(offer), "Accepted")
+
+		offer.reload()
+		self.assertEqual(offer.status, "Accepted")
+		self.assertEqual(frappe.db.get_value("Job Applicant", offer.job_applicant, "status"), "Hired")
+		self.assertTrue(
+			frappe.db.exists(
+				"Notification Log",
+				{
+					"for_user": offer.owner,
+					"document_name": offer.name,
+					"subject": "Priya Nair accepted the offer from the offer email.",
+				},
+			)
+		)
+
+	def test_candidate_declines_from_the_link(self):
+		offer = self.make_sent_offer("decline")
+		self.respond_as_guest(offer, self.get_key(offer), "Rejected")
+
+		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Rejected")
+		self.assertEqual(
+			frappe.db.get_value("Job Applicant", offer.job_applicant, ["status", "rejection_reason"]),
+			("Rejected", "Declined offer"),
+		)
+
+	def test_link_refuses_a_wrong_key_an_unknown_answer_and_a_second_answer(self):
+		offer = self.make_sent_offer("refuse")
+		key = self.get_key(offer)
+
+		self.assertRaises(frappe.ValidationError, self.respond_as_guest, offer, "not-the-key", "Accepted")
+		self.assertRaises(frappe.ValidationError, self.respond_as_guest, offer, key, "Draft")
+
+		self.respond_as_guest(offer, key, "Accepted")
+		self.assertRaises(frappe.ValidationError, self.respond_as_guest, offer, key, "Rejected")
+		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Accepted")
+
+	def test_link_refuses_an_offer_past_its_valid_till_date(self):
+		offer = self.make_sent_offer("expired", offer_valid_till=add_days(nowdate(), 5))
+		key = self.get_key(offer)
+		offer.db_set("offer_valid_till", add_days(nowdate(), -1))
+
+		self.assertRaises(frappe.ValidationError, self.respond_as_guest, offer, key, "Accepted")
+		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Awaiting Response")
+
+	def get_page(self, offer, key, answer=None):
+		context = frappe._dict()
+		with self.set_user("Guest"):
+			frappe.form_dict.update({"offer": offer.name, "key": key, "answer": answer})
+			get_offer_response_context(context)
+		return context
+
+	def test_page_shows_nothing_for_a_wrong_key(self):
+		offer = self.make_sent_offer("page")
+
+		context = self.get_page(offer, "not-the-key")
+		self.assertEqual(context.state, "invalid")
+		self.assertNotIn("offer", context)
+
+		context = self.get_page(offer, self.get_key(offer))
+		self.assertEqual((context.state, context.offer.company), ("open", offer.company))
+
+	def test_page_shows_nothing_for_a_key_sent_as_a_filter(self):
+		offer = self.make_sent_offer("filter")
+		self.get_key(offer)
+
+		context = self.get_page(offer, ["is", "set"])
+		self.assertEqual(context.state, "invalid")
+		self.assertNotIn("offer", context)
+
+		self.assertEqual(self.get_page(offer, self.get_key(offer), ["accept"]).step, "choose")
+
+	def test_page_opens_on_the_answer_of_the_email_button(self):
+		offer = self.make_sent_offer("step")
+		key = self.get_key(offer)
+
+		self.assertEqual(self.get_page(offer, key, "accept").step, "Accepted")
+		self.assertEqual(self.get_page(offer, key, "decline").step, "Rejected")
+		self.assertEqual(self.get_page(offer, key).step, "choose")
+		self.assertEqual(frappe.db.get_value("Job Offer", offer.name, "status"), "Awaiting Response")
+
+	def test_page_footer_names_frappe_hr_unless_the_site_has_its_own(self):
+		offer = self.make_sent_offer("footer")
+		self.assertIn(">Frappe HR</a>", self.get_page(offer, "not-the-key").footer_powered)
+
+		context = frappe._dict(footer_powered="Powered by Acme")
+		with self.set_user("Guest"):
+			frappe.form_dict.update({"offer": offer.name, "key": "not-the-key"})
+			get_offer_response_context(context)
+		self.assertEqual(context.footer_powered, "Powered by Acme")
+
+	def test_offer_letter_template_carries_the_accept_and_decline_buttons(self):
+		create_hiring_email_templates()
+		offer = self.make_sent_offer("template")
+		email = get_email_template("Offer letter", offer.as_dict())
+		for answer in ("accept", "decline"):
+			url = get_offer_response_url(offer.name, answer)
+			self.assertTrue(url.endswith(f"&answer={answer}"))
+			self.assertIn(url, email["message"])
 
 
 def create_job_offer(**args):

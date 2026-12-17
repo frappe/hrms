@@ -18,11 +18,11 @@
      {
       "data_type": "Integer",
       "expression": {
-       "expression": "count_if(status == 'Accepted')",
+       "expression": "count_if(status == 'Hired')",
        "type": "expression"
       },
-      "id": "Accepted Applicants",
-      "measure_name": "Accepted Applicants"
+      "id": "Hired Applicants",
+      "measure_name": "Hired Applicants"
      }
     ],
     "order_by": [],
@@ -32,7 +32,7 @@
    "name": "recruitment-accepted-applicants",
    "query": "recruitment-applicants",
    "sort_order": 4,
-   "title": "Accepted Applicants",
+   "title": "Hired Applicants",
    "workbook": "recruitment"
   },
   "recruitment-applicant-status": {
@@ -89,7 +89,7 @@
      {
       "data_type": "Decimal",
       "expression": {
-       "expression": "count_if(status == 'Accepted') * 100.0 / count()",
+       "expression": "count_if(status == 'Hired') * 100.0 / count()",
        "type": "expression"
       },
       "id": "Applicant-to-Hire",
@@ -169,15 +169,14 @@
      "decimals": 0,
      "shorten": false
     },
-    "order_by": [
-     {
-      "column": {
-       "column_name": "Applicants",
-       "type": "column"
-      },
-      "direction": "desc"
+    "order_by": [],
+    "split_by": {
+     "dimension": {
+      "column_name": "status",
+      "data_type": "String",
+      "dimension_name": "Status"
      }
-    ],
+    },
     "x_axis": {
      "dimension": {
       "column_name": "opening",
@@ -198,7 +197,8 @@
        "type": "bar"
       }
      ],
-     "show_axis_label": true
+     "show_axis_label": true,
+     "stack": true
     }
    },
    "folder": null,
@@ -241,10 +241,34 @@
      "series": [
       {
        "measure": {
-        "aggregation": "count",
-        "column_name": "name",
         "data_type": "Integer",
+        "expression": {
+         "expression": "count()",
+         "type": "expression"
+        },
         "measure_name": "Applicants"
+       },
+       "type": "bar"
+      },
+      {
+       "measure": {
+        "data_type": "Integer",
+        "expression": {
+         "expression": "count_if(stage_reached >= 3)",
+         "type": "expression"
+        },
+        "measure_name": "Interviewed"
+       },
+       "type": "bar"
+      },
+      {
+       "measure": {
+        "data_type": "Integer",
+        "expression": {
+         "expression": "count_if(status == 'Hired')",
+         "type": "expression"
+        },
+        "measure_name": "Hired"
        },
        "type": "bar"
       }
@@ -256,7 +280,7 @@
    "name": "recruitment-applicants-by-source",
    "query": "recruitment-applicants",
    "sort_order": 11,
-   "title": "Applicants by Source",
+   "title": "Hiring by Source",
    "workbook": "recruitment"
   },
   "recruitment-applicants-this-month": {
@@ -358,6 +382,69 @@
    "title": "Applications by Month",
    "workbook": "recruitment"
   },
+  "recruitment-hiring-funnel": {
+   "chart_type": "Funnel",
+   "config": {
+    "filters": {
+     "filters": [],
+     "logical_operator": "And"
+    },
+    "limit": 100,
+    "measures": [
+     {
+      "data_type": "Integer",
+      "expression": {
+       "expression": "count()",
+       "type": "expression"
+      },
+      "measure_name": "Applied"
+     },
+     {
+      "data_type": "Integer",
+      "expression": {
+       "expression": "count_if(stage_reached >= 2)",
+       "type": "expression"
+      },
+      "measure_name": "Shortlisted"
+     },
+     {
+      "data_type": "Integer",
+      "expression": {
+       "expression": "count_if(stage_reached >= 3)",
+       "type": "expression"
+      },
+      "measure_name": "Interviewing"
+     },
+     {
+      "data_type": "Integer",
+      "expression": {
+       "expression": "count_if(stage_reached >= 4)",
+       "type": "expression"
+      },
+      "measure_name": "Offered"
+     },
+     {
+      "data_type": "Integer",
+      "expression": {
+       "expression": "count_if(stage_reached >= 5)",
+       "type": "expression"
+      },
+      "measure_name": "Hired"
+     }
+    ],
+    "number_format": {
+     "decimals": 0,
+     "shorten": false
+    },
+    "order_by": []
+   },
+   "folder": null,
+   "name": "recruitment-hiring-funnel",
+   "query": "recruitment-applicants",
+   "sort_order": 20,
+   "title": "Hiring Funnel",
+   "workbook": "recruitment"
+  },
   "recruitment-interview-status": {
    "chart_type": "Donut",
    "config": {
@@ -426,6 +513,41 @@
    "query": "recruitment-offers",
    "sort_order": 14,
    "title": "Job Offer Status",
+   "workbook": "recruitment"
+  },
+  "recruitment-not-reviewed": {
+   "chart_type": "Number",
+   "config": {
+    "filters": {
+     "filters": [],
+     "logical_operator": "And"
+    },
+    "limit": 100,
+    "number_column_options": [
+     {
+      "decimals": 0,
+      "shorten": false
+     }
+    ],
+    "number_columns": [
+     {
+      "data_type": "Integer",
+      "expression": {
+       "expression": "count_if(status == 'Applied')",
+       "type": "expression"
+      },
+      "id": "Not Reviewed",
+      "measure_name": "Not Reviewed"
+     }
+    ],
+    "order_by": [],
+    "sparkline": false
+   },
+   "folder": null,
+   "name": "recruitment-not-reviewed",
+   "query": "recruitment-applicants",
+   "sort_order": 18,
+   "title": "Not Reviewed",
    "workbook": "recruitment"
   },
   "recruitment-offer-acceptance-rate": {
@@ -684,6 +806,66 @@
    "title": "Rejected Applicants",
    "workbook": "recruitment"
   },
+  "recruitment-rejection-reasons": {
+   "chart_type": "Row",
+   "config": {
+    "filters": {
+     "filters": [
+      {
+       "column": {
+        "column_name": "status",
+        "type": "column"
+       },
+       "operator": "=",
+       "value": "Rejected"
+      }
+     ],
+     "logical_operator": "And"
+    },
+    "limit": 100,
+    "number_format": {
+     "decimals": 0,
+     "shorten": false
+    },
+    "order_by": [
+     {
+      "column": {
+       "column_name": "Applicants",
+       "type": "column"
+      },
+      "direction": "desc"
+     }
+    ],
+    "x_axis": {
+     "dimension": {
+      "column_name": "rejection_reason",
+      "data_type": "String",
+      "dimension_name": "Rejection Reason"
+     }
+    },
+    "y_axis": {
+     "axis_label": "Applicants",
+     "series": [
+      {
+       "measure": {
+        "aggregation": "count",
+        "column_name": "name",
+        "data_type": "Integer",
+        "measure_name": "Applicants"
+       },
+       "type": "bar"
+      }
+     ],
+     "show_axis_label": true
+    }
+   },
+   "folder": null,
+   "name": "recruitment-rejection-reasons",
+   "query": "recruitment-applicants",
+   "sort_order": 21,
+   "title": "Rejection Reasons",
+   "workbook": "recruitment"
+  },
   "recruitment-time-to-fill": {
    "chart_type": "Number",
    "config": {
@@ -718,6 +900,42 @@
    "query": "recruitment-filled-requisitions",
    "sort_order": 8,
    "title": "Average Time to Fill",
+   "workbook": "recruitment"
+  },
+  "recruitment-time-to-hire": {
+   "chart_type": "Number",
+   "config": {
+    "filters": {
+     "filters": [],
+     "logical_operator": "And"
+    },
+    "limit": 100,
+    "number_column_options": [
+     {
+      "decimals": 1,
+      "shorten": false,
+      "suffix": " days"
+     }
+    ],
+    "number_columns": [
+     {
+      "data_type": "Decimal",
+      "expression": {
+       "expression": "avg(days_to_hire)",
+       "type": "expression"
+      },
+      "id": "Average Time to Hire",
+      "measure_name": "Average Time to Hire"
+     }
+    ],
+    "order_by": [],
+    "sparkline": false
+   },
+   "folder": null,
+   "name": "recruitment-time-to-hire",
+   "query": "recruitment-offers",
+   "sort_order": 19,
+   "title": "Average Time to Hire",
    "workbook": "recruitment"
   }
  },
@@ -754,15 +972,56 @@
       "recruitment-applicants-by-source": "`recruitment-applicants`.`company`",
       "recruitment-applicants-this-month": "`recruitment-applicants`.`company`",
       "recruitment-applications-by-month": "`recruitment-applicants`.`company`",
+      "recruitment-hiring-funnel": "`recruitment-applicants`.`company`",
       "recruitment-interview-status": "`recruitment-interviews`.`company`",
       "recruitment-job-offer-status": "`recruitment-offers`.`company`",
+      "recruitment-not-reviewed": "`recruitment-applicants`.`company`",
       "recruitment-offer-acceptance-rate": "`recruitment-offers`.`company`",
       "recruitment-offers-this-month": "`recruitment-offers`.`company`",
       "recruitment-open-job-openings": "`recruitment-open-openings`.`company`",
       "recruitment-openings-by-department": "`recruitment-open-openings`.`company`",
       "recruitment-openings-by-designation": "`recruitment-open-openings`.`company`",
       "recruitment-rejected-applicants": "`recruitment-applicants`.`company`",
-      "recruitment-time-to-fill": "`recruitment-filled-requisitions`.`company`"
+      "recruitment-rejection-reasons": "`recruitment-applicants`.`company`",
+      "recruitment-time-to-fill": "`recruitment-filled-requisitions`.`company`",
+      "recruitment-time-to-hire": "`recruitment-offers`.`company`"
+     },
+     "type": "filter"
+    },
+    {
+     "filter_name": "Date",
+     "filter_type": "Date",
+     "layout": {
+      "h": 2,
+      "i": "filter-date",
+      "w": 4,
+      "x": 4,
+      "y": 0
+     },
+     "layouts": {
+      "sm": {
+       "h": 2,
+       "w": 20,
+       "x": 0,
+       "y": 2
+      }
+     },
+     "links": {
+      "recruitment-accepted-applicants": "`recruitment-applicants`.`applied_on`",
+      "recruitment-applicant-status": "`recruitment-applicants`.`applied_on`",
+      "recruitment-applicant-to-hire": "`recruitment-applicants`.`applied_on`",
+      "recruitment-applicants-by-country": "`recruitment-applicants`.`applied_on`",
+      "recruitment-applicants-by-job-opening": "`recruitment-applicants`.`applied_on`",
+      "recruitment-applicants-by-source": "`recruitment-applicants`.`applied_on`",
+      "recruitment-applications-by-month": "`recruitment-applicants`.`applied_on`",
+      "recruitment-hiring-funnel": "`recruitment-applicants`.`applied_on`",
+      "recruitment-interview-status": "`recruitment-interviews`.`scheduled_on`",
+      "recruitment-job-offer-status": "`recruitment-offers`.`offer_date`",
+      "recruitment-not-reviewed": "`recruitment-applicants`.`applied_on`",
+      "recruitment-offer-acceptance-rate": "`recruitment-offers`.`offer_date`",
+      "recruitment-rejected-applicants": "`recruitment-applicants`.`applied_on`",
+      "recruitment-rejection-reasons": "`recruitment-applicants`.`applied_on`",
+      "recruitment-time-to-hire": "`recruitment-offers`.`offer_date`"
      },
      "type": "filter"
     },
@@ -771,7 +1030,7 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-open-job-openings",
-      "w": 5,
+      "w": 4,
       "x": 0,
       "y": 3
      },
@@ -780,7 +1039,7 @@
        "h": 5,
        "w": 10,
        "x": 0,
-       "y": 3
+       "y": 5
       }
      },
      "type": "chart"
@@ -790,8 +1049,8 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-applicants-this-month",
-      "w": 5,
-      "x": 5,
+      "w": 4,
+      "x": 4,
       "y": 3
      },
      "layouts": {
@@ -799,7 +1058,7 @@
        "h": 5,
        "w": 10,
        "x": 10,
-       "y": 3
+       "y": 5
       }
      },
      "type": "chart"
@@ -809,8 +1068,8 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-offers-this-month",
-      "w": 5,
-      "x": 10,
+      "w": 4,
+      "x": 8,
       "y": 3
      },
      "layouts": {
@@ -818,7 +1077,26 @@
        "h": 5,
        "w": 10,
        "x": 0,
-       "y": 8
+       "y": 10
+      }
+     },
+     "type": "chart"
+    },
+    {
+     "chart": "recruitment-not-reviewed",
+     "layout": {
+      "h": 5,
+      "i": "chart-recruitment-not-reviewed",
+      "w": 4,
+      "x": 12,
+      "y": 3
+     },
+     "layouts": {
+      "sm": {
+       "h": 5,
+       "w": 10,
+       "x": 10,
+       "y": 10
       }
      },
      "type": "chart"
@@ -828,16 +1106,16 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-accepted-applicants",
-      "w": 5,
-      "x": 15,
+      "w": 4,
+      "x": 16,
       "y": 3
      },
      "layouts": {
       "sm": {
        "h": 5,
        "w": 10,
-       "x": 10,
-       "y": 8
+       "x": 0,
+       "y": 15
       }
      },
      "type": "chart"
@@ -847,7 +1125,7 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-rejected-applicants",
-      "w": 5,
+      "w": 4,
       "x": 0,
       "y": 8
      },
@@ -855,8 +1133,8 @@
       "sm": {
        "h": 5,
        "w": 10,
-       "x": 0,
-       "y": 13
+       "x": 10,
+       "y": 15
       }
      },
      "type": "chart"
@@ -866,16 +1144,16 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-applicant-to-hire",
-      "w": 5,
-      "x": 5,
+      "w": 4,
+      "x": 4,
       "y": 8
      },
      "layouts": {
       "sm": {
        "h": 5,
        "w": 10,
-       "x": 10,
-       "y": 13
+       "x": 0,
+       "y": 20
       }
      },
      "type": "chart"
@@ -885,16 +1163,16 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-offer-acceptance-rate",
-      "w": 5,
-      "x": 10,
+      "w": 4,
+      "x": 8,
       "y": 8
      },
      "layouts": {
       "sm": {
        "h": 5,
        "w": 10,
-       "x": 0,
-       "y": 18
+       "x": 10,
+       "y": 20
       }
      },
      "type": "chart"
@@ -904,8 +1182,27 @@
      "layout": {
       "h": 5,
       "i": "chart-recruitment-time-to-fill",
-      "w": 5,
-      "x": 15,
+      "w": 4,
+      "x": 12,
+      "y": 8
+     },
+     "layouts": {
+      "sm": {
+       "h": 5,
+       "w": 10,
+       "x": 0,
+       "y": 25
+      }
+     },
+     "type": "chart"
+    },
+    {
+     "chart": "recruitment-time-to-hire",
+     "layout": {
+      "h": 5,
+      "i": "chart-recruitment-time-to-hire",
+      "w": 4,
+      "x": 16,
       "y": 8
      },
      "layouts": {
@@ -913,7 +1210,7 @@
        "h": 5,
        "w": 10,
        "x": 10,
-       "y": 18
+       "y": 25
       }
      },
      "type": "chart"
@@ -932,7 +1229,45 @@
        "h": 15,
        "w": 20,
        "x": 0,
-       "y": 23
+       "y": 30
+      }
+     },
+     "type": "chart"
+    },
+    {
+     "chart": "recruitment-hiring-funnel",
+     "layout": {
+      "h": 15,
+      "i": "chart-recruitment-hiring-funnel",
+      "w": 10,
+      "x": 0,
+      "y": 28
+     },
+     "layouts": {
+      "sm": {
+       "h": 15,
+       "w": 20,
+       "x": 0,
+       "y": 45
+      }
+     },
+     "type": "chart"
+    },
+    {
+     "chart": "recruitment-rejection-reasons",
+     "layout": {
+      "h": 15,
+      "i": "chart-recruitment-rejection-reasons",
+      "w": 10,
+      "x": 10,
+      "y": 28
+     },
+     "layouts": {
+      "sm": {
+       "h": 15,
+       "w": 20,
+       "x": 0,
+       "y": 60
       }
      },
      "type": "chart"
@@ -944,14 +1279,14 @@
       "i": "chart-recruitment-applicant-status",
       "w": 7,
       "x": 0,
-      "y": 28
+      "y": 43
      },
      "layouts": {
       "sm": {
        "h": 14,
        "w": 20,
        "x": 0,
-       "y": 38
+       "y": 75
       }
      },
      "type": "chart"
@@ -963,14 +1298,14 @@
       "i": "chart-recruitment-job-offer-status",
       "w": 7,
       "x": 7,
-      "y": 28
+      "y": 43
      },
      "layouts": {
       "sm": {
        "h": 14,
        "w": 20,
        "x": 0,
-       "y": 52
+       "y": 89
       }
      },
      "type": "chart"
@@ -982,14 +1317,14 @@
       "i": "chart-recruitment-interview-status",
       "w": 6,
       "x": 14,
-      "y": 28
+      "y": 43
      },
      "layouts": {
       "sm": {
        "h": 14,
        "w": 20,
        "x": 0,
-       "y": 66
+       "y": 103
       }
      },
      "type": "chart"
@@ -1001,14 +1336,14 @@
       "i": "chart-recruitment-applicants-by-job-opening",
       "w": 10,
       "x": 0,
-      "y": 42
+      "y": 57
      },
      "layouts": {
       "sm": {
        "h": 15,
        "w": 20,
        "x": 0,
-       "y": 80
+       "y": 117
       }
      },
      "type": "chart"
@@ -1020,14 +1355,14 @@
       "i": "chart-recruitment-applicants-by-source",
       "w": 10,
       "x": 10,
-      "y": 42
+      "y": 57
      },
      "layouts": {
       "sm": {
        "h": 15,
        "w": 20,
        "x": 0,
-       "y": 95
+       "y": 132
       }
      },
      "type": "chart"
@@ -1039,14 +1374,14 @@
       "i": "chart-recruitment-applicants-by-country",
       "w": 10,
       "x": 0,
-      "y": 57
+      "y": 72
      },
      "layouts": {
       "sm": {
        "h": 15,
        "w": 20,
        "x": 0,
-       "y": 110
+       "y": 147
       }
      },
      "type": "chart"
@@ -1058,14 +1393,14 @@
       "i": "chart-recruitment-openings-by-department",
       "w": 10,
       "x": 10,
-      "y": 57
+      "y": 72
      },
      "layouts": {
       "sm": {
        "h": 15,
        "w": 20,
        "x": 0,
-       "y": 125
+       "y": 162
       }
      },
      "type": "chart"
@@ -1077,14 +1412,14 @@
       "i": "chart-recruitment-openings-by-designation",
       "w": 20,
       "x": 0,
-      "y": 72
+      "y": 87
      },
      "layouts": {
       "sm": {
        "h": 15,
        "w": 20,
        "x": 0,
-       "y": 140
+       "y": 177
       }
      },
      "type": "chart"
@@ -1109,7 +1444,7 @@
  "folders": [],
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-18 12:00:00.000000",
+ "modified": "2026-12-17 12:30:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "recruitment",
@@ -1147,6 +1482,7 @@
       "source",
       "country",
       "status",
+      "rejection_reason",
       "creation"
      ],
      "type": "select"
@@ -1192,7 +1528,7 @@
     {
      "data_type": "String",
      "expression": {
-      "expression": "if_null(source, 'Not Set')",
+      "expression": "if_null(null_if(source, ''), 'Not Set')",
       "type": "expression"
      },
      "new_name": "source",
@@ -1201,7 +1537,7 @@
     {
      "data_type": "String",
      "expression": {
-      "expression": "if_null(country, 'Not Set')",
+      "expression": "if_null(null_if(country, ''), 'Not Set')",
       "type": "expression"
      },
      "new_name": "country",
@@ -1217,6 +1553,74 @@
      "type": "mutate"
     },
     {
+     "join_condition": {
+      "left_column": {
+       "column_name": "name",
+       "type": "column"
+      },
+      "right_column": {
+       "column_name": "job_applicant",
+       "type": "column"
+      }
+     },
+     "join_type": "left",
+     "select_columns": [
+      {
+       "column_name": "interviews",
+       "type": "column"
+      }
+     ],
+     "table": {
+      "query_name": "recruitment-interviews-per-applicant",
+      "type": "query",
+      "workbook": "recruitment"
+     },
+     "type": "join"
+    },
+    {
+     "join_condition": {
+      "left_column": {
+       "column_name": "name",
+       "type": "column"
+      },
+      "right_column": {
+       "column_name": "job_applicant",
+       "type": "column"
+      }
+     },
+     "join_type": "left",
+     "select_columns": [
+      {
+       "column_name": "offers",
+       "type": "column"
+      }
+     ],
+     "table": {
+      "query_name": "recruitment-offers-per-applicant",
+      "type": "query",
+      "workbook": "recruitment"
+     },
+     "type": "join"
+    },
+    {
+     "data_type": "String",
+     "expression": {
+      "expression": "if_null(rejection_reason, 'Not Set')",
+      "type": "expression"
+     },
+     "new_name": "rejection_reason",
+     "type": "mutate"
+    },
+    {
+     "data_type": "Integer",
+     "expression": {
+      "expression": "cases((status == 'Hired', 5), ((status == 'Offered') | (if_null(offers, 0) > 0), 4), ((status == 'Interviewing') | (if_null(interviews, 0) > 0), 3), (status == 'Shortlisted', 2), else_=1)",
+      "type": "expression"
+     },
+     "new_name": "stage_reached",
+     "type": "mutate"
+    },
+    {
      "column_names": [
       "name",
       "applicant_name",
@@ -1225,6 +1629,8 @@
       "country",
       "status",
       "applied_on",
+      "rejection_reason",
+      "stage_reached",
       "company"
      ],
      "type": "select"
@@ -1358,6 +1764,59 @@
    "use_live_connection": 1,
    "workbook": "recruitment"
   },
+  "recruitment-interviews-per-applicant": {
+   "folder": null,
+   "is_builder_query": 1,
+   "is_native_query": 0,
+   "is_script_query": 0,
+   "name": "recruitment-interviews-per-applicant",
+   "operations": [
+    {
+     "table": {
+      "data_source": "Site DB",
+      "table_name": "tabInterview",
+      "type": "table"
+     },
+     "type": "source"
+    },
+    {
+     "filters": [
+      {
+       "column": {
+        "column_name": "docstatus",
+        "type": "column"
+       },
+       "operator": "!=",
+       "value": 2
+      }
+     ],
+     "logical_operator": "And",
+     "type": "filter_group"
+    },
+    {
+     "dimensions": [
+      {
+       "column_name": "job_applicant",
+       "data_type": "String",
+       "dimension_name": "job_applicant"
+      }
+     ],
+     "measures": [
+      {
+       "aggregation": "count",
+       "column_name": "name",
+       "data_type": "Integer",
+       "measure_name": "interviews"
+      }
+     ],
+     "type": "summarize"
+    }
+   ],
+   "sort_order": 6,
+   "title": "Interviews per Applicant",
+   "use_live_connection": 1,
+   "workbook": "recruitment"
+  },
   "recruitment-offers": {
    "folder": null,
    "is_builder_query": 1,
@@ -1394,6 +1853,55 @@
       "company",
       "status",
       "offer_date",
+      "docstatus",
+      "job_applicant",
+      "accepted_on"
+     ],
+     "type": "select"
+    },
+    {
+     "join_condition": {
+      "left_column": {
+       "column_name": "job_applicant",
+       "type": "column"
+      },
+      "right_column": {
+       "column_name": "name",
+       "type": "column"
+      }
+     },
+     "join_type": "left",
+     "select_columns": [
+      {
+       "column_name": "creation",
+       "type": "column"
+      }
+     ],
+     "table": {
+      "data_source": "Site DB",
+      "table_name": "tabJob Applicant",
+      "type": "table"
+     },
+     "type": "join"
+    },
+    {
+     "data_type": "Integer",
+     "expression": {
+      "expression": "date_diff(accepted_on, creation.cast('date'), 'day')",
+      "type": "expression"
+     },
+     "new_name": "days_to_hire",
+     "type": "mutate"
+    },
+    {
+     "column_names": [
+      "name",
+      "applicant_name",
+      "company",
+      "status",
+      "offer_date",
+      "accepted_on",
+      "days_to_hire",
       "docstatus"
      ],
      "type": "select"
@@ -1401,6 +1909,59 @@
    ],
    "sort_order": 2,
    "title": "Job Offers",
+   "use_live_connection": 1,
+   "workbook": "recruitment"
+  },
+  "recruitment-offers-per-applicant": {
+   "folder": null,
+   "is_builder_query": 1,
+   "is_native_query": 0,
+   "is_script_query": 0,
+   "name": "recruitment-offers-per-applicant",
+   "operations": [
+    {
+     "table": {
+      "data_source": "Site DB",
+      "table_name": "tabJob Offer",
+      "type": "table"
+     },
+     "type": "source"
+    },
+    {
+     "filters": [
+      {
+       "column": {
+        "column_name": "docstatus",
+        "type": "column"
+       },
+       "operator": "!=",
+       "value": 2
+      }
+     ],
+     "logical_operator": "And",
+     "type": "filter_group"
+    },
+    {
+     "dimensions": [
+      {
+       "column_name": "job_applicant",
+       "data_type": "String",
+       "dimension_name": "job_applicant"
+      }
+     ],
+     "measures": [
+      {
+       "aggregation": "count",
+       "column_name": "name",
+       "data_type": "Integer",
+       "measure_name": "offers"
+      }
+     ],
+     "type": "summarize"
+    }
+   ],
+   "sort_order": 7,
+   "title": "Job Offers per Applicant",
    "use_live_connection": 1,
    "workbook": "recruitment"
   },

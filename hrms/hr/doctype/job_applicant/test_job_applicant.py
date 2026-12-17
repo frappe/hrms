@@ -1,16 +1,20 @@
 # Copyright (c) 2015, Frappe Technologies Pvt. Ltd. and Contributors and Contributors
 # See license.txt
 
+from unittest.mock import patch
+
 import frappe
-from frappe.utils import nowdate
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+from frappe.desk.doctype.kanban_board.kanban_board import update_order, update_order_for_single_card
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
-from hrms.hr.doctype.interview.test_interview import create_interview_type
-from hrms.hr.doctype.job_applicant.job_applicant import create_interview
+from hrms.hr.doctype.interview.test_interview import create_interview_and_dependencies, create_interview_type
+from hrms.hr.doctype.job_applicant.job_applicant import create_interview, get_status
 from hrms.hr.doctype.job_applicant.job_applicant import make_employee as map_applicant_to_employee
 from hrms.hr.doctype.job_offer.test_job_offer import create_job_offer
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
+from hrms.patches.v16_0.set_job_applicant_status import execute as set_job_applicant_status
 from hrms.tests.test_utils import create_job_applicant
 from hrms.tests.utils import HRMSTestSuite, make_user
 
@@ -38,7 +42,6 @@ class TestJobApplicant(HRMSTestSuite):
 		applicant = frappe.get_doc(
 			{
 				"doctype": "Job Applicant",
-				"status": "Open",
 				"applicant_name": "_Test Applicant",
 				"email_id": "job_applicant_naming@example.com",
 			}
@@ -48,7 +51,6 @@ class TestJobApplicant(HRMSTestSuite):
 		applicant = frappe.get_doc(
 			{
 				"doctype": "Job Applicant",
-				"status": "Open",
 				"applicant_name": "_Test Applicant",
 				"email_id": "job_applicant_naming@example.com",
 			}
@@ -63,7 +65,8 @@ class TestJobApplicant(HRMSTestSuite):
 		job_offer.save()
 
 		# before creating employee
-		self.assertEqual(applicant.status, "Open")
+		applicant.reload()
+		self.assertEqual(applicant.status, "Offered")
 		self.assertEqual(job_offer.status, "Draft")
 
 		# create employee
@@ -71,7 +74,7 @@ class TestJobApplicant(HRMSTestSuite):
 
 		# after creating employee
 		applicant.reload()
-		self.assertEqual(applicant.status, "Accepted")
+		self.assertEqual(applicant.status, "Hired")
 		job_offer.reload()
 		self.assertEqual(job_offer.status, "Accepted")
 
@@ -92,7 +95,6 @@ class TestJobApplicant(HRMSTestSuite):
 				"designation": "Software Developer",
 				"job_title": opening.name,
 				"currency": "INR",
-				"status": "Accepted",
 			}
 		).insert()
 
@@ -122,3 +124,477 @@ class TestJobApplicant(HRMSTestSuite):
 		with self.set_user(hr_user):
 			interview = create_interview(applicant.name, interview_type.name)
 			self.assertEqual(interview.job_applicant, applicant.name)
+
+	def test_job_applicant_can_be_customized(self):
+		setter = make_property_setter("Job Applicant", "phone_number", "bold", 1, "Check")
+		self.addCleanup(frappe.clear_cache, doctype="Job Applicant")
+		self.addCleanup(frappe.delete_doc, "Property Setter", setter.name, force=True)
+		self.assertEqual(frappe.get_meta("Job Applicant").get_field("phone_number").bold, 1)
+
+
+class TestJobApplicantStatus(HRMSTestSuite):
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+
+	def make_applicant(self, key: str, status: str = "Applied"):
+		return create_job_applicant(email_id=f"status_{key}@example.com", status=status)
+
+	def make_offer(self, applicant, status: str = "Draft", submit: bool = False):
+		offer = create_job_offer(job_applicant=applicant.name, status=status)
+		offer.save()
+		if submit:
+			offer.submit()
+		return offer
+
+	def stored_status(self, applicant) -> str:
+		return frappe.db.get_value("Job Applicant", applicant.name, "status")
+
+	def rules_status(self, applicant) -> str:
+		return get_status(frappe.get_doc("Job Applicant", applicant.name))
+
+	def move_to(self, applicant, status: str):
+		applicant.reload()
+		applicant.status = status
+		applicant.save()
+		applicant.reload()
+
+	def test_rejected_wins_over_everything(self):
+		applicant = self.make_applicant("rejected_wins")
+		create_interview_and_dependencies(applicant.name)
+		self.make_offer(applicant)
+
+		self.move_to(applicant, "Rejected")
+		self.assertEqual(applicant.status, "Rejected")
+
+	def test_interview_makes_interviewing(self):
+		applicant = self.make_applicant("interviewing", status="Shortlisted")
+
+		interview = create_interview_and_dependencies(applicant.name)
+		self.assertEqual(self.rules_status(applicant), "Interviewing")
+
+		interview.db_set("status", "Cancelled")
+		self.assertEqual(self.rules_status(applicant), "Shortlisted")
+
+	def test_draft_offer_makes_offered(self):
+		applicant = self.make_applicant("draft_offer")
+		self.make_offer(applicant)
+		self.assertEqual(self.rules_status(applicant), "Offered")
+
+	def test_rejected_or_cancelled_draft_offer_is_not_offered(self):
+		applicant = self.make_applicant("rejected_offer")
+		offer = self.make_offer(applicant, status="Rejected")
+		self.assertEqual(self.stored_status(applicant), "Applied")
+
+		offer.status = "Cancelled"
+		offer.save()
+		self.assertEqual(self.stored_status(applicant), "Applied")
+
+	def test_offer_wins_over_interview(self):
+		applicant = self.make_applicant("offer_over_interview")
+		create_interview_and_dependencies(applicant.name)
+		self.make_offer(applicant)
+		self.assertEqual(self.stored_status(applicant), "Offered")
+
+	def test_accepted_offer_makes_hired(self):
+		applicant = self.make_applicant("accepted_offer")
+		self.make_offer(applicant, status="Accepted", submit=True)
+		self.assertEqual(self.stored_status(applicant), "Hired")
+
+	def test_draft_accepted_offer_is_not_hired(self):
+		applicant = self.make_applicant("draft_accepted_offer")
+		self.make_offer(applicant, status="Accepted")
+		self.assertEqual(self.rules_status(applicant), "Applied")
+
+	def test_employee_makes_hired(self):
+		applicant = self.make_applicant("employee")
+		make_employee(user=applicant.name, job_applicant=applicant.name, company="_Test Company")
+		self.assertEqual(self.stored_status(applicant), "Hired")
+
+	def test_hold_survives_a_save_and_keeps_the_status(self):
+		for status in ("Applied", "Shortlisted"):
+			applicant = self.make_applicant(f"hold_{status}")
+			self.move_to(applicant, status)
+			applicant.put_on_hold()
+			applicant.reload()
+			self.assertEqual((applicant.status, applicant.on_hold), (status, 1))
+
+			applicant.notes = "Called back"
+			applicant.save()
+			self.assertEqual((applicant.status, applicant.on_hold), (status, 1))
+
+	def test_hold_keeps_interviewing(self):
+		applicant = self.make_applicant("hold_interview")
+		create_interview_and_dependencies(applicant.name)
+		applicant.reload()
+		applicant.put_on_hold()
+		applicant.reload()
+		self.assertEqual((applicant.status, applicant.on_hold), ("Interviewing", 1))
+
+	def test_resume_keeps_the_status(self):
+		applicant = self.make_applicant("resume", status="Shortlisted")
+		applicant.put_on_hold()
+		applicant.reload()
+		applicant.resume()
+		applicant.reload()
+		self.assertEqual((applicant.status, applicant.on_hold), ("Shortlisted", 0))
+
+	def test_rejected_and_hired_cannot_be_put_on_hold(self):
+		rejected = self.make_applicant("hold_rejected", status="Rejected")
+		self.assertRaises(frappe.ValidationError, rejected.put_on_hold)
+
+		hired = self.make_applicant("hold_hired")
+		self.make_offer(hired, status="Accepted", submit=True)
+		hired.reload()
+		self.assertRaises(frappe.ValidationError, hired.put_on_hold)
+
+	def test_moving_on_keeps_the_hold_until_rejected_or_hired(self):
+		applicant = self.make_applicant("hold_move")
+		applicant.put_on_hold()
+		self.move_to(applicant, "Shortlisted")
+		self.assertEqual((applicant.status, applicant.on_hold), ("Shortlisted", 1))
+
+		self.move_to(applicant, "Rejected")
+		self.assertEqual((applicant.status, applicant.on_hold), ("Rejected", 0))
+
+		hired = self.make_applicant("hold_hired_by_offer")
+		hired.put_on_hold()
+		self.make_offer(hired, status="Accepted", submit=True)
+		hired.reload()
+		self.assertEqual((hired.status, hired.on_hold), ("Hired", 0))
+
+	def test_status_follows_the_interview(self):
+		applicant = self.make_applicant("sync_interview")
+
+		interview = create_interview_and_dependencies(applicant.name)
+		self.assertEqual(self.stored_status(applicant), "Interviewing")
+
+		interview.status = "Cleared"
+		interview.save()
+		interview.submit()
+		self.assertEqual(self.stored_status(applicant), "Interviewing")
+
+		# they were interviewed, so they don't go back to Applied
+		interview.cancel()
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+	def test_status_follows_a_deleted_interview(self):
+		applicant = self.make_applicant("sync_interview_delete")
+		interview = create_interview_and_dependencies(applicant.name)
+		self.assertEqual(self.stored_status(applicant), "Interviewing")
+
+		frappe.delete_doc("Interview", interview.name, force=True)
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+	def test_status_follows_the_job_offer(self):
+		applicant = self.make_applicant("sync_offer", status="Shortlisted")
+
+		offer = self.make_offer(applicant)
+		self.assertEqual(self.stored_status(applicant), "Offered")
+
+		offer.submit()
+		self.assertEqual(self.stored_status(applicant), "Offered")
+
+		offer.db_set("status", "Awaiting Response")
+		self.assertEqual(self.stored_status(applicant), "Offered")
+
+		offer.reload()
+		offer.status = "Accepted"
+		offer.save()
+		self.assertEqual(self.stored_status(applicant), "Hired")
+
+		offer.cancel()
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+	def test_status_follows_a_rejected_or_deleted_draft_offer(self):
+		applicant = self.make_applicant("sync_offer_rejected")
+		offer = self.make_offer(applicant)
+		self.assertEqual(self.stored_status(applicant), "Offered")
+
+		offer.status = "Rejected"
+		offer.save()
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+		offer.status = "Draft"
+		offer.save()
+		self.assertEqual(self.stored_status(applicant), "Offered")
+
+		frappe.delete_doc("Job Offer", offer.name, force=True)
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+	def test_declined_offer_rejects_and_cancelling_it_brings_them_back(self):
+		applicant = self.make_applicant("declined_offer")
+		offer = self.make_offer(applicant, status="Awaiting Response", submit=True)
+
+		offer.reload()
+		offer.status = "Rejected"
+		offer.save()
+		applicant.reload()
+		self.assertEqual((applicant.status, applicant.rejection_reason), ("Rejected", "Declined offer"))
+
+		offer.cancel()
+		applicant.reload()
+		self.assertEqual((applicant.status, applicant.rejection_reason), ("Shortlisted", None))
+
+	def test_repointed_interview_moves_both_applicants(self):
+		first = self.make_applicant("repoint_interview_first")
+		second = self.make_applicant("repoint_interview_second")
+		interview = create_interview_and_dependencies(first.name)
+		self.assertEqual(self.stored_status(first), "Interviewing")
+
+		interview.reload()
+		interview.job_applicant = second.name
+		interview.save()
+		self.assertEqual(
+			(self.stored_status(first), self.stored_status(second)), ("Shortlisted", "Interviewing")
+		)
+
+	def test_repointed_offer_moves_both_applicants(self):
+		first = self.make_applicant("repoint_offer_first")
+		second = self.make_applicant("repoint_offer_second")
+		offer = self.make_offer(first)
+		self.assertEqual(self.stored_status(first), "Offered")
+
+		offer.job_applicant = second.name
+		offer.save()
+		self.assertEqual((self.stored_status(first), self.stored_status(second)), ("Shortlisted", "Offered"))
+
+	def test_held_applicant_falls_back_to_shortlisted_when_the_interview_or_offer_goes(self):
+		interviewed = self.make_applicant("hold_interview_gone")
+		interview = create_interview_and_dependencies(interviewed.name)
+		interviewed.reload()
+		interviewed.put_on_hold()
+		interview.reload()
+		interview.status = "Cancelled"
+		interview.save()
+		interviewed.reload()
+		self.assertEqual((interviewed.status, interviewed.on_hold), ("Shortlisted", 1))
+
+		offered = self.make_applicant("hold_offer_gone")
+		offer = self.make_offer(offered)
+		offered.reload()
+		offered.put_on_hold()
+		frappe.delete_doc("Job Offer", offer.name, force=True)
+		offered.reload()
+		self.assertEqual((offered.status, offered.on_hold), ("Shortlisted", 1))
+
+	def test_status_follows_the_employee(self):
+		applicant = self.make_applicant("sync_employee")
+		employee = make_employee(user=applicant.name, job_applicant=applicant.name, company="_Test Company")
+		self.assertEqual(self.stored_status(applicant), "Hired")
+
+		employee = frappe.get_doc("Employee", employee)
+		employee.job_applicant = None
+		employee.save()
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+	def test_employee_from_a_rejected_applicant_hires_them(self):
+		applicant = self.make_applicant("rejected_employee", status="Rejected")
+		make_employee(user=applicant.name, job_applicant=applicant.name, company="_Test Company")
+		applicant.reload()
+		self.assertEqual((applicant.status, applicant.rejection_reason), ("Hired", None))
+
+	def test_manual_move_between_applied_shortlisted_and_rejected(self):
+		applicant = self.make_applicant("manual")
+		for status in ("Shortlisted", "Rejected", "Applied"):
+			self.move_to(applicant, status)
+			self.assertEqual(applicant.status, status)
+
+	def test_manual_move_to_statuses_that_follow_records(self):
+		applicant = self.make_applicant("manual_blocked")
+		name = applicant.applicant_name
+
+		for status, message in (
+			("Interviewing", f"Schedule an interview to move {name} to Interviewing."),
+			("Offered", f"Create a job offer to move {name} to Offered."),
+			("Hired", f"Mark the job offer as accepted to move {name} to Hired."),
+		):
+			applicant.reload()
+			applicant.status = status
+			with self.assertRaises(frappe.ValidationError) as error:
+				applicant.save()
+			self.assertEqual(str(error.exception), message)
+
+		self.assertEqual(self.stored_status(applicant), "Applied")
+
+	def test_manual_move_back_is_blocked_by_interview(self):
+		applicant = self.make_applicant("manual_interview", status="Shortlisted")
+		create_interview_and_dependencies(applicant.name)
+
+		for status in ("Applied", "Shortlisted"):
+			applicant.reload()
+			applicant.status = status
+			with self.assertRaises(frappe.ValidationError) as error:
+				applicant.save()
+			self.assertIn("has an interview, so they stay in Interviewing", str(error.exception))
+
+		self.assertEqual(self.stored_status(applicant), "Interviewing")
+
+	def test_manual_move_back_is_blocked_by_offer(self):
+		applicant = self.make_applicant("manual_offer")
+		self.make_offer(applicant)
+
+		for status in ("Applied", "Shortlisted"):
+			applicant.reload()
+			applicant.status = status
+			with self.assertRaises(frappe.ValidationError) as error:
+				applicant.save()
+			self.assertIn("has a job offer, so they stay in Offered", str(error.exception))
+
+	def test_manual_move_to_rejected_works_with_interview(self):
+		applicant = self.make_applicant("manual_reject_interview")
+		create_interview_and_dependencies(applicant.name)
+
+		self.move_to(applicant, "Rejected")
+		self.assertEqual(applicant.status, "Rejected")
+
+	def test_reopening_a_rejected_applicant_follows_records(self):
+		applicant = self.make_applicant("reopen")
+		create_interview_and_dependencies(applicant.name)
+
+		for status in ("Shortlisted", "Applied"):
+			self.move_to(applicant, "Rejected")
+			self.move_to(applicant, status)
+			self.assertEqual(applicant.status, "Interviewing", status)
+
+	def test_new_applicant_with_a_status(self):
+		applicant = frappe.get_doc(
+			{
+				"doctype": "Job Applicant",
+				"applicant_name": "Shortlisted On Insert",
+				"email_id": "shortlisted_on_insert@example.com",
+				"status": "Shortlisted",
+			}
+		).insert()
+		self.assertEqual(applicant.status, "Shortlisted")
+
+		applicant = frappe.get_doc(
+			{
+				"doctype": "Job Applicant",
+				"applicant_name": "Hired On Insert",
+				"email_id": "hired_on_insert@example.com",
+				"status": "Hired",
+			}
+		)
+		self.assertRaises(frappe.ValidationError, applicant.insert)
+
+	def test_patch_maps_the_old_statuses(self):
+		interviewed = self.make_applicant("patch_interviewed", status="Shortlisted")
+		create_interview_and_dependencies(interviewed.name)
+		hired = self.make_applicant("patch_hired")
+		self.make_offer(hired, status="Accepted", submit=True)
+		expected = {
+			self.make_applicant("patch_open").name: ("Open", "Applied", 0),
+			self.make_applicant("patch_replied").name: ("Replied", "Applied", 0),
+			self.make_applicant("patch_hold").name: ("Hold", "Applied", 1),
+			self.make_applicant("patch_accepted").name: ("Accepted", "Shortlisted", 0),
+			self.make_applicant("patch_rejected").name: ("Rejected", "Rejected", 0),
+			interviewed.name: ("Shortlisted", "Interviewing", 0),
+			hired.name: ("Accepted", "Hired", 0),
+		}
+		for name, (old_status, _status, _on_hold) in expected.items():
+			frappe.db.set_value("Job Applicant", name, "status", old_status, update_modified=False)
+		modified = frappe.db.get_value("Job Applicant", hired.name, "modified")
+
+		with patch.object(frappe.db, "commit"):
+			set_job_applicant_status()
+			set_job_applicant_status()
+
+		for name, (old_status, status, on_hold) in expected.items():
+			self.assertEqual(
+				tuple(frappe.db.get_value("Job Applicant", name, ["status", "on_hold"])),
+				(status, on_hold),
+				old_status,
+			)
+		self.assertEqual(frappe.db.get_value("Job Applicant", hired.name, "modified"), modified)
+
+	# Kanban drags and the client's set_value write a status too; they follow the same rules as the form
+
+	def make_status_board(self, applicants):
+		statuses = ["Applied", "Shortlisted", "Interviewing", "Offered", "Hired", "Rejected"]
+		board = frappe.get_doc(
+			{
+				"doctype": "Kanban Board",
+				"kanban_board_name": "Test Status Board",
+				"reference_doctype": "Job Applicant",
+				"field_name": "status",
+				"columns": [
+					{
+						"column_name": status,
+						"order": frappe.as_json([a.name for a in applicants if a.status == status]),
+					}
+					for status in statuses
+				],
+			}
+		).insert()
+		return board
+
+	def test_kanban_drag_to_a_status_that_follows_records_is_refused(self):
+		applicant = self.make_applicant("kanban_refused")
+		board = self.make_status_board([applicant])
+
+		for status, message in (
+			("Interviewing", f"Schedule an interview to move {applicant.applicant_name} to Interviewing."),
+			("Offered", f"Create a job offer to move {applicant.applicant_name} to Offered."),
+			("Hired", f"Mark the job offer as accepted to move {applicant.applicant_name} to Hired."),
+		):
+			with self.assertRaises(frappe.ValidationError) as error:
+				update_order_for_single_card(
+					board.name, applicant.name, "Applied", status, from_order=[applicant.name], to_order=[]
+				)
+			self.assertEqual(str(error.exception), message)
+			self.assertEqual(self.stored_status(applicant), "Applied")
+
+	def test_kanban_drag_between_manual_statuses_moves_the_applicant(self):
+		applicant = self.make_applicant("kanban_manual")
+		board = self.make_status_board([applicant])
+
+		update_order_for_single_card(
+			board.name, applicant.name, "Applied", "Shortlisted", from_order=[], to_order=[applicant.name]
+		)
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")
+
+	def test_kanban_drag_back_is_blocked_by_an_interview(self):
+		applicant = self.make_applicant("kanban_back", status="Shortlisted")
+		create_interview_and_dependencies(applicant.name)
+		applicant.reload()
+		board = self.make_status_board([applicant])
+
+		with self.assertRaises(frappe.ValidationError):
+			update_order_for_single_card(
+				board.name,
+				applicant.name,
+				"Interviewing",
+				"Shortlisted",
+				from_order=[],
+				to_order=[applicant.name],
+			)
+		self.assertEqual(self.stored_status(applicant), "Interviewing")
+
+	def test_kanban_order_sync_does_not_write_a_refused_status(self):
+		applicant = self.make_applicant("kanban_sync")
+		board = self.make_status_board([applicant])
+
+		update_order(board.name, {"Applied": [], "Offered": [applicant.name]})
+		self.assertEqual(self.stored_status(applicant), "Applied")
+
+	def test_kanban_drag_out_of_rejected_follows_the_interview(self):
+		applicant = self.make_applicant("kanban_reopen")
+		create_interview_and_dependencies(applicant.name)
+		self.move_to(applicant, "Rejected")
+		board = self.make_status_board([applicant])
+
+		update_order_for_single_card(
+			board.name, applicant.name, "Rejected", "Shortlisted", from_order=[], to_order=[applicant.name]
+		)
+		self.assertEqual(self.stored_status(applicant), "Interviewing")
+
+	def test_client_set_value_follows_the_status_rules(self):
+		applicant = self.make_applicant("client_set_value")
+
+		with self.assertRaises(frappe.ValidationError):
+			frappe.client.set_value("Job Applicant", applicant.name, "status", "Offered")
+		self.assertEqual(self.stored_status(applicant), "Applied")
+
+		frappe.client.set_value("Job Applicant", applicant.name, "status", "Shortlisted")
+		self.assertEqual(self.stored_status(applicant), "Shortlisted")

@@ -58,7 +58,9 @@
   "feedback_reminder_notification_template",
   "column_break_4",
   "hiring_sender",
-  "hiring_sender_email"
+  "hiring_sender_email",
+  "offer_email_template",
+  "rejection_email_template"
  ],
  "fields": [
   {
@@ -252,6 +254,20 @@
    "read_only": 1
   },
   {
+   "description": "Fills the email when you send an offer letter.",
+   "fieldname": "offer_email_template",
+   "fieldtype": "Link",
+   "label": "Offer Email Template",
+   "options": "Email Template"
+  },
+  {
+   "description": "Fills the email when you reject an applicant.",
+   "fieldname": "rejection_email_template",
+   "fieldtype": "Link",
+   "label": "Rejection Email Template",
+   "options": "Email Template"
+  },
+  {
    "default": "0",
    "fieldname": "allow_multiple_shift_assignments",
    "fieldtype": "Check",
@@ -376,7 +392,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-11 12:00:00.000000",
+ "modified": "2026-12-14 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "HR Settings",

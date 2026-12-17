@@ -2,18 +2,26 @@
 # For license information, please see license.txt
 
 
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
 from frappe.core.doctype.communication.communication import update_parent_document_on_communication
+from frappe.core.doctype.document_share_key.document_share_key import is_expired
+from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder.functions import Sum
+from frappe.rate_limiter import rate_limit
 from frappe.utils import (
 	cint,
+	escape_html,
 	flt,
 	get_link_to_form,
+	get_url,
 	get_weekday,
 	get_weekdays,
+	getdate,
 	nowdate,
 	parse_addr,
 	split_emails,
@@ -22,6 +30,12 @@ from frappe.utils import (
 
 import hrms
 from hrms.hr.doctype.appointment_letter.appointment_letter import get_working_hours
+from hrms.hr.doctype.interview.interview import close_open_interviews, restore_interviews
+from hrms.hr.doctype.job_applicant.job_applicant import (
+	get_email_setup,
+	set_applicant_status,
+	update_linked_statuses,
+)
 
 
 class JobOffer(Document):
@@ -39,6 +53,7 @@ class JobOffer(Document):
 
 		amended_from: DF.Link | None
 		applicant_email: DF.Data
+		accepted_on: DF.Date | None
 		applicant_name: DF.Data
 		base: DF.Currency
 		branch: DF.Link | None
@@ -92,14 +107,35 @@ class JobOffer(Document):
 			or ""
 		)
 		self.set_onload("employee_onboarding", onboarding)
+		self.set_onload(
+			"offer_letter_sent",
+			bool(
+				frappe.db.exists(
+					"Communication",
+					{
+						"reference_doctype": "Job Offer",
+						"reference_name": self.name,
+						"sent_or_received": "Sent",
+					},
+				)
+			),
+		)
 
 	def validate(self):
 		self.set_status()
+		self.set_accepted_on()
 		self.validate_vacancies()
 		self.validate_duplicate_job_offer()
 		self.set_compensation()
 		self.set_leave_details()
 		self.set_working_hours()
+
+	def set_accepted_on(self):
+		"""The day the offer turned Accepted, which time to hire counts to. A move back clears it."""
+		if self.status != "Accepted":
+			self.accepted_on = None
+		elif not self.accepted_on:
+			self.accepted_on = getdate()
 
 	def set_status(self):
 		if self.docstatus == 0 and self.status in (None, "", "Ready to Send", "Awaiting Response"):
@@ -226,7 +262,35 @@ class JobOffer(Document):
 				frappe.throw(_("There are no vacancies under staffing plan {0}").format(error_variable))
 
 	def on_change(self):
-		update_job_applicant(self.status, self.job_applicant)
+		if self.docstatus == 1:
+			# an answered offer ends the interviews; the closed ones are kept for an Undo. Closed before
+			# a decline rejects the applicant, which would otherwise close them without this list
+			reviewed_status = {"Accepted": "Cleared", "Rejected": "Rejected"}.get(self.status)
+			if reviewed_status and self.job_applicant:
+				self.flags.closed_interviews = close_open_interviews(self.job_applicant, reviewed_status)
+			update_job_applicant(self.status, self.job_applicant)
+
+		update_linked_statuses(self)
+
+	def after_delete(self):
+		update_linked_statuses(self)
+
+	def before_update_after_submit(self):
+		if self.status not in OFFER_STATUSES:
+			frappe.throw(
+				_("Offer status must be Ready to Send, Awaiting Response, Accepted or Rejected."),
+				title=_("Not Allowed"),
+			)
+		self.set_accepted_on()
+
+	def on_cancel(self):
+		"""A cancelled decline no longer rejects the applicant. A cancelled acceptance needs nothing
+		here: the status rules move them out of Hired."""
+		if not self.job_applicant or self.status != "Rejected":
+			return
+
+		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") == "Rejected":
+			frappe.set_value("Job Applicant", self.job_applicant, "status", "Shortlisted")
 
 	def get_job_offer(self, from_date, to_date):
 		"""Returns job offer created during a time period"""
@@ -245,9 +309,211 @@ class JobOffer(Document):
 		self.db_set("status", "Cancelled")
 
 
+OFFER_ANSWERS = ("Accepted", "Rejected")
+# the answer a button in the offer email opens its response page on
+OFFER_LINK_ANSWERS = {"accept": "Accepted", "decline": "Rejected"}
+OFFER_RESPONSE_ROUTE = "job_offer_response"
+DEFAULT_OFFER_PRINT_FORMAT = "Job Offer Classic"
+DECLINED_OFFER = "Declined offer"
+OFFER_STATUSES = ("Ready to Send", "Awaiting Response", *OFFER_ANSWERS)
+# where each submitted offer status may go; the reverse moves are the Undo of a change
+OFFER_TRANSITIONS = {
+	"Ready to Send": ("Awaiting Response", *OFFER_ANSWERS),
+	"Awaiting Response": ("Ready to Send", *OFFER_ANSWERS),
+	"Accepted": ("Ready to Send", "Awaiting Response"),
+	"Rejected": ("Ready to Send", "Awaiting Response"),
+}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_offer_answer(
+	job_offer: str,
+	status: str,
+	applicant_status: str | None = None,
+	closed_interviews: str | list | None = None,
+) -> dict:
+	"""Moves a submitted offer to Awaiting Response (sent), Accepted or Rejected (declined).
+
+	Saving runs the offer's own hooks, which also set the applicant's status and close their open
+	interviews. For an undo, pass the `previous_applicant_status` and `closed_interviews` the answer
+	returned so the applicant and the interviews go back as well."""
+	frappe.has_permission("Job Offer", "write", doc=job_offer, throw=True)
+	return apply_offer_answer(
+		frappe.get_doc("Job Offer", job_offer), status, applicant_status, closed_interviews
+	)
+
+
+def apply_offer_answer(doc, status, applicant_status=None, closed_interviews=None) -> dict:
+	validate_offer_move(doc, status)
+
+	previous_status = doc.status
+	previous_applicant_status = (
+		frappe.db.get_value("Job Applicant", doc.job_applicant, "status") if doc.job_applicant else None
+	)
+	doc.status = status
+	doc.save()
+	if applicant_status and doc.job_applicant and previous_applicant_status != applicant_status:
+		set_applicant_status(doc.job_applicant, applicant_status)
+	if doc.job_applicant:
+		restore_interviews(doc.job_applicant, frappe.parse_json(closed_interviews) or [])
+	return {
+		"previous_status": previous_status,
+		"previous_applicant_status": previous_applicant_status,
+		"closed_interviews": doc.flags.closed_interviews or [],
+	}
+
+
+def validate_offer_move(offer, status):
+	if status not in OFFER_STATUSES:
+		frappe.throw(
+			_("Offer status must be Ready to Send, Awaiting Response, Accepted or Rejected."),
+			frappe.ValidationError,
+		)
+	if offer.docstatus != 1:
+		frappe.throw(_("Only a submitted offer can be answered."), frappe.ValidationError)
+	if status not in OFFER_TRANSITIONS.get(offer.status, ()):
+		frappe.throw(
+			_("The offer is {0}, so it can't be set to {1}.").format(offer.status, status),
+			frappe.ValidationError,
+		)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_sender_account() -> dict:
+	"""The outgoing account hiring mail goes from (the one the reject email uses), if any."""
+	frappe.has_permission("Job Applicant", throw=True)
+	return get_email_setup()
+
+
+def get_offer_response_url(job_offer: str, answer: str | None = None) -> str:
+	"""The page where the candidate confirms their answer, for the Accept and Decline buttons of offer
+	email templates. Opening it changes nothing, so a mail scanner that opens links can't answer."""
+	if not job_offer or not frappe.db.exists("Job Offer", job_offer):
+		return ""
+	offer = frappe.get_doc("Job Offer", job_offer)
+	offer.check_permission("write")
+	params = {"offer": offer.name, "key": get_offer_response_key(offer)}
+	if answer in OFFER_LINK_ANSWERS:
+		params["answer"] = answer
+	return get_url(f"/{OFFER_RESPONSE_ROUTE}?" + urlencode(params))
+
+
+def get_offer_response_key(offer: "JobOffer") -> str:
+	"""A share key that lasts until the offer's Valid Till date, or the system's share link expiry
+	when it has none. Reused while it lasts long enough, so every email of the offer has the same link."""
+	valid_till = offer.offer_valid_till and getdate(offer.offer_valid_till)
+	if not valid_till or valid_till < getdate():
+		valid_till = None
+	key = frappe.db.get_value(
+		"Document Share Key",
+		{
+			"reference_doctype": "Job Offer",
+			"reference_docname": offer.name,
+			"expires_on": [">=", valid_till or getdate()],
+		},
+		"key",
+		order_by="expires_on desc",
+	)
+	return key or offer.get_document_share_key(expires_on=valid_till)
+
+
+def get_offer_for_response(job_offer: str | None, key: str | None) -> "JobOffer | None":
+	"""The offer a response link opens, or None when the link is wrong or has expired."""
+	# the page reads them from the request as sent, where a list would match any key as a filter
+	if not (isinstance(job_offer, str) and isinstance(key, str) and job_offer and key):
+		return None
+	share_key = frappe.db.get_value(
+		"Document Share Key",
+		{"reference_doctype": "Job Offer", "reference_docname": job_offer, "key": key},
+		["name", "expires_on"],
+		as_dict=True,
+	)
+	if not share_key or is_expired(share_key.expires_on):
+		return None
+	return frappe.get_doc("Job Offer", job_offer)
+
+
+def get_offer_response_state(offer: "JobOffer") -> str:
+	"""open: the candidate can answer. answered, expired (past Valid Till) or closed (draft or cancelled)."""
+	if offer.docstatus != 1 or offer.status not in OFFER_STATUSES:
+		return "closed"
+	if offer.status in OFFER_ANSWERS:
+		return "answered"
+	if offer.offer_valid_till and getdate(offer.offer_valid_till) < getdate():
+		return "expired"
+	return "open"
+
+
+def get_offer_letter_url(offer: "JobOffer", key: str) -> str:
+	return "/printview?" + urlencode(
+		{
+			"doctype": "Job Offer",
+			"name": offer.name,
+			"format": offer.offer_letter_print_format or DEFAULT_OFFER_PRINT_FORMAT,
+			"key": key,
+		}
+	)
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=10, seconds=60 * 60)
+def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
+	"""The candidate's answer from the response page. The link's key stands in for a login, so the
+	offer and what it moves on (the applicant, open interviews) are saved as Administrator."""
+	offer = get_offer_for_response(job_offer, key)
+	if not offer:
+		frappe.throw(_("This link is invalid or has expired."), title=_("Link Expired"))
+	if answer not in OFFER_ANSWERS:
+		frappe.throw(_("Choose to accept or decline the offer."), title=_("Invalid Answer"))
+	if get_offer_response_state(offer) != "open":
+		frappe.throw(
+			_("This offer can no longer be answered here. Please contact {0}.").format(offer.company),
+			title=_("Offer Closed"),
+		)
+
+	previous_session, previous_form_dict = frappe._dict(frappe.session), frappe.local.form_dict
+	# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser -- the share key checked above stands in for a login, restored in finally
+	frappe.set_user("Administrator")
+	try:
+		offer.flags.updater_reference = {"label": _("via offer email response")}
+		apply_offer_answer(offer, answer)
+		message = (
+			_("{0} accepted the offer from the offer email.")
+			if answer == "Accepted"
+			else _("{0} declined the offer from the offer email.")
+		).format(escape_html(offer.applicant_name))
+		enqueue_create_notification(
+			offer.owner,
+			{
+				"type": "Alert",
+				"document_type": "Job Offer",
+				"document_name": offer.name,
+				"subject": message,
+				"from_user": "Administrator",
+			},
+		)
+	finally:
+		# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser -- the share key checked above stands in for a login, restored in finally
+		frappe.set_user(previous_session.user)
+		frappe.local.session.update(previous_session)
+		frappe.local.form_dict = previous_form_dict
+	return answer
+
+
 def update_job_applicant(status, job_applicant):
-	if job_applicant and status in ("Accepted", "Rejected"):
-		frappe.set_value("Job Applicant", job_applicant, "status", status)
+	"""An accepted offer hires the applicant, a declined one rejects them."""
+	applicant_status = {"Accepted": "Hired", "Rejected": "Rejected"}.get(status)
+	if not (job_applicant and applicant_status):
+		return
+
+	values = {"status": applicant_status}
+	if status == "Rejected":
+		# the candidate said no; keep a reason someone gave before
+		has_reason = frappe.db.get_value("Job Applicant", job_applicant, "rejection_reason")
+		reasons = (frappe.get_meta("Job Applicant").get_options("rejection_reason") or "").split("\n")
+		if not has_reason and DECLINED_OFFER in reasons:
+			values["rejection_reason"] = DECLINED_OFFER
+	frappe.set_value("Job Applicant", job_applicant, values)
 
 
 def get_staffing_plan_detail(designation, company, offer_date):

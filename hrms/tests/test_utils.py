@@ -160,7 +160,7 @@ def create_job_applicant(**args):
 	job_applicant = frappe.get_doc(
 		{
 			"doctype": "Job Applicant",
-			"status": args.status or "Open",
+			"status": args.status or "Applied",
 			"designation": create_designation().name,
 		}
 	)

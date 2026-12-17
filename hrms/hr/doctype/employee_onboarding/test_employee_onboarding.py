@@ -1216,7 +1216,7 @@ def get_job_applicant():
 	applicant.applicant_name = "Test Engineer"
 	applicant.email_id = "test@engineer.com"
 	applicant.designation = "Engineer"
-	applicant.status = "Open"
+	applicant.status = "Applied"
 	applicant.cover_letter = "I am a great Engineer."
 	applicant.insert()
 	return applicant
