@@ -100,7 +100,7 @@ jobs:
               l_sha=$(resolve_sha lending develop)
               deps_hash=$(sha256sum pyproject.toml | awk '{print substr($1,1,16)}')
               schema_hash=$(git ls-files -s -- 'hrms/**/doctype/**/*.json' 'hrms/patches.txt' 'hrms/hooks.py' | sha256sum | awk '{print substr($1,1,16)}')
-              echo "bench_key=hrms-bench-v2-${{ runner.os }}-py3.14-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${deps_hash}" >> "$GITHUB_OUTPUT"
+              echo "bench_key=hrms-bench-v3-${{ runner.os }}-py3.14-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${deps_hash}" >> "$GITHUB_OUTPUT"
               echo "site_key=hrms-site-v2-${{ runner.os }}-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${schema_hash}" >> "$GITHUB_OUTPUT"
 
       - parallel:
