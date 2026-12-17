@@ -91,10 +91,10 @@ def get_reports_to_employee_name(employee: str) -> str:
 
 
 def get_current_employee() -> str:
-	employee = get_current_employee_info().get("name")
+	employee = get_current_employee_info()
 	if not employee:
 		frappe.throw(_("Employee not found"), frappe.PermissionError)
-	return employee
+	return employee.name
 
 
 # HR Settings
