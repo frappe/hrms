@@ -4,7 +4,11 @@ from frappe.utils import add_days, getdate
 from frappe.utils.html_utils import unescape_html
 
 from hrms.utils import get_date_range
-from hrms.utils.holiday_list import clip_holiday_list_ranges, get_holiday_list_ranges_for_employees
+from hrms.utils.holiday_list import (
+	clip_holiday_list_ranges,
+	get_holiday_list_ranges_for_employees,
+	get_holidays_in_ranges_map,
+)
 
 
 def get_gantt_calendar(doctype, from_date, to_date, users, filters=None, names=None, **kwargs):
@@ -44,9 +48,10 @@ def get_employee_days_off(doctype, from_date, to_date, names):
 		{r["holiday_list"] for ranges in ranges_of.values() for r in ranges}, from_date, to_date
 	)
 	spans = get_list_spans(readable)
-	days_of = {}
-	for day in get_holidays(readable, from_date, to_date, ["parent", "holiday_date"]):
-		days_of.setdefault(day.parent, []).append(day.holiday_date)
+	ranges_of = {
+		employee: clip_to_spans(ranges_of.get(employee, []), spans) for employee in company_of_employee
+	}
+	holidays_of = get_holidays_in_ranges_map(ranges_of, skip_half_days=True)
 	# a leave is not a day off in itself
 	leaves = (
 		{} if doctype == "Leave Application" else get_leave_ranges(from_date, to_date, company_of_employee)
@@ -56,13 +61,8 @@ def get_employee_days_off(doctype, from_date, to_date, names):
 
 	off_of = {}
 	for employee in company_of_employee:
-		ranges = clip_to_spans(ranges_of.get(employee, []), spans)
-		days = [
-			day
-			for r in ranges
-			for day in days_of.get(r["holiday_list"], [])
-			if r["from_date"] <= day <= r["to_date"]
-		]
+		ranges = ranges_of[employee]
+		days = [holiday.holiday_date for holiday in holidays_of.get(employee, [])]
 		days += [day for day in weekends if not any(r["from_date"] <= day <= r["to_date"] for r in ranges)]
 		on_leave = leaves.get(employee, [])
 		days = [day for day in days if not any(r["from"] <= str(day) <= r["to"] for r in on_leave)]
@@ -111,22 +111,6 @@ def clip_to_spans(ranges, spans):
 	]
 
 
-def get_holidays(holiday_lists, from_date, to_date, fields):
-	if not holiday_lists:
-		return []
-	return frappe.get_all(
-		"Holiday",
-		filters={
-			"parent": ["in", list(holiday_lists)],
-			"parenttype": "Holiday List",
-			"holiday_date": ["between", [from_date, to_date]],
-			"is_half_day": 0,
-		},
-		fields=fields,
-		order_by="holiday_date",
-	)
-
-
 def join_days(days):
 	"""Days next to each other as one {from, to} range: a weekend is one range, not two."""
 	ranges = []
@@ -162,21 +146,13 @@ def get_company_holidays(from_date, to_date, company):
 	ranges = clip_to_spans(ranges, get_list_spans(readable))
 	if not ranges:
 		return {}
-	holidays = {}
-	for holiday in get_holidays(
-		{r["holiday_list"] for r in ranges},
-		from_date,
-		to_date,
-		["parent", "holiday_date", "description", "weekly_off"],
-	):
-		if any(
-			r["holiday_list"] == holiday.parent and r["from_date"] <= holiday.holiday_date <= r["to_date"]
-			for r in ranges
-		):
-			holidays[str(holiday.holiday_date)] = {
-				"label": unescape_html(frappe.utils.strip_html(holiday.description or "")),
-				"weekly_off": holiday.weekly_off,
-			}
+	holidays = {
+		str(holiday.holiday_date): {
+			"label": unescape_html(frappe.utils.strip_html(holiday.description or "")),
+			"weekly_off": holiday.weekly_off,
+		}
+		for holiday in get_holidays_in_ranges_map({company: ranges}, skip_half_days=True).get(company, [])
+	}
 	return {
 		"holidays": holidays,
 		"covered": [{"from": str(r["from_date"]), "to": str(r["to_date"])} for r in ranges],
