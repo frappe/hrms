@@ -13,7 +13,7 @@ frappeuser=${FRAPPE_USER:-"frappe"}
 
 resolve_branch() {
     local repo="$1" candidate="$2"
-    if [ -n "$candidate" ] && git ls-remote --exit-code --heads "https://github.com/${frappeuser}/${repo}" "$candidate" >/dev/null 2>&1; then
+    if [ -n "$candidate" ] && git ls-remote --exit-code --heads "https://github.com/${frappeuser}/${repo}" "refs/heads/$candidate" >/dev/null 2>&1; then
         echo "$candidate"
     else
         echo "develop"
