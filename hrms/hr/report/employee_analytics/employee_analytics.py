@@ -4,10 +4,7 @@ from copy import deepcopy
 
 import frappe
 from frappe import _
-from frappe.query_builder import Criterion
 from frappe.query_builder.functions import Count
-
-from erpnext.accounts.utils import build_qb_match_conditions
 
 
 def execute(filters=None):
@@ -75,6 +72,12 @@ def get_chart_data(parameters, filters):
 	parameter_field_name = filters.get("parameter").lower().replace(" ", "_")
 	label = []
 	employee = frappe.qb.DocType("Employee")
+	permitted_employees = frappe.qb.get_query(
+		"Employee",
+		fields=["name"],
+		filters={"status": "Active", "company": filters.get("company")},
+		ignore_permissions=False,
+	)
 	for parameter in parameters:
 		if parameter:
 			total_employee = (
@@ -83,7 +86,7 @@ def get_chart_data(parameters, filters):
 				.where(employee.company == filters.get("company"))
 				.where(employee.status == "Active")
 				.where(employee[parameter_field_name] == parameter)
-				.where(Criterion.all(build_qb_match_conditions("Employee")))
+				.where(employee.name.isin(permitted_employees))
 			).run()
 			if total_employee[0][0]:
 				label.append(parameter)
@@ -91,7 +94,9 @@ def get_chart_data(parameters, filters):
 
 	values = [value for value in datasets if value != 0]
 
-	total_employee = frappe.db.count("Employee", {"status": "Active", "company": filters.get("company")})
+	total_employee = (
+		frappe.qb.from_(employee).select(Count(employee.name)).where(employee.name.isin(permitted_employees))
+	).run()[0][0]
 	others = total_employee - sum(values)
 
 	label.append("Not Set")

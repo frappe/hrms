@@ -5,7 +5,15 @@ import datetime
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, date_diff, flt, formatdate, get_link_to_form, getdate
+from frappe.utils import (
+	add_days,
+	date_diff,
+	flt,
+	formatdate,
+	get_link_to_form,
+	get_user_display_id,
+	getdate,
+)
 
 from hrms.hr.doctype.leave_application.leave_application import get_approved_leaves_for_period
 from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import (
@@ -77,7 +85,9 @@ class LeaveAllocation(Document):
 		self.validate_allocation_overlap()
 		self.validate_lwp()
 		set_employee_name(self)
-		self.set_total_leaves_allocated()
+		self.calculate_total_leaves_allocated()
+		if self.carry_forward:
+			self.set_carry_forwarded_leaves_in_previous_allocation()
 		self.validate_leave_days_and_dates()
 
 	def validate_leave_days_and_dates(self):
@@ -270,6 +280,11 @@ class LeaveAllocation(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	def set_total_leaves_allocated(self):
+		self.check_permission("create" if self.is_new() else "write")
+		frappe.has_permission("Employee", "read", doc=self.employee, throw=True)
+		self.calculate_total_leaves_allocated()
+
+	def calculate_total_leaves_allocated(self):
 		self.unused_leaves = flt(
 			get_carry_forwarded_leaves(self.employee, self.leave_type, self.from_date, self.carry_forward),
 			self.precision("unused_leaves"),
@@ -281,9 +296,6 @@ class LeaveAllocation(Document):
 		)
 
 		self.limit_carry_forward_based_on_max_allowed_leaves()
-
-		if self.carry_forward:
-			self.set_carry_forwarded_leaves_in_previous_allocation()
 
 		if (
 			not self.total_leaves_allocated
@@ -396,7 +408,7 @@ class LeaveAllocation(Document):
 			create_additional_leave_ledger_entry(self, new_leaves, date)
 
 			text = _("{0} leaves were manually allocated by {1} on {2}").format(
-				frappe.bold(new_leaves), frappe.session.user, frappe.bold(formatdate(date))
+				frappe.bold(new_leaves), get_user_display_id(), frappe.bold(formatdate(date))
 			)
 			self.add_comment(comment_type="Info", text=text)
 			frappe.msgprint(

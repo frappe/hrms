@@ -75,7 +75,14 @@ def get_data(filters, mode_of_payments):
 
 	filter_clauses = get_conditions(filters)
 
-	base_where = SalarySlip.docstatus == 1
+	base_where = (SalarySlip.docstatus == 1) & SalarySlip.name.isin(
+		frappe.qb.get_query(
+			"Salary Slip",
+			fields=["name"],
+			filters={"docstatus": 1},
+			ignore_permissions=False,
+		)
+	)
 	for clause in filter_clauses:
 		base_where = base_where & clause
 

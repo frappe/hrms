@@ -335,8 +335,8 @@ function setExpenseApprover(data) {
 	expense_approver.documentList = data?.department_approvers.map(
 		(approver) => ({
 			label: approver.full_name
-				? `${approver.name} : ${approver.full_name}`
-				: approver.name,
+				? `${approver.email} : ${approver.full_name}`
+				: approver.email,
 			value: approver.name,
 		})
 	)

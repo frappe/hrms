@@ -3,12 +3,14 @@ from collections.abc import Generator
 import requests
 
 import frappe
+from frappe.rate_limiter import rate_limit
 from frappe.utils import add_days, date_diff
 
 country_info = {}
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=60, seconds=60)
 def get_country(fields: list | None = None) -> dict:
 	global country_info
 	ip = frappe.local.request_ip
@@ -50,13 +52,13 @@ def get_employee_email(employee_id: str) -> str | None:
 	employee_emails = frappe.db.get_value(
 		"Employee",
 		employee_id,
-		["prefered_email", "user_id", "company_email", "personal_email"],
+		["prefered_email", "user_id.email as user_email", "company_email", "personal_email"],
 		as_dict=True,
 	)
 
 	return (
 		employee_emails.prefered_email
-		or employee_emails.user_id
+		or employee_emails.user_email
 		or employee_emails.company_email
 		or employee_emails.personal_email
 	)

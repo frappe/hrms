@@ -120,7 +120,9 @@ frappe.ui.form.on("Employee Attendance Tool", {
 				get_data: () => {
 					return employee_list.map((employee) => {
 						return {
-							label: `${employee.employee} : ${employee.employee_name}`,
+							label: frappe.utils.escape_html(
+								`${employee.employee} : ${employee.employee_name}`,
+							),
 							value: employee.employee,
 							checked: 0,
 						};
@@ -131,16 +133,6 @@ frappe.ui.form.on("Employee Attendance Tool", {
 		});
 
 		frm.get_field(multicheck_fieldname).refresh_input();
-	},
-
-	show_marked_employees(frm, marked_employees) {
-		const $wrapper = frm.get_field("marked_attendance_html").$wrapper;
-		const summary_wrapper = $(`<div class="summary_wrapper">`).appendTo($wrapper);
-		const columns = frm.events.get_columns_for_marked_attendance_table(frm);
-		const data = marked_employees.map((entry) => {
-			return [`${entry.employee} : ${entry.employee_name}`, entry.status];
-		});
-		frm.events.render_marked_employee_datatable(frm, data, summary_wrapper, columns);
 	},
 
 	get_columns_for_marked_attendance_table() {
@@ -193,11 +185,12 @@ frappe.ui.form.on("Employee Attendance Tool", {
 		const summary_wrapper = $(`<div class="summary_wrapper">`).appendTo($wrapper);
 
 		const data = marked_employees.map((entry) => {
+			const escape = frappe.utils.escape_html;
 			return [
-				`${entry.employee} : ${entry.employee_name}`,
+				escape(`${entry.employee} : ${entry.employee_name}`),
 				entry.status,
-				entry.shift,
-				entry.leave_type,
+				escape(entry.shift),
+				escape(entry.leave_type),
 			];
 		});
 
