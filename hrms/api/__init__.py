@@ -110,6 +110,23 @@ def get_hr_settings() -> dict:
 	)
 
 
+# Employee Checkin
+@frappe.whitelist()
+def get_checkin_state() -> dict:
+	"""Last log of the session user's employee and the log type the next check-in should have."""
+	last_log = frappe.db.get_value(
+		"Employee Checkin",
+		{"employee": get_current_employee()},
+		["log_type", "time"],
+		order_by="time desc, creation desc",
+		as_dict=True,
+	)
+	return {
+		"last_log": last_log,
+		"next_log_type": "OUT" if last_log and last_log.log_type == "IN" else "IN",
+	}
+
+
 # Notifications
 @frappe.whitelist()
 def get_unread_notifications_count() -> int:
