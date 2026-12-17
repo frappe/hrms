@@ -8,13 +8,17 @@ from hrms.hr.doctype.full_and_final_statement.test_full_and_final_statement impo
 	create_full_and_final_statement,
 )
 from hrms.hr.report.employee_exits.employee_exits import execute
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestEmployeeExits(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company("Test Company")
+
 	def setUp(self):
-		self.company = create_company("Test Company").name
 		self.create_records()
 
 	def create_records(self):
