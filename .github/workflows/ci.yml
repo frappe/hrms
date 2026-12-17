@@ -173,8 +173,11 @@ jobs:
         working-directory: /home/runner/pilot/benches/frappe-bench
         run: |
           pilot -b frappe-bench stop || true
-          for conf in redis_cache redis_queue; do
-            [ -f "config/$conf.conf" ] && redis-server "config/$conf.conf" --daemonize yes
+          sleep 1
+          for service in cache queue; do
+            redis-server "config/redis_${service}.conf" > "$RUNNER_TEMP/redis-${service}.log" 2>&1 &
+            url=$(jq -r ".redis_${service}" sites/common_site_config.json)
+            timeout 15 bash -c 'until redis-cli -u "$1" ping | grep -qx PONG; do sleep 0.5; done' _ "$url"
           done
           coverage_flag=""
           if [ "$WITH_COVERAGE" = "true" ]; then coverage_flag="--coverage"; fi
