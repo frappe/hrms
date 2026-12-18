@@ -138,13 +138,20 @@ def _get_unmarked_attendance(employee_list: list[dict], attendance_list: list[di
 
 
 def _get_unmarked_attendance_with_shift(unmarked_attendance, shift, date):
-	# Fetch employees based on Shift Assignment
+	date = frappe.utils.getdate(date)
+
+	# Fetch employees based on submitted Shift Assignments active on the date
 	shift_assigned_employees = frappe.get_list(
 		"Shift Assignment",
 		filters={
 			"shift_type": shift,
-			"start_date": ["<=", frappe.utils.getdate(date)],
+			"docstatus": 1,
+			"start_date": ["<=", date],
 		},
+		or_filters=[
+			["end_date", "is", "not set"],
+			["end_date", ">=", date],
+		],
 		fields=["employee"],
 	)
 	# Fetch employees based on default shifts
