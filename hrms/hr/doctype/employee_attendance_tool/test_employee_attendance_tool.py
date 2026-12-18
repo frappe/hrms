@@ -216,6 +216,7 @@ class TestEmployeeAttendanceTool(HRMSTestSuite):
 				"end_date": frappe.utils.getdate("2023-03-10"),
 			}
 		).insert()
+		self.shift_assignment.submit()
 		# Prepare the unmarked_attendance sample input
 		unmarked_attendance = [
 			{"employee": self.employee1.name},
