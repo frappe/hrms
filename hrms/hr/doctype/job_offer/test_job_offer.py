@@ -242,7 +242,7 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer = create_job_offer(
 			applicant_name="Onboarding Candidate",
 			applicant_email="onboarding_candidate@example.com",
-			status="Awaiting Response",
+			status="Accepted",
 			date_of_joining=joining,
 		)
 		job_offer.submit()
@@ -262,7 +262,7 @@ class TestJobOffer(HRMSTestSuite):
 		job_offer = create_job_offer(
 			applicant_name="Undated Candidate",
 			applicant_email="undated_candidate@example.com",
-			status="Awaiting Response",
+			status="Accepted",
 		)
 		job_offer.submit()
 

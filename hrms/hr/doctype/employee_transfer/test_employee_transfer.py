@@ -125,6 +125,7 @@ class TestEmployeeTransfer(HRMSTestSuite):
 			"employee5@transfers.com",
 			company="Test Company",
 			date_of_joining=getdate("01-10-2021"),
+			department="Accounts - TC",
 			designation="Accountant",
 		)
 		transfer = frappe.get_doc(
@@ -139,7 +140,13 @@ class TestEmployeeTransfer(HRMSTestSuite):
 						"current": "Accountant",
 						"new": "Manager",
 						"fieldname": "designation",
-					}
+					},
+					{
+						"property": "Department",
+						"current": "Accounts - TC",
+						"new": "_Test Department 1 - _TC",
+						"fieldname": "department",
+					},
 				],
 			}
 		).insert()
