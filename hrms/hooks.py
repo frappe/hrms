@@ -77,6 +77,14 @@ doctype_js = {
 
 calendars = ["Leave Application"]
 
+letter_head_preview_doctypes = [
+	"Salary Slip",
+	"Job Offer",
+	"Appointment Letter",
+	"Expense Claim",
+	"Leave Application",
+]
+
 gantt_calendar = ["hrms.hr.gantt.get_gantt_calendar"]
 
 # Generators
