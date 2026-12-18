@@ -3,11 +3,11 @@
 
 import frappe
 from frappe.desk.form.linked_with import get_submitted_linked_docs
-from frappe.utils import add_days, add_months, get_first_day, getdate
+from frappe.utils import add_days, add_months, fmt_money, get_first_day, getdate
 
 from hrms.hr.doctype.employee_promotion.employee_promotion import (
 	calculate_revised_base,
-	calculate_revised_ctc,
+	get_revised_salary_details,
 	get_salary_on,
 	make_salary_structure_assignment,
 )
@@ -173,7 +173,26 @@ class TestEmployeePromotion(HRMSTestSuite):
 		promotion = make_promotion(employee, revised_base=60000, revised_ctc=1)
 
 		self.assertEqual(promotion.revised_ctc, 1226400)
-		self.assertEqual(calculate_revised_ctc(promotion.as_dict()), 1226400)
+
+		details = get_revised_salary_details(promotion.as_dict())
+		self.assertEqual(details.ctc, 1226400)
+		self.assertEqual(
+			[row["fixed_components"] for row in details.components],
+			[row.fixed_components for row in promotion.ctc_breakup],
+		)
+
+	def test_revised_salary_details_follow_unsaved_inputs(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_live@example.com")
+		promotion = make_promotion(employee, revised_base=60000)
+
+		unsaved = promotion.as_dict()
+		unsaved["revised_base"] = 70000
+		details = get_revised_salary_details(unsaved)
+
+		# Basic 70,000 + HRA 35,000 + Special 5,000 + Employer PF 8,400 = 1,18,400 a month
+		self.assertEqual(details.ctc, 1420800)
+		self.assertEqual(details.components[0]["per_cycle"], 70000)
+		self.assertEqual(frappe.db.get_value("Employee Promotion", promotion.name, "revised_base"), 60000)
 
 	def test_revised_base_is_solved_from_revised_ctc(self):
 		employee, _assignment = setup_employee_with_assignment("promotion_ctc_first@example.com")
@@ -182,8 +201,11 @@ class TestEmployeePromotion(HRMSTestSuite):
 
 		self.assertEqual(promotion.revised_base, 60000)
 		self.assertEqual(promotion.revised_ctc, 1226400)
+		result = calculate_revised_base(promotion.as_dict())
+		self.assertEqual((result.base, result.ctc, result.adjusted), (60000, 1226400, False))
 		self.assertEqual(
-			calculate_revised_base(promotion.as_dict()), {"base": 60000, "ctc": 1226400, "adjusted": False}
+			[row["fixed_components"] for row in result.components],
+			[row.fixed_components for row in promotion.ctc_breakup],
 		)
 
 	def test_last_edited_revised_field_wins(self):
@@ -209,7 +231,7 @@ class TestEmployeePromotion(HRMSTestSuite):
 		self.assertTrue(result.adjusted)
 		self.assertGreaterEqual(result.ctc, 60000)
 		self.assertEqual(
-			calculate_revised_ctc({**promotion.as_dict(), "revised_base": result.base}), result.ctc
+			get_revised_salary_details({**promotion.as_dict(), "revised_base": result.base}).ctc, result.ctc
 		)
 
 		promotion.save()
@@ -246,6 +268,188 @@ class TestEmployeePromotion(HRMSTestSuite):
 
 		self.assertEqual(promotion.revised_ctc, 1346400)
 		self.assertEqual(frappe.db.get_value("Employee", employee, "grade"), "EP Test G1")
+
+	def test_ctc_breakup_is_filled_from_revised_base(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_breakup@example.com")
+
+		promotion = make_promotion(employee, revised_base=60000)
+
+		rows = [(r.fixed_components, r.per_cycle, r.yearly, r.is_summary) for r in promotion.ctc_breakup]
+		self.assertEqual(
+			rows,
+			[
+				("EP Test Basic", 60000, 720000, 0),
+				("EP Test HRA", 30000, 360000, 0),
+				("EP Test Special", 5000, 60000, 0),
+				("Gross Pay", 95000, 1140000, 1),
+				("EP Test Employer PF", 7200, 86400, 0),
+				("Total Cost to Company (CTC)", 102200, 1226400, 1),
+				("Take Home* (Income Tax applicable as per IT Act)", 95000, 1140000, 1),
+			],
+		)
+		self.assertEqual(promotion.ctc_breakup[-2].yearly, promotion.revised_ctc)
+		self.assertEqual({r.currency for r in promotion.ctc_breakup}, {"INR"})
+
+	def test_ctc_breakup_is_empty_without_revised_base(self):
+		# with a salary structure, a CTC alone gets a solved base, so start without one
+		employee = make_employee("promotion_no_breakup@example.com", company="_Test Company")
+
+		promotion = make_promotion(employee, revised_ctc=1500000)
+		self.assertFalse(promotion.revised_base)
+		self.assertEqual(promotion.ctc_breakup, [])
+
+		promotion.salary_structure = make_promotion_structure("EP Test Structure").name
+		promotion.revised_base = 60000
+		promotion.save()
+		self.assertTrue(promotion.ctc_breakup)
+
+		promotion.salary_structure = None
+		promotion.save()
+		self.assertEqual(promotion.ctc_breakup, [])
+
+	def test_employee_email_is_fetched_for_the_letter(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_email@example.com")
+		frappe.db.set_value("Employee", employee, {"prefered_email": None, "user_id": None})
+		frappe.db.set_value("Employee", employee, "company_email", "priya@company.example.com")
+		self.assertEqual(make_promotion(employee).employee_email, "priya@company.example.com")
+
+		frappe.db.set_value("Employee", employee, "prefered_email", "priya@example.com")
+		self.assertEqual(make_promotion(employee).employee_email, "priya@example.com")
+
+	def test_promotion_letters_render(self):
+		employee, _assignment = setup_employee_with_assignment("promotion_letter@example.com")
+		promotion = make_promotion(employee, revised_base=60000)
+
+		def render(print_format):
+			return frappe.get_print("Employee Promotion", promotion.name, print_format, doc=promotion)
+
+		revised_ctc = fmt_money(1226400)
+		with_breakup = render("Promotion Letter with Salary Break-up")
+		self.assertIn("PROMOTION LETTER", with_breakup)
+		self.assertIn("promoted to <b>Project Manager</b>,", with_breakup)
+		self.assertNotIn("Software Developer", with_breakup)
+		self.assertIn(revised_ctc, with_breakup)
+		self.assertIn("EP Test HRA", with_breakup)
+		self.assertIn("ACCEPTANCE", with_breakup)
+
+		plain = render("Promotion Letter")
+		self.assertIn("promoted to <b>Project Manager</b>,", plain)
+		self.assertNotIn("Software Developer", plain)
+		self.assertIn(revised_ctc, plain)
+		self.assertIn("monthly take-home", plain)
+		self.assertIn("DECLARATION OF ACCEPTANCE", plain)
+		self.assertNotIn("EP Test HRA", plain)
+		self.assertNotIn("Led the analytics revamp", plain)
+
+		promotion.terms = '<div class="ql-editor read-mode"><p><br></p></div>'
+		self.assertNotIn("ADDITIONAL TERMS", render("Promotion Letter with Salary Break-up"))
+
+		promotion.terms = "<p>Led the analytics revamp.</p><script>alert(1)</script>"
+		for print_format in ("Promotion Letter", "Promotion Letter with Salary Break-up"):
+			letter = render(print_format)
+			self.assertIn("Led the analytics revamp", letter)
+			self.assertNotIn("<script>alert(1)</script>", letter)
+
+	def test_promotion_letters_name_role_and_team(self):
+		analytics = make_department("EP Analytics")
+		platform = make_department("EP Platform")
+		employee, _assignment = setup_employee_with_assignment("promotion_team@example.com")
+		frappe.db.set_value(
+			"Employee", employee, {"department": analytics, "designation": "Software Developer"}
+		)
+		letters = ("Promotion Letter", "Promotion Letter with Salary Break-up")
+
+		def render(promotion, print_format):
+			return frappe.get_print("Employee Promotion", promotion.name, print_format, doc=promotion)
+
+		promoted = make_promotion(employee)
+		for print_format in letters:
+			letter = render(promoted, print_format)
+			self.assertIn("to <b>Project Manager</b>", letter)
+			self.assertIn("You will be part of the <b>EP Analytics</b> team.", letter)
+
+		moved = make_promotion(
+			employee,
+			promotion_details=[
+				{"property": "Department", "current": analytics, "new": platform, "fieldname": "department"}
+			],
+		)
+		for print_format in letters:
+			letter = render(moved, print_format)
+			self.assertIn(
+				"Your role will be <b>Software Developer</b> in the <b>EP Platform</b> team.", letter
+			)
+			self.assertNotIn("department will change", letter)
+
+		make_grades("EP Test G1", "EP Test G2")
+		regraded = make_promotion(
+			employee,
+			promotion_details=[
+				{"property": "Grade", "current": "EP Test G1", "new": "EP Test G2", "fieldname": "grade"}
+			],
+		)
+		for print_format in letters:
+			letter = render(regraded, print_format)
+			self.assertIn("promoted to <b>EP Test G2</b>,", letter)
+			self.assertNotIn("EP Test G1", letter)
+			self.assertNotIn("Your role will be", letter)
+			self.assertNotIn("NEW ROLE", letter)
+
+	def test_promotion_letters_name_two_changes_and_list_more(self):
+		analytics = make_department("EP Analytics")
+		platform = make_department("EP Platform")
+		make_grades("EP Test G1", "EP Test G2")
+		if not frappe.db.exists("Branch", "EP Pune"):
+			frappe.get_doc({"doctype": "Branch", "branch": "EP Pune"}).insert()
+		manager = make_employee("promotion_manager@example.com", company="_Test Company")
+		manager_name = frappe.db.get_value("Employee", manager, "employee_name")
+		employee, _assignment = setup_employee_with_assignment("promotion_many@example.com")
+
+		def row(prop, fieldname, current, new):
+			return {"property": prop, "fieldname": fieldname, "current": current, "new": new}
+
+		def letters(promotion):
+			return [
+				frappe.get_print("Employee Promotion", promotion.name, print_format, doc=promotion)
+				for print_format in ("Promotion Letter", "Promotion Letter with Salary Break-up")
+			]
+
+		branch = row("Branch", "branch", "", "EP Pune")
+		reports_to = row("Reports To", "reports_to", "", manager)
+
+		# two changes are named in the opening sentence
+		for letter in letters(make_promotion(employee, promotion_details=[branch, reports_to])):
+			self.assertIn("Your branch will be <b>EP Pune</b>.", letter)
+			self.assertIn(f"You will report to <b>{manager_name}</b>.", letter)
+			self.assertNotIn("NEW ROLE", letter)
+			self.assertNotIn("<li>", letter)
+
+		# more than two are all listed, and the opening sentence names none of them
+		many = make_promotion(
+			employee,
+			promotion_details=[
+				row("Designation", "designation", "Software Developer", "Project Manager"),
+				row("Grade", "grade", "EP Test G1", "EP Test G2"),
+				row("Department", "department", analytics, platform),
+				branch,
+				reports_to,
+			],
+		)
+		plain, breakup = letters(many)
+		self.assertIn("you have been promoted, with effect from", plain)
+		self.assertIn("Your new role details are as follows.", plain)
+		self.assertIn("<li>Designation: <b>Project Manager</b></li>", plain)
+		self.assertIn("<li>Department: <b>EP Platform</b></li>", plain)
+		self.assertIn(f"<li>Reports To: <b>{manager_name}</b></li>", plain)
+
+		self.assertIn("you have been promoted, with effect from", breakup)
+		self.assertIn("NEW ROLE", breakup)
+		for value in ("Project Manager", "EP Test G2", "EP Platform", "EP Pune", manager_name):
+			self.assertIn(f">{value}</td>", breakup)
+		for letter in (plain, breakup):
+			self.assertNotIn(manager, letter)
+			self.assertNotIn(platform, letter)
+			self.assertNotIn("EP Test G1", letter)
 
 	def test_submit_does_not_create_assignment(self):
 		employee, _assignment = setup_employee_with_assignment("promotion_no_auto@example.com")
@@ -437,6 +641,26 @@ def setup_employee_with_assignment(user):
 		base=50000,
 	)
 	return employee, assignment
+
+
+def make_grades(*grades):
+	for grade in grades:
+		if not frappe.db.exists("Employee Grade", grade):
+			frappe.get_doc({"doctype": "Employee Grade", "__newname": grade}).insert()
+
+
+def make_department(department_name):
+	name = frappe.db.get_value("Department", {"department_name": department_name, "company": "_Test Company"})
+	if name:
+		return name
+
+	return (
+		frappe.get_doc(
+			{"doctype": "Department", "department_name": department_name, "company": "_Test Company"}
+		)
+		.insert()
+		.name
+	)
 
 
 def make_promotion_structure(name, extra_earnings=None):
