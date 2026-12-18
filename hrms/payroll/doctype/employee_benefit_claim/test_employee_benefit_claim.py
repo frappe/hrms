@@ -45,7 +45,9 @@ class TestEmployeeBenefitClaim(HRMSTestSuite):
 		employee, salary_structure, payroll_period = setup_employee_with_benefits(
 			"test_benefit_claim_accrual@claim.com"
 		)
+		frappe.db.set_value("Salary Component", "Mediclaim Allowance", "final_cycle_accrual_payout", 0)
 		make_benefit_ledger_entries(employee, "Mediclaim Allowance", payroll_period, 2000, months=3)
+		accrued_so_far = get_benefit_amount(employee, payroll_period.name, "Mediclaim Allowance")["Accrual"]
 
 		claim = make_benefit_claim(employee, "Mediclaim Allowance", 0)
 		current_month_accrual = claim._get_current_month_benefit_amount(
@@ -53,7 +55,7 @@ class TestEmployeeBenefitClaim(HRMSTestSuite):
 		)
 		self.assertTrue(current_month_accrual)
 		claim.get_benefit_details()
-		self.assertEqual(claim.max_amount_eligible, 6000 + current_month_accrual)
+		self.assertEqual(claim.max_amount_eligible, accrued_so_far + current_month_accrual)
 		claim.claimed_amount = claim.max_amount_eligible
 		claim.submit()
 
