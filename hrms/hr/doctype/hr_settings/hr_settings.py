@@ -4,68 +4,33 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
-from frappe.utils import format_date
+from frappe.utils import cint, format_date
 
 # Wether to proceed with frequency change
 PROCEED_WITH_FREQUENCY_CHANGE = False
 
 
 class HRSettings(Document):
-<<<<<<< HEAD
-=======
-	# begin: auto-generated types
-	# This code is auto-generated. Do not modify anything in this block.
-
-	from typing import TYPE_CHECKING
-
-	if TYPE_CHECKING:
-		from frappe.types import DF
-
-		allow_employee_checkin_from_mobile_app: DF.Check
-		allow_geolocation_tracking: DF.Check
-		allow_multiple_shift_assignments: DF.Check
-		auto_leave_encashment: DF.Check
-		check_vacancies: DF.Check
-		emp_created_by: DF.Literal["Naming Series", "Employee Number", "Full Name"]
-		enable_multi_currency_expense_claim: DF.Check
-		exit_questionnaire_notification_template: DF.Link | None
-		exit_questionnaire_web_form: DF.Link | None
-		expense_approver_mandatory_in_expense_claim: DF.Check
-		feedback_reminder_notification_template: DF.Link | None
-		frequency: DF.Literal["Weekly", "Monthly"]
-		hiring_sender: DF.Link | None
-		hiring_sender_email: DF.Data | None
-		interview_reminder_template: DF.Link | None
-		leave_approver_mandatory_in_leave_application: DF.Check
-		prevent_self_expense_approval: DF.Check
-		prevent_self_leave_approval: DF.Check
-		remind_before: DF.Time | None
-		restrict_backdated_leave_application: DF.Check
-		retirement_age: DF.Int
-		role_allowed_to_create_backdated_leave_application: DF.Link | None
-		send_birthday_reminders: DF.Check
-		send_holiday_reminders: DF.Check
-		send_interview_feedback_reminder: DF.Check
-		send_interview_reminder: DF.Check
-		send_work_anniversary_reminders: DF.Check
-		sender: DF.Link | None
-		sender_email: DF.Data | None
-		show_leaves_of_all_department_members_in_calendar: DF.Check
-		show_org_chart_to_all_employees: DF.Check
-		standard_working_hours: DF.Float
-		unlink_payment_on_cancellation_of_employee_advance: DF.Check
-	# end: auto-generated types
-
->>>>>>> a60a75c (fix: do not allow letters or negative numbers in Retirement Age)
 	def validate(self):
 		self.set_naming_series()
+		self.validate_retirement_age()
 
 		# Based on proceed flag
 		global PROCEED_WITH_FREQUENCY_CHANGE
 		if not PROCEED_WITH_FREQUENCY_CHANGE:
 			self.validate_frequency_change()
 		PROCEED_WITH_FREQUENCY_CHANGE = False
+
+	def validate_retirement_age(self):
+		if cint(self.retirement_age) > 100:
+			frappe.throw(
+				_("Value cannot be more than {0} for {1}").format(
+					frappe.bold(100), frappe.bold(_(self.meta.get_label("retirement_age")))
+				),
+				title=_("Value is too large"),
+			)
 
 	def set_naming_series(self):
 		from erpnext.utilities.naming import set_by_naming_series

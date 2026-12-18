@@ -65,7 +65,6 @@
    "fieldname": "retirement_age",
    "fieldtype": "Int",
    "label": "Retirement Age (In Years)",
-   "max_value": 100,
    "non_negative": 1
   },
   {
@@ -353,11 +352,7 @@
  "idx": 1,
  "issingle": 1,
  "links": [],
-<<<<<<< HEAD
- "modified": "2025-07-28 10:37:35.977951",
-=======
  "modified": "2026-12-11 12:00:00.000000",
->>>>>>> a60a75c (fix: do not allow letters or negative numbers in Retirement Age)
  "modified_by": "Administrator",
  "module": "HR",
  "name": "HR Settings",
