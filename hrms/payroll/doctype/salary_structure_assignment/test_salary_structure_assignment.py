@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.utils import add_days, add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_months, get_first_day, get_last_day, nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -15,9 +15,7 @@ from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 	get_payable_account,
 	make_salary_structure,
 )
-from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
-	get_employee_currency,
-)
+from hrms.setup import CTC_ROLE_PERMISSIONS, restrict_employee_ctc
 from hrms.tests.utils import HRMSTestSuite
 
 
@@ -648,13 +646,57 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 		ssa = self._new_assignment(emp, structure.name, payroll_payable_account=other_account)
 		self.assertRaises(frappe.ValidationError, ssa.validate_payroll_payable_account)
 
-	def test_employee_currency_from_submitted_assignment(self):
-		emp = make_employee("ssa_employee_currency@test.com", company="_Test Company")
-		inr_structure = self._fixed_structure("SSA Test Currency INR")
-		self._new_assignment(emp, inr_structure.name, from_date=add_days(nowdate(), -30)).submit()
-		usd_structure = self._fixed_structure("SSA Test Currency USD", currency="USD")
-		self._new_assignment(
-			emp, usd_structure.name, currency="USD", from_date=add_days(nowdate(), -10)
-		).insert()
+	def test_employee_currency_ignores_draft_and_cancelled_assignments(self):
+		from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
+			get_employee_currency,
+		)
 
+		emp = make_employee("ssa_employee_currency@test.com", company="_Test Company")
+		make_salary_structure(
+			"SSA Test Currency INR",
+			"Monthly",
+			employee=emp,
+			company="_Test Company",
+			currency="INR",
+			from_date=add_months(nowdate(), -2),
+		)
+		usd_structure = make_salary_structure(
+			"SSA Test Currency USD", "Monthly", company="_Test Company", currency="USD"
+		)
+
+		inr_assignment = frappe.get_last_doc("Salary Structure Assignment", filters={"employee": emp})
+		usd_assignment = frappe.copy_doc(inr_assignment)
+		usd_assignment.update(
+			{
+				"salary_structure": usd_structure.name,
+				"docstatus": 0,
+				"currency": "USD",
+				"income_tax_slab": None,
+				"from_date": add_months(nowdate(), -1),
+			}
+		)
+		usd_assignment.insert()
 		self.assertEqual(get_employee_currency(emp), "INR")
+
+		usd_assignment.submit()
+		self.assertEqual(get_employee_currency(emp), "USD")
+
+		usd_assignment.cancel()
+		self.assertEqual(get_employee_currency(emp), "INR")
+
+
+class TestEmployeeCTC(HRMSTestSuite):
+	def test_ctc_is_on_permission_level_1(self):
+		restrict_employee_ctc()
+		frappe.clear_cache(doctype="Employee")
+
+		self.assertEqual(frappe.get_meta("Employee").get_field("ctc").permlevel, 1)
+		for role, ptypes in CTC_ROLE_PERMISSIONS.items():
+			perm = frappe.db.get_value(
+				"Custom DocPerm",
+				{"parent": "Employee", "role": role, "permlevel": 1},
+				["read", "write"],
+				as_dict=True,
+			)
+			self.assertEqual(perm.read, 1)
+			self.assertEqual(perm.write, ptypes.get("write", 0))

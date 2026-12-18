@@ -334,10 +334,27 @@ class SalarySlip(TransactionBase):
 		delete_employee_benefit_ledger_entry("salary_slip", self.name)
 
 		cancel_loan_repayment_entry(self)
+		self.delete_unsent_emails()
 		self.publish_update()
+
+	def delete_unsent_emails(self):
+		"""Remove queued salary slip emails, which are held until the posting date and carry the old PDF."""
+		unsent_emails = frappe.get_all(
+			"Email Queue",
+			filters={"reference_doctype": self.doctype, "reference_name": self.name, "status": "Not Sent"},
+			pluck="name",
+		)
+		if not unsent_emails:
+			return
+
+		frappe.db.delete("Email Queue Recipient", {"parent": ("in", unsent_emails)})
+		frappe.db.delete("Email Queue", {"name": ("in", unsent_emails)})
 
 	def publish_update(self):
 		employee_user = frappe.db.get_value("Employee", self.employee, "user_id", cache=True)
+		if not employee_user:
+			return
+
 		frappe.publish_realtime(
 			event="hrms:update_salary_slips",
 			message={"employee": self.employee},
@@ -352,6 +369,7 @@ class SalarySlip(TransactionBase):
 			revert_series_if_last(self.default_series, self.name)
 
 		delete_employee_benefit_ledger_entry("salary_slip", self.name)
+		self.delete_unsent_emails()
 
 	def get_status(self):
 		if self.docstatus == 2:
@@ -572,12 +590,8 @@ class SalarySlip(TransactionBase):
 
 		holidays = self.get_holidays_for_employee(self.start_date, self.end_date)
 		# holidays marked as half day are half a working day, so they are only excluded by half
-		# when holidays are included in total working days, they are counted in full like any other holiday
-		half_day_holidays = (
-			[]
-			if cint(payroll_settings.include_holidays_in_total_working_days)
-			else self.get_half_day_holidays_for_employee(self.start_date, self.end_date)
-		)
+		# when holidays are included in total working days, only absence and leave on them count by half
+		half_day_holidays = self.get_half_day_holidays_for_employee(self.start_date, self.end_date)
 		full_day_holidays = [date for date in holidays if date not in half_day_holidays]
 		working_days_list = [add_days(getdate(self.start_date), days=day) for day in range(0, working_days)]
 
@@ -663,8 +677,8 @@ class SalarySlip(TransactionBase):
 			- self._get_marked_attendance_days(holidays, half_day_holidays)
 		)
 
-		if include_holidays_in_total_working_days and holidays:
-			unmarked_days -= self._get_number_of_holidays(holidays)
+		if include_holidays_in_total_working_days and (holidays or half_day_holidays):
+			unmarked_days -= self._get_number_of_holidays(holidays, half_day_holidays)
 
 		return unmarked_days
 
@@ -720,13 +734,19 @@ class SalarySlip(TransactionBase):
 
 		return days
 
-	def _get_number_of_holidays(self, holidays: list | None = None) -> float:
+	def _get_number_of_holidays(
+		self, holidays: list | None = None, half_day_holidays: list | None = None
+	) -> float:
+		holidays = holidays or []
+		half_day_holidays = half_day_holidays or []
 		no_of_holidays = 0
 		actual_end_date = getdate(self.actual_end_date)
 
 		for days in range(date_diff(self.actual_end_date, self.actual_start_date) + 1):
 			date = add_days(actual_end_date, -days)
-			if date in holidays:
+			if date in half_day_holidays:
+				no_of_holidays += HALF_DAY_HOLIDAY_FRACTION
+			elif date in holidays:
 				no_of_holidays += 1
 
 		return no_of_holidays
@@ -1171,7 +1191,7 @@ class SalarySlip(TransactionBase):
 				- self.income_tax_deducted_till_date
 			)
 
-			self.current_month_income_tax = self.get("current_tax_amount", 0)
+			self.current_month_income_tax = self.get("current_tax_amount_for_payment_days", 0)
 
 			# non included current_month_income_tax separately as its already considered
 			# while calculating income_tax_deducted_till_date
@@ -1321,7 +1341,7 @@ class SalarySlip(TransactionBase):
 		for tax_component in self.get("_component_based_variable_tax") or {}:
 			tax_deducted += (
 				self._component_based_variable_tax[tax_component]["previous_total_paid_taxes"]
-				+ self._component_based_variable_tax[tax_component]["current_tax_amount"]
+				+ self._component_based_variable_tax[tax_component]["current_tax_amount_for_payment_days"]
 			)
 		return tax_deducted
 
@@ -2048,12 +2068,28 @@ class SalarySlip(TransactionBase):
 			eval_locals,
 		)
 
+		# the tax row is prorated by payment days, so the current period counts only as that share
+		payment_days_share = 1
+		if not has_additional_salary_tax_component:
+			tax_row = next(
+				(
+					d
+					for d in self.get("deductions")
+					if d.salary_component == tax_component and not d.additional_salary
+				),
+				None,
+			) or get_salary_component_data(tax_component)
+			if cint(tax_row.depends_on_payment_days) and cint(self.total_working_days):
+				payment_days_share = flt(self.payment_days) / cint(self.total_working_days)
+
+		remaining_sub_periods = self.remaining_sub_periods - 1 + payment_days_share
+
 		if has_additional_salary_tax_component:
 			self.current_structured_tax_amount = self.additional_salary_amount
-		elif self.remaining_sub_periods > 0:
+		elif remaining_sub_periods > 0:
 			self.current_structured_tax_amount = (
 				self.total_structured_tax_amount - self.previous_total_paid_taxes
-			) / self.remaining_sub_periods
+			) / remaining_sub_periods
 		else:
 			self.current_structured_tax_amount = 0.0
 
@@ -2073,6 +2109,7 @@ class SalarySlip(TransactionBase):
 				else (self.current_structured_tax_amount + self.full_tax_on_additional_earnings)
 			),
 		)
+		self.current_tax_amount_for_payment_days = flt(self.current_tax_amount * payment_days_share)
 
 		self._component_based_variable_tax[tax_component].update(
 			{
@@ -2081,6 +2118,7 @@ class SalarySlip(TransactionBase):
 				"current_structured_tax_amount": self.current_structured_tax_amount,
 				"full_tax_on_additional_earnings": self.full_tax_on_additional_earnings,
 				"current_tax_amount": self.current_tax_amount,
+				"current_tax_amount_for_payment_days": self.current_tax_amount_for_payment_days,
 			}
 		)
 
@@ -2914,6 +2952,13 @@ def enqueue_email_salary_slips(names: list | str) -> None:
 
 	if isinstance(names, str):
 		names = json.loads(names)
+
+	names = list(dict.fromkeys(names))
+	if len(names) > 2500:
+		frappe.throw(
+			_("You can email at most 2500 salary slips at a time."),
+			title=_("Too Many Salary Slips"),
+		)
 
 	for name in names:
 		frappe.has_permission("Salary Slip", "read", name, throw=True)

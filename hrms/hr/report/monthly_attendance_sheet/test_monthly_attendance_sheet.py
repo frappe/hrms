@@ -1,6 +1,7 @@
 from dateutil.relativedelta import relativedelta
 
 import frappe
+from frappe.permissions import add_user_permission
 from frappe.utils import add_days, get_year_ending, get_year_start, getdate
 
 from erpnext.setup.doctype.employee.employee import is_holiday
@@ -400,6 +401,7 @@ class TestMonthlyAttendanceSheet(HRMSTestSuite):
 		report = execute(filters=filters)
 		self.assertEqual(len(report[1]), 1)
 
+	@assign_holiday_list("Salary Slip Test Holiday List", "_Test Company")
 	def test_attendance_with_employee_filter_and_summarized_view(self):
 		previous_month_first = get_first_day_for_prev_month()
 
@@ -1006,7 +1008,6 @@ class TestMonthlyAttendanceSheet(HRMSTestSuite):
 	@assign_holiday_list("Salary Slip Test Holiday List", "_Test Company")
 	def test_chart_respects_user_permissions(self):
 		from frappe.desk.query_report import run
-		from frappe.permissions import add_user_permission
 
 		previous_month_first = get_first_day_for_prev_month()
 		other_employee = make_employee("test_employee_hidden@example.com", company=self.company)

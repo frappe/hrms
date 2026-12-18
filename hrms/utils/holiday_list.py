@@ -65,7 +65,9 @@ def get_holidays_in_ranges(
 
 
 def get_holidays_in_ranges_map(
-	holiday_list_ranges_map: dict[str, list[dict]], skip_weekly_offs: bool = False
+	holiday_list_ranges_map: dict[str, list[dict]],
+	skip_weekly_offs: bool = False,
+	skip_half_days: bool = False,
 ) -> dict[str, list[frappe._dict]]:
 	"""
 	Fetches holidays for many keys (usually employees) in a single query, each restricted to its own
@@ -96,6 +98,8 @@ def get_holidays_in_ranges_map(
 	)
 	if skip_weekly_offs:
 		query = query.where(Holiday.weekly_off == 0)
+	if skip_half_days:
+		query = query.where(Holiday.is_half_day == 0)
 
 	holidays_by_list = {}
 	for holiday in query.run(as_dict=True):

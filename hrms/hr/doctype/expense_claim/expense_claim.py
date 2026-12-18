@@ -8,13 +8,13 @@ from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.model.workflow import get_workflow_name
 from frappe.query_builder.functions import Sum
-from frappe.utils import cstr, flt, get_link_to_form, today
+from frappe.utils import cstr, flt, fmt_money, get_link_to_form, today
 
 import erpnext
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
 	validate_docs_for_voucher_types,
 )
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+from erpnext.accounts.doctype.sales_invoice.services.pos import get_bank_cash_account
 from erpnext.accounts.general_ledger import make_gl_entries
 from erpnext.accounts.utils import (
 	create_gain_loss_journal,
@@ -670,8 +670,52 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 			self.set_base_fields_amount(d, ["advance_paid", "unclaimed_amount"], d.exchange_rate)
 			self.set_base_fields_amount(d, ["allocated_amount"])
 
+		self.validate_scheduled_advance_return(precision)
+
 		if self.total_advance_amount:
 			self.validate_total_advance_amount(precision)
+
+	def validate_scheduled_advance_return(self, precision):
+		"""Prevent claiming an advance amount already scheduled for return via Additional Salary"""
+		from hrms.hr.doctype.employee_advance.employee_advance import get_pending_scheduled_return
+
+		allocated_by_advance = {}
+		for d in self.get("advances"):
+			if flt(d.allocated_amount):
+				allocated_by_advance.setdefault(d.employee_advance, 0)
+				allocated_by_advance[d.employee_advance] += flt(d.allocated_amount)
+
+		for employee_advance, allocated_amount in allocated_by_advance.items():
+			pending_scheduled = get_pending_scheduled_return(employee_advance)
+			if not pending_scheduled:
+				continue
+
+			advance = frappe.db.get_value(
+				"Employee Advance",
+				employee_advance,
+				["paid_amount", "claimed_amount", "return_amount"],
+				as_dict=True,
+			)
+			available_amount = flt(
+				flt(advance.paid_amount)
+				- flt(advance.claimed_amount)
+				- flt(advance.return_amount)
+				- pending_scheduled,
+				precision,
+			)
+
+			if flt(allocated_amount, precision) > max(0, available_amount):
+				frappe.throw(
+					_(
+						"Allocated amount {0} against Employee Advance {1} cannot be greater than {2}, as {3} is already scheduled for return via Additional Salary."
+					).format(
+						frappe.bold(fmt_money(allocated_amount, currency=self.currency)),
+						get_link_to_form("Employee Advance", employee_advance),
+						frappe.bold(fmt_money(max(0, available_amount), currency=self.currency)),
+						frappe.bold(fmt_money(pending_scheduled, currency=self.currency)),
+					),
+					title=_("Advance Scheduled for Return"),
+				)
 
 	def validate_advance_row(self, d, precision):
 		advance_details = frappe.db.get_value(
@@ -853,13 +897,14 @@ def get_outstanding_amount_for_claim(claim):
 
 @frappe.whitelist()
 def get_expense_claim_account_and_cost_center(expense_claim_type: str, company: str) -> dict:
+	frappe.has_permission("Expense Claim Type", "read", throw=True)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
 	data = get_expense_claim_account(expense_claim_type, company)
 	cost_center = erpnext.get_default_cost_center(company)
 
 	return {"account": data.get("account"), "cost_center": cost_center}
 
 
-@frappe.whitelist()
 def get_expense_claim_account(expense_claim_type: str, company: str) -> dict:
 	account = frappe.db.get_value(
 		"Expense Claim Account", {"parent": expense_claim_type, "company": company}, "default_account"
@@ -1017,8 +1062,18 @@ def get_default_payable_account(company: str) -> str | None:
 
 
 def get_expense_claim_advances(expense_claim, employee_advance):
+	from hrms.hr.doctype.employee_advance.employee_advance import get_pending_scheduled_return
+
+	# amount scheduled for return via Additional Salary is not available for claiming
+	pending_scheduled = get_pending_scheduled_return(employee_advance.name)
+
 	for advance in get_advance_payment_balances(expense_claim, employee_advance):
 		allocated_amount = flt(advance.unclaimed_amount) - flt(advance.return_amount)
+		if pending_scheduled and allocated_amount > 0:
+			reduction = min(allocated_amount, pending_scheduled)
+			allocated_amount -= reduction
+			pending_scheduled -= reduction
+
 		if allocated_amount <= 0:
 			continue
 
@@ -1057,6 +1112,7 @@ def get_advance_payment_balances(expense_claim, employee_advance):
 	if not advance_payments:
 		return []
 
+	# one payment voucher can pay several advances, so count only claims against this advance
 	ec = frappe.qb.DocType("Expense Claim")
 	eca = frappe.qb.DocType("Expense Claim Advance")
 	query = (
@@ -1074,17 +1130,20 @@ def get_advance_payment_balances(expense_claim, employee_advance):
 	)
 	if expense_claim.get("name"):
 		query = query.where(ec.name != expense_claim.name)
+	claimed_payments = query.run(as_dict=True)
 
-	claimed_map = {
-		(d.reference_type, d.reference_name): flt(d.claimed_amount) for d in query.run(as_dict=True)
-	}
+	claimed_map = {(d.reference_type, d.reference_name): flt(d.claimed_amount) for d in claimed_payments}
+	# claims made before v16 have no payment reference, so count them against the oldest payments first
+	unreferenced_claimed_amount = sum(flt(d.claimed_amount) for d in claimed_payments if not d.reference_name)
 
 	return_to_allocate = flt(employee_advance.return_amount)
 	for payment in advance_payments:
 		payment.amount = flt(payment.amount)
-		payment.unclaimed_amount = payment.amount - claimed_map.get(
-			(payment.voucher_type, payment.voucher_no), 0
-		)
+		claimed_amount = claimed_map.get((payment.voucher_type, payment.voucher_no), 0)
+		legacy_claimed_amount = max(min(payment.amount - claimed_amount, unreferenced_claimed_amount), 0)
+		claimed_amount += legacy_claimed_amount
+		unreferenced_claimed_amount -= legacy_claimed_amount
+		payment.unclaimed_amount = payment.amount - claimed_amount
 		payment.return_amount = min(return_to_allocate, max(payment.unclaimed_amount, 0))
 		return_to_allocate -= payment.return_amount
 

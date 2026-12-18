@@ -58,11 +58,16 @@ class EmployeeAdvance(Document):
 		]
 	# end: auto-generated types
 
+	def onload(self):
+		if self.docstatus == 1:
+			self.set_onload("pending_scheduled_return", get_pending_scheduled_return(self.name))
+
 	def validate(self):
 		validate_active_employee(self.employee)
 		self.validate_advance_amount()
 		self.validate_advance_account_currency()
 		self.validate_advance_account_type()
+		self.reset_settlement_amounts()
 		self.set_status()
 		self.set_pending_amount()
 
@@ -116,6 +121,9 @@ class EmployeeAdvance(Document):
 	def validate_advance_amount(self):
 		if flt(self.advance_amount) <= 0:
 			frappe.throw(_("Advance Amount must be greater than zero."))
+
+	def reset_settlement_amounts(self):
+		self.paid_amount = self.base_paid_amount = self.claimed_amount = self.return_amount = 0
 
 	def validate_advance_account_type(self):
 		if not self.advance_account:
@@ -347,6 +355,16 @@ def make_return_entry(
 	mode_of_payment: str | None = None,
 	bank_account: str | None = None,
 ) -> dict:
+	advance = frappe.get_doc("Employee Advance", employee_advance_name)
+	advance.check_permission("read")
+	frappe.has_permission("Journal Entry", "create", throw=True)
+
+	# the return is built from the advance itself, not from caller-supplied values
+	employee, company, currency = advance.employee, advance.company, advance.currency
+	advance_account, mode_of_payment = advance.advance_account, advance.mode_of_payment
+	if bank_account:
+		validate_return_bank_account(bank_account, advance)
+
 	bank_cash_account = get_same_currency_bank_cash_account(company, currency, mode_of_payment, bank_account)
 
 	if not (bank_cash_account.get("account") or bank_cash_account.get("name")):
@@ -401,6 +419,25 @@ def make_return_entry(
 	return je.as_dict()
 
 
+def validate_return_bank_account(account: str, advance: Document) -> None:
+	frappe.has_permission("Account", "select", account, throw=True)
+	details = frappe.db.get_value(
+		"Account", account, ["company", "account_currency", "account_type", "is_group"], as_dict=True
+	)
+	if (
+		not details
+		or details.company != advance.company
+		or details.account_currency != advance.currency
+		or details.account_type not in ("Bank", "Cash")
+		or details.is_group
+	):
+		frappe.throw(
+			_("Bank/Cash Account {0} must be a {1} Bank or Cash account of company {2}").format(
+				frappe.bold(account), frappe.bold(advance.currency), frappe.bold(advance.company)
+			)
+		)
+
+
 def get_same_currency_bank_cash_account(company, currency, mode_of_payment=None, account=None):
 	company_currency = erpnext.get_company_currency(company)
 	if currency == company_currency:
@@ -412,7 +449,7 @@ def get_same_currency_bank_cash_account(company, currency, mode_of_payment=None,
 		)
 
 	if not account and mode_of_payment:
-		from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+		from erpnext.accounts.doctype.sales_invoice.services.pos import get_bank_cash_account
 
 		account = get_bank_cash_account(mode_of_payment, company).get("account")
 
@@ -517,3 +554,9 @@ def get_advance_return_balance(advance, exclude_additional_salary: str | None = 
 		pending_scheduled_amount=pending_scheduled_amount,
 		remaining_return_amount=remaining_return_amount,
 	)
+
+
+def get_pending_scheduled_return(employee_advance: str) -> float:
+	"""Amount scheduled for return via submitted Additional Salary but not yet processed through payroll"""
+	advance = frappe.get_doc("Employee Advance", employee_advance)
+	return get_advance_return_balance(advance).pending_scheduled_amount

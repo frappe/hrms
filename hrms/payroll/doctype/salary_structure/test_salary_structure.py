@@ -256,6 +256,36 @@ class TestSalaryStructure(HRMSTestSuite):
 		sal_struct.validate_timesheet_component()
 		self.assertTrue(any("Row #2: Timesheet amount" in str(m) for m in frappe.message_log))
 
+	def test_repeated_component_without_condition_is_blocked(self):
+		sal_struct = make_salary_structure(
+			"Salary Structure Repeated Component", "Monthly", dont_submit=True, company="_Test Company"
+		)
+		repeated_row = sal_struct.earnings[0]
+		sal_struct.append(
+			"earnings",
+			{"salary_component": repeated_row.salary_component, "abbr": repeated_row.abbr, "amount": 500},
+		)
+
+		self.assertRaises(frappe.ValidationError, sal_struct.save)
+
+	def test_repeated_component_with_conditions_is_allowed(self):
+		sal_struct = make_salary_structure(
+			"Salary Structure Repeated Component", "Monthly", dont_submit=True, company="_Test Company"
+		)
+		repeated_row = sal_struct.earnings[0]
+		repeated_row.condition = "base > 10000"
+		sal_struct.append(
+			"earnings",
+			{
+				"salary_component": repeated_row.salary_component,
+				"abbr": repeated_row.abbr,
+				"amount": 500,
+				"condition": "base <= 10000",
+			},
+		)
+
+		sal_struct.save()
+
 
 def make_salary_structure(
 	salary_structure,

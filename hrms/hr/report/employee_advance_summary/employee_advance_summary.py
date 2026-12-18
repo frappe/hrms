@@ -218,7 +218,12 @@ def get_advances(filters):
 		.where(EmployeeAdvance.docstatus < 2)
 		.where(
 			EmployeeAdvance.name.isin(
-				frappe.qb.get_query("Employee Advance", fields=["name"], ignore_permissions=False)
+				frappe.qb.get_query(
+					"Employee Advance",
+					fields=["name"],
+					filters={"docstatus": ("<", 2)},
+					ignore_permissions=False,
+				)
 			)
 		)
 	)

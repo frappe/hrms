@@ -67,11 +67,6 @@ class TrainingResult(Document):
 	def on_submit(self):
 		training_event = frappe.get_doc("Training Event", self.training_event)
 		training_event.event_status = "Completed"
-		employees = {e.employee for e in self.employees}
-		for row in training_event.employees:
-			if row.employee in employees and row.status != "Feedback Submitted":
-				row.status = "Completed"
-
 		training_event.save()
 
 	def on_cancel(self):

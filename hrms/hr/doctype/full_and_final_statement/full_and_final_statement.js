@@ -26,6 +26,7 @@ frappe.ui.form.on("Full and Final Statement", {
 		});
 
 		frm.set_query("reference_document", type, function (doc, cdt, cdn) {
+			let filters = {};
 			let fnf_doc = frappe.get_doc(cdt, cdn);
 			let filters = {};
 

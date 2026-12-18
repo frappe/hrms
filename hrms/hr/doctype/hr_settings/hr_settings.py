@@ -5,7 +5,7 @@
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import cint, format_date
+from frappe.utils import format_date
 
 
 class HRSettings(Document):
@@ -37,7 +37,7 @@ class HRSettings(Document):
 		prevent_self_leave_approval: DF.Check
 		remind_before: DF.Time | None
 		restrict_backdated_leave_application: DF.Check
-		retirement_age: DF.Data | None
+		retirement_age: DF.Int
 		role_allowed_to_create_backdated_leave_application: DF.Link | None
 		send_birthday_reminders: DF.Check
 		send_holiday_reminders: DF.Check
@@ -54,14 +54,9 @@ class HRSettings(Document):
 
 	def validate(self):
 		self.set_naming_series()
-		self.validate_retirement_age()
 
 		if not self.get("__proceed_with_frequency_change"):
 			self.validate_frequency_change()
-
-	def validate_retirement_age(self):
-		if self.retirement_age and cint(self.retirement_age) <= 0:
-			frappe.throw(frappe._("Retirement Age must be a positive number of years"))
 
 	def set_naming_series(self):
 		from erpnext.utilities.naming import set_by_naming_series

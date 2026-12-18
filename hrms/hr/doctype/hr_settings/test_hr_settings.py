@@ -10,15 +10,16 @@ from hrms.tests.utils import HRMSTestSuite
 
 
 class TestHRSettings(HRMSTestSuite):
-	def test_invalid_retirement_age(self):
-		for value in ("sixty", "0", "-5"):
-			hr_settings = frappe.get_doc("HR Settings")
-			hr_settings.retirement_age = value
-			self.assertRaises(frappe.ValidationError, hr_settings.save)
+	def test_retirement_age_limits(self):
+		settings = frappe.get_doc("HR Settings")
 
-		hr_settings = frappe.get_doc("HR Settings")
-		hr_settings.retirement_age = "58"
-		hr_settings.save()
+		for age, message in ((-5, "cannot be negative"), (150, "cannot be more than")):
+			settings.retirement_age = age
+			self.assertRaisesRegex(frappe.ValidationError, message, settings.save)
+			settings.reload()
+
+		settings.retirement_age = 60
+		settings.save()
 
 	def test_frequency_change_confirmation_is_per_save(self):
 		hr_settings = frappe.get_doc("HR Settings")

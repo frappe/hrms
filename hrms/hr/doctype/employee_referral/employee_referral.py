@@ -80,7 +80,7 @@ class EmployeeReferral(Document):
 @frappe.whitelist(methods=["POST"])
 def create_job_applicant(source_name: str, target_doc: str | Document | None = None) -> Document:
 	emp_ref = frappe.get_doc("Employee Referral", source_name)
-	emp_ref.check_permission("read")
+	emp_ref.check_permission("write")
 
 	if emp_ref.docstatus != 1 or emp_ref.status != "Pending":
 		frappe.throw(

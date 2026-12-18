@@ -2,6 +2,7 @@
 # See license.txt
 
 import frappe
+from frappe.email.doctype.notification.notification import get_context
 
 from hrms.hr.doctype.training_event.test_training_event import (
 	create_training_event,
@@ -20,7 +21,10 @@ class TestTrainingResult(HRMSTestSuite):
 		self.employee2 = make_employee("suzie.tan@trainig.com", company="_Test Company")
 		self.employee3 = make_employee("training_late@trainig.com", company="_Test Company")
 		self.training_event = create_training_event(
-			[{"employee": self.employee}, {"employee": self.employee2}]
+			[
+				{"employee": self.employee, "attendance": "Present"},
+				{"employee": self.employee2, "attendance": "Present"},
+			]
 		)
 		self.training_event.submit()
 
@@ -89,6 +93,44 @@ class TestTrainingResult(HRMSTestSuite):
 		statuses = {d.employee: d.status for d in self.training_event.employees}
 		self.assertEqual(statuses[self.employee], "Open")
 		self.assertEqual(statuses[self.employee2], "Feedback Submitted")
+
+	def test_training_feedback_notification(self):
+		frappe.reload_doc("hr", "notification", "training_feedback", force=True)
+		notification = frappe.get_doc("Notification", "Training Feedback")
+		result = frappe.get_doc({"doctype": "Training Result", "training_event": "Test Training Event"})
+		context = get_context(result)
+		notification.load_standard_properties(context)
+
+		message = frappe.render_template(notification.message, context, restrict_globals=True)
+		self.assertIn("Test Training Event", message)
+		self.assertIn("Please share your feedback", message)
+
+	def test_submit_completes_training_event(self):
+		create_training_program("Basic Training")
+		employees = [
+			make_employee(f"training-result-{i}@example.com", company="_Test Company") for i in range(3)
+		]
+		event = create_training_event(
+			[
+				{"employee": employees[0], "attendance": "Present"},
+				{"employee": employees[1], "attendance": "Absent"},
+				{"employee": employees[2], "attendance": "Present", "status": "Feedback Submitted"},
+			],
+			event_name="Training Completion Event",
+		)
+		event.submit()
+		result = frappe.get_doc(
+			{
+				"doctype": "Training Result",
+				"training_event": event.name,
+				"employees": [{"employee": employee} for employee in employees],
+			}
+		).insert()
+		result.submit()
+		event.reload()
+
+		self.assertEqual(event.event_status, "Completed")
+		self.assertEqual([row.status for row in event.employees], ["Completed", "Open", "Feedback Submitted"])
 
 
 def create_training_result(event, employees, grade="A"):

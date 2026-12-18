@@ -91,19 +91,22 @@ def calculate_base_tax_from_tax_slabs(annual_taxable_earning, tax_slab, eval_glo
 	tax_amount = 0
 	eval_locals.update({"annual_taxable_earning": annual_taxable_earning})
 
-	boundaries = {flt(d.to_amount) for d in tax_slab.slabs if flt(d.to_amount)}
-	for slab in tax_slab.slabs:
+	previous_to_amount = None
+	for slab in sorted(tax_slab.slabs, key=lambda slab: flt(slab.from_amount)):
 		cond = cstr(slab.condition).strip()
 		if cond and not eval_tax_slab_condition(cond, eval_globals, eval_locals):
 			continue
 
-		from_amount = flt(slab.from_amount)
-		lower_limit = from_amount if (not from_amount or from_amount in boundaries) else from_amount - 1
-		if annual_taxable_earning <= lower_limit:
-			continue
+		start = flt(slab.from_amount)
+		# slabs written as 0-250000, 250001-400000 continue from the previous slab's end
+		if previous_to_amount is not None and start == previous_to_amount + 1:
+			start = previous_to_amount
 
-		upper_limit = flt(slab.to_amount) or annual_taxable_earning
-		tax_amount += (min(annual_taxable_earning, upper_limit) - lower_limit) * slab.percent_deduction * 0.01
+		end = flt(slab.to_amount) or annual_taxable_earning
+		if annual_taxable_earning > start:
+			tax_amount += (min(annual_taxable_earning, end) - start) * flt(slab.percent_deduction) * 0.01
+
+		previous_to_amount = flt(slab.to_amount) if slab.to_amount else None
 	return tax_amount
 
 

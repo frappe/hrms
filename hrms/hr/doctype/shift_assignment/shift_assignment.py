@@ -218,7 +218,7 @@ def get_overlapping_day_offsets(start_1, end_1, start_2, end_2) -> list[int]:
 
 
 @frappe.whitelist()
-def get_events(start: str | date, end: str | date, filters: list | None = None):
+def get_events(start: str | date, end: str | date, filters: str | list | None = None):
 	employee = frappe.db.get_value(
 		"Employee", {"user_id": frappe.session.user}, ["name", "company"], as_dict=True
 	)

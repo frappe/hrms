@@ -7,6 +7,7 @@ from frappe.utils import add_days, flt, now_datetime, today
 from erpnext.setup.doctype.employee.test_employee import make_employee
 from erpnext.stock.doctype.purchase_receipt.test_purchase_receipt import make_purchase_receipt
 
+from hrms.payroll.doctype.salary_slip.salary_slip_loan_utils import if_lending_app_installed
 from hrms.tests.utils import HRMSTestSuite
 
 
@@ -331,6 +332,20 @@ class TestFullandFinalStatement(HRMSTestSuite):
 		assets = self.fnf.get_assets_movement()
 		self.assertEqual(len(assets), 1)
 		self.assertEqual(assets[0]["reference"], latest_movement)
+
+	@if_lending_app_installed
+	def test_submit_and_cancel_without_loan(self):
+		self.assertIn("Loan", [row.component for row in self.fnf.receivables])
+
+		for row in self.fnf.payables + self.fnf.receivables:
+			row.status = "Settled"
+		for row in self.fnf.assets_allocated:
+			row.action = "Recover Cost"
+		self.fnf.save()
+
+		self.fnf.submit()
+		self.fnf.cancel()
+		self.assertEqual(self.fnf.docstatus, 2)
 
 	def test_status_on_discard(self):
 		self.fnf.discard()

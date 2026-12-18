@@ -12,12 +12,17 @@ from hrms.hr.doctype.staffing_plan.staffing_plan import (
 	SubsidiaryCompanyError,
 	get_designation_counts,
 )
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestStaffingPlan(HRMSTestSuite):
-	def setUp(self):
-		make_company()
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		create_shared_company(
+			"_Test Company 10", abbr="_TC10", parent_company="_Test Company 3", country="Pakistan"
+		)
 
 	def test_staffing_plan(self):
 		frappe.db.set_value("Company", "_Test Company 3", "is_group", 1)

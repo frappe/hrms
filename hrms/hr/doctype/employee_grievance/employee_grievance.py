@@ -6,6 +6,8 @@ from frappe import _, bold
 from frappe.model.document import Document
 from frappe.utils import cstr, getdate
 
+from hrms.hr.utils import validate_own_employee
+
 RESOLUTION_FIELDS = (
 	"status",
 	"cause_of_grievance",
@@ -48,6 +50,7 @@ class EmployeeGrievance(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		validate_own_employee(self, "raised_by")
 		self.validate_grievance_against()
 		self.validate_resolution_date()
 		self.validate_resolution_changes()

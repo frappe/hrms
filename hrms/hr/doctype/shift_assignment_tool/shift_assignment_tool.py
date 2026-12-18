@@ -285,7 +285,7 @@ class ShiftAssignmentTool(Document):
 		frappe.publish_realtime(
 			event,
 			message={"success": success, "failure": failure},
-			doctype="Shift Assignment Tool",
+			user=frappe.session.user,
 			after_commit=True,
 		)
 
@@ -341,7 +341,7 @@ class ShiftAssignmentTool(Document):
 		frappe.publish_realtime(
 			"completed_bulk_shift_request_processing",
 			message={"success": success, "failure": failure, "for_processing": True},
-			doctype="Shift Assignment Tool",
+			user=frappe.session.user,
 			after_commit=True,
 		)
 

@@ -145,6 +145,16 @@ class EmployeeHoursReport:
 			)
 			.where(Timesheet.employee.isnotnull())
 			.where(Timesheet.docstatus == 1)
+			.where(
+				Timesheet.name.isin(
+					frappe.qb.get_query(
+						"Timesheet",
+						fields=["name"],
+						filters={"docstatus": 1},
+						ignore_permissions=False,
+					)
+				)
+			)
 			.where(Date(TimesheetDetail.from_time).between(self.from_date, self.to_date))
 		)
 

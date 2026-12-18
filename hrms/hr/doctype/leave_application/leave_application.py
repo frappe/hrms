@@ -1505,10 +1505,9 @@ def add_leaves(events, start, end, filters=None, ignore_permissions=False):
 		"leave_type",
 	]
 
-	if ignore_permissions:
-		leave_applications = frappe.get_all("Leave Application", filters=filters, fields=fields)
-	else:
-		leave_applications = frappe.get_list("Leave Application", filters=filters, fields=fields)
+	leave_applications = frappe.get_list(
+		"Leave Application", filters=filters, fields=fields, ignore_permissions=ignore_permissions
+	)
 	for d in leave_applications:
 		d["title"] = f"{d['employee_name']} ({d['leave_type']})"
 		d["allDay"] = 1

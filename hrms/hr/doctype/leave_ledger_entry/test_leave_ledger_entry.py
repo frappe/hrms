@@ -14,7 +14,7 @@ from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import (
 )
 from hrms.hr.doctype.leave_type.test_leave_type import create_leave_type
 from hrms.payroll.doctype.salary_slip.test_salary_slip import make_leave_application
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
 
 
 class TestLeaveLedgerEntry(HRMSTestSuite):
@@ -115,3 +115,20 @@ class TestLeaveLedgerEntry(HRMSTestSuite):
 		self.assertEqual(expired_leaves(allocation.name), [-12])
 		self.assertEqual(expired_leaves(next_allocation.name), [-5])
 		self.assertEqual(frappe.db.get_value("Leave Allocation", allocation.name, "expired"), 1)
+
+	def test_ledger_entry_cannot_be_created_directly(self):
+		ledger = {
+			"doctype": "Leave Ledger Entry",
+			"employee": self.employee.name,
+			"leave_type": "_Test Leave Type",
+			"transaction_type": "Leave Allocation",
+			"leaves": 5,
+			"from_date": today(),
+			"to_date": add_to_date(today(), days=30),
+			"company": self.employee.company,
+			"docstatus": 1,
+		}
+
+		user = make_user("test_ledger_entry_employee@example.com", "Employee")
+		with self.set_user(user):
+			self.assertRaises(frappe.PermissionError, frappe.get_doc(ledger).insert)

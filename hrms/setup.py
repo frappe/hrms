@@ -4,9 +4,11 @@ from collections import defaultdict
 import frappe
 from frappe import N_ as _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.desk.page.setup_wizard.setup_wizard import make_records
 from frappe.permissions import add_permission, update_permission_property
 
+from hrms.hr.doctype.appointment_letter_template.appointment_letter_template import create_default_template
 from hrms.overrides.company import delete_company_fixtures
 from hrms.subscription_utils import is_new_hr_site, set_hrms_as_default_app
 
@@ -14,25 +16,59 @@ from hrms.subscription_utils import is_new_hr_site, set_hrms_as_default_app
 def after_install():
 	create_custom_fields(get_custom_fields(), ignore_validate=True)
 	rename_employee_details_tab()
+	set_employee_form_layout()
 	create_salary_slip_loan_fields()
 	make_fixtures()
+	set_default_salary_slip_print_format()
+	create_default_template()
 	setup_notifications()
 	update_hr_defaults()
 	add_non_standard_user_types()
 	set_single_defaults()
 	setup_repost_defaults()
 	create_default_role_profiles()
+	create_default_boarding_template()
+	setup_preboarding_candidate()
 	run_post_install_patches()
 	add_default_hr_permissions()
+	restrict_employee_ctc()
+	show_employee_name_in_links()
 
 	if is_new_hr_site():
 		set_hrms_as_default_app()
+
+
+def set_default_salary_slip_print_format():
+	if frappe.get_meta("Salary Slip").default_print_format or frappe.db.exists(
+		"Property Setter", {"doc_type": "Salary Slip", "property": "default_print_format"}
+	):
+		return
+
+	if not frappe.db.exists(
+		"Print Format", {"name": "Salary Slip Classic", "doc_type": "Salary Slip", "disabled": 0}
+	):
+		return
+
+	frappe.make_property_setter(
+		{
+			"doctype_or_field": "DocType",
+			"doctype": "Salary Slip",
+			"property": "default_print_format",
+			"property_type": "Data",
+			"value": "Salary Slip Classic",
+		}
+	)
 
 
 def before_uninstall():
 	delete_custom_fields(get_custom_fields())
 	delete_custom_fields(get_salary_slip_loan_fields())
 	frappe.db.delete("Property Setter", EMPLOYEE_DETAILS_TAB_LABEL)
+	for setter in get_employee_layout_setters():
+		frappe.db.delete("Property Setter", setter)
+	frappe.db.delete("Property Setter", EMPLOYEE_CTC_PERMLEVEL)
+	# a choice the site made in Customize Form is not system generated, so it stays
+	frappe.db.delete("Property Setter", {**EMPLOYEE_NAME_IN_LINKS, "is_system_generated": 1})
 	delete_company_fixtures()
 
 
@@ -55,10 +91,137 @@ EMPLOYEE_DETAILS_TAB_LABEL = {"doc_type": "Employee", "field_name": "basic_detai
 
 def rename_employee_details_tab():
 	"""The first tab is also labelled Overview, so it is renamed to Details."""
-	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-
 	make_property_setter(
 		"Employee", "basic_details_tab", "label", "Details", "Data", validate_fields_for_doctype=False
+	)
+
+
+# The Employee form, grouped as the profile shows it. Only the layout changes: these ERPNext tabs
+# become sections, each moved with its fields to the end of the tab it is grouped under.
+EMPLOYEE_TABS_TO_SECTIONS = {
+	"personal_details": "contact_details",
+	"employment_details": "attendance_and_leave_details",
+	"profile_tab": "attendance_and_leave_details",
+}
+EMPLOYEE_TAB_LABELS = {
+	"contact_details": "Personal",
+	"attendance_and_leave_details": "Employment",
+	"salary_information": "Payroll",
+	# ERPNext labels it Profile, the same as the profile tab this app adds
+	"profile_tab": "Background",
+}
+
+
+def set_employee_form_layout():
+	"""Group the Employee form into Personal, Employment and Payroll.
+
+	A site that arranged the form itself in Customize Form keeps its order. Those property setters
+	are not system generated, and the ones made here are, so disabling the app leaves the site's own.
+	"""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	def make(fieldname, property, value, property_type="Data"):
+		make_property_setter(
+			"Employee", fieldname, property, value, property_type, validate_fields_for_doctype=False
+		)
+
+	make("profile_tab", "label", EMPLOYEE_TAB_LABELS["profile_tab"])
+	if frappe.db.exists(
+		"Property Setter", {"doc_type": "Employee", "property": "field_order", "is_system_generated": 0}
+	):
+		return
+
+	make_property_setter(
+		"Employee", None, "field_order", frappe.as_json(get_employee_field_order()), "Data", for_doctype=True
+	)
+	for fieldname in EMPLOYEE_TABS_TO_SECTIONS:
+		make(fieldname, "fieldtype", "Section Break")
+		make(fieldname, "collapsible", "0", "Check")
+	for fieldname, label in EMPLOYEE_TAB_LABELS.items():
+		make(fieldname, "label", label)
+
+
+def get_employee_field_order() -> list[str]:
+	"""ERPNext's own fields in the grouped order. The custom fields follow their insert_after, and
+	a field ERPNext adds later follows the field before it."""
+	fields = frappe.get_doc("DocType", "Employee").fields
+	order = [field.fieldname for field in fields]
+	tab_breaks = {field.fieldname for field in fields if field.fieldtype == "Tab Break"}
+	kept_tabs = tab_breaks - set(EMPLOYEE_TABS_TO_SECTIONS)
+
+	def up_to_next(start: str, tabs: set[str]) -> list[str]:
+		end = order.index(start) + 1
+		while end < len(order) and order[end] not in tabs:
+			end += 1
+		return order[order.index(start) : end]
+
+	for section, tab in EMPLOYEE_TABS_TO_SECTIONS.items():
+		moved = up_to_next(section, tab_breaks)
+		for fieldname in moved:
+			order.remove(fieldname)
+		position = order.index(up_to_next(tab, kept_tabs)[-1]) + 1
+		order[position:position] = moved
+
+	return order
+
+
+def get_employee_layout_setters() -> list[dict]:
+	setters = [{"doc_type": "Employee", "property": "field_order", "is_system_generated": 1}]
+	for fieldname in EMPLOYEE_TABS_TO_SECTIONS:
+		for property in ("fieldtype", "collapsible"):
+			setters.append(
+				{
+					"doc_type": "Employee",
+					"field_name": fieldname,
+					"property": property,
+					"is_system_generated": 1,
+				}
+			)
+	for fieldname in EMPLOYEE_TAB_LABELS:
+		setters.append(
+			{"doc_type": "Employee", "field_name": fieldname, "property": "label", "is_system_generated": 1}
+		)
+	return setters
+
+
+EMPLOYEE_CTC_PERMLEVEL = {"doc_type": "Employee", "field_name": "ctc", "property": "permlevel"}
+
+# at permission level 1, CTC is hidden from other roles that can open an Employee, like a custom manager role;
+# the Employee role sees only their own record
+CTC_ROLE_PERMISSIONS = {
+	"HR Manager": {"write": 1},
+	"HR User": {"write": 1},
+	"Employee": {},
+}
+
+
+def restrict_employee_ctc():
+	make_property_setter("Employee", "ctc", "permlevel", 1, "Int", validate_fields_for_doctype=False)
+
+	for role, ptypes in CTC_ROLE_PERMISSIONS.items():
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Employee", "role": role, "permlevel": 1}):
+			add_permission("Employee", role, permlevel=1)
+
+		for ptype, value in ptypes.items():
+			update_permission_property("Employee", role, permlevel=1, ptype=ptype, value=value)
+
+
+EMPLOYEE_NAME_IN_LINKS = {"doc_type": "Employee", "property": "show_title_field_in_link"}
+
+
+def show_employee_name_in_links():
+	"""Show the employee's name instead of the ID wherever an Employee is linked.
+	A site that already set this either way keeps its choice."""
+	if frappe.db.exists("Property Setter", EMPLOYEE_NAME_IN_LINKS):
+		return
+
+	make_property_setter(
+		"Employee",
+		None,
+		"show_title_field_in_link",
+		1,
+		"Check",
+		for_doctype=True,
 	)
 
 
@@ -96,6 +259,9 @@ def get_customizations():
 			{"doc_type": "Salary Slip", "field_name": "rounded_total", "property": "hidden"},
 			{"doc_type": "Salary Slip", "field_name": "rounded_total", "property": "print_hide"},
 			EMPLOYEE_DETAILS_TAB_LABEL,
+			*get_employee_layout_setters(),
+			EMPLOYEE_CTC_PERMLEVEL,
+			EMPLOYEE_NAME_IN_LINKS,
 		],
 		"Custom DocPerm": [
 			{"parent": doctype, "role": role}
@@ -154,6 +320,7 @@ def get_custom_fields():
 			{
 				"fieldname": "default_employee_advance_account",
 				"fieldtype": "Link",
+				"ignore_user_permissions": 1,
 				"label": _("Default Employee Advance Account"),
 				"no_copy": 1,
 				"options": "Account",
@@ -255,11 +422,49 @@ def get_custom_fields():
 			},
 		],
 		"Employee": [
+			# no insert_after, so the profile is the first tab
+			{
+				"fieldname": "profile",
+				"fieldtype": "Tab Break",
+				"label": _("Profile"),
+			},
+			{
+				"fieldname": "employee_profile",
+				"fieldtype": "Vue Component",
+				"options": "hrms.employee_profile",
+				"label": _("Profile"),
+				"insert_after": "profile",
+				"depends_on": "eval:!doc.__islocal",
+			},
+			# what the employee writes about themselves, shown and edited in the profile above
+			{
+				"fieldname": "profile_sections",
+				"fieldtype": "Table",
+				"options": "Employee Profile Section",
+				"label": _("Profile Sections"),
+				"insert_after": "employee_profile",
+				"hidden": 1,
+			},
 			{
 				"fieldname": "overview_tab",
 				"fieldtype": "Tab Break",
 				"label": _("Overview"),
-				"insert_after": "basic_details_tab",
+				"insert_after": "profile_sections",
+			},
+			# The employee uploads these from their profile, and HR verifies them here. Before Passport
+			# Details: after a tab's last field, a custom section would land in the next tab.
+			{
+				"fieldname": "documents_section",
+				"fieldtype": "Section Break",
+				"label": _("Documents"),
+				"insert_after": "health_insurance_no",
+			},
+			{
+				"fieldname": "documents",
+				"fieldtype": "Table",
+				"options": "Employee Document",
+				"label": _("Documents"),
+				"insert_after": "documents_section",
 			},
 			{
 				"fieldname": "overview_html",
@@ -745,7 +950,7 @@ def get_user_types_data():
 				"Training Feedback": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
 				# shifts
 				"Employee Checkin": ["read"],
-				"Shift Request": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
+				"Shift Request": ["read", "write", "create", "delete"],
 				# misc
 				"Employee Grievance": ["read", "write", "create", "delete"],
 				"Employee Referral": ["read", "write", "create", "delete"],
@@ -761,6 +966,20 @@ def get_lending_docperms_for_ess():
 		"Loan Application": ["read", "write", "create", "delete", "submit"],
 		"Loan Product": ["read"],
 	}
+
+
+def create_default_boarding_template():
+	from hrms.hr.doctype.employee_boarding_template.employee_boarding_template import (
+		create_default_template,
+	)
+
+	create_default_template()
+
+
+def setup_preboarding_candidate():
+	from hrms.hr.doctype.employee_request.employee_request import setup_preboarding_candidate
+
+	setup_preboarding_candidate()
 
 
 def create_custom_role(data):

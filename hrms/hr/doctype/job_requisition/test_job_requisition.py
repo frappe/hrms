@@ -4,12 +4,12 @@
 import frappe
 from frappe.utils import add_days, getdate
 
-from erpnext.setup.doctype.designation.test_designation import create_designation
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.job_opening.job_opening import close_expired_job_openings
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
 from hrms.hr.doctype.job_requisition.job_requisition import make_job_opening
+from hrms.tests.test_utils import create_designation
 from hrms.tests.utils import HRMSTestSuite
 
 
