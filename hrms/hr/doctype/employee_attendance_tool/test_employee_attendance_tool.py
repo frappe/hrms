@@ -215,7 +215,7 @@ class TestEmployeeAttendanceTool(HRMSTestSuite):
 				"start_date": frappe.utils.getdate("2023-02-28"),
 				"end_date": frappe.utils.getdate("2023-03-10"),
 			}
-		).insert()
+		).submit()
 		# Prepare the unmarked_attendance sample input
 		unmarked_attendance = [
 			{"employee": self.employee1.name},
@@ -233,6 +233,18 @@ class TestEmployeeAttendanceTool(HRMSTestSuite):
 		self.assertIn(self.employee1.name, filtered)
 		self.assertIn(self.employee2.name, filtered)
 		self.assertNotIn(self.employee3.name, filtered)
+
+		# Shift Assignment has ended before the date
+		result = _get_unmarked_attendance_with_shift(unmarked_attendance, shift, "2023-03-11")
+		filtered = {emp["employee"] for emp in result}
+		self.assertNotIn(self.employee1.name, filtered)
+		self.assertIn(self.employee2.name, filtered)
+
+		# Cancelled Shift Assignment is ignored
+		self.shift_assignment.cancel()
+		result = _get_unmarked_attendance_with_shift(unmarked_attendance, shift, date)
+		filtered = {emp["employee"] for emp in result}
+		self.assertNotIn(self.employee1.name, filtered)
 
 	def test_mark_attendance_outside_company_scope(self):
 		user = make_company_restricted_user("test_scoped_hr_user@example.com", "_Test Company")
