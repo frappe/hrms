@@ -144,7 +144,12 @@ def _get_unmarked_attendance_with_shift(unmarked_attendance, shift, date):
 		filters={
 			"shift_type": shift,
 			"start_date": ["<=", frappe.utils.getdate(date)],
+			"docstatus": 1,
 		},
+		or_filters=[
+			["end_date", ">=", frappe.utils.getdate(date)],
+			["end_date", "is", "not set"],
+		],
 		fields=["employee"],
 	)
 	# Fetch employees based on default shifts
