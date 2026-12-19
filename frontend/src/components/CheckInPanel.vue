@@ -12,19 +12,35 @@
 					<span @click="navigate" class="underline">{{ __("View List") }}</span>
 				</router-link>
 			</div>
+			<div
+				v-if="!state && hasLoadFailed"
+				class="flex items-center gap-2 font-medium text-sm text-red-600 mt-1.5"
+			>
+				<span>{{ __("Could not load your last check-in") }}</span>
+				<Button
+					id="retry-checkin-state"
+					variant="outline"
+					size="sm"
+					:loading="isLoading"
+					@click="reloadState"
+				>
+					{{ __("Retry") }}
+				</Button>
+			</div>
 			<Button
 				class="mt-4 mb-1 drop-shadow-sm py-5 text-base"
 				id="open-checkin-modal"
-				:loading="checkins.list.loading"
+				:loading="isLoading"
+				:disabled="!nextAction"
 				@click="handleEmployeeCheckin"
 			>
 				<template #prefix>
 					<FeatherIcon
-						:name="nextAction.action === 'IN' ? 'arrow-right-circle' : 'arrow-left-circle'"
+						:name="nextAction?.action === 'OUT' ? 'arrow-left-circle' : 'arrow-right-circle'"
 						class="w-4"
 					/>
 				</template>
-				{{ nextAction.label }}
+				{{ nextAction?.label || __("Check In / Check Out") }}
 			</Button>
 		</template>
 
@@ -39,14 +55,15 @@
 		trigger="open-checkin-modal"
 		:initial-breakpoint="1"
 		:breakpoints="[0, 1]"
+		@did-dismiss="stopClock"
 	>
 		<div class="h-120 w-full flex flex-col items-center justify-center gap-5 p-4 mb-5">
 			<div class="flex flex-col gap-1.5 mt-2 items-center justify-center">
 				<div class="font-bold text-xl">
-					{{ dayjs(checkinTimestamp).format("hh:mm:ss a") }}
+					{{ currentTime.format("hh:mm:ss a") }}
 				</div>
 				<div class="font-medium text-gray-500 text-sm">
-					{{ dayjs().format("D MMM, YYYY") }}
+					{{ currentTime.format("D MMM, YYYY") }}
 				</div>
 			</div>
 
@@ -70,20 +87,26 @@
 				</div>
 			</template>
 
-			<Button :loading="checkins.insert.loading" variant="solid" class="w-full py-5 text-sm disabled:bg-gray-700" @click="submitLog(nextAction.action)">
-				{{ __("Confirm {0}", [nextAction.label]) }}
+			<Button
+				:loading="isSubmitting"
+				variant="solid"
+				class="w-full py-5 text-sm disabled:bg-gray-700"
+				@click="submitLog"
+			>
+				{{ __("Confirm {0}", [nextAction?.label]) }}
 			</Button>
 		</div>
 	</ion-modal>
 </template>
 
 <script setup>
-import { createListResource, toast, FeatherIcon } from "frappe-ui"
+import { createResource, toast, FeatherIcon } from "frappe-ui"
 import { computed, inject, ref, onMounted, onBeforeUnmount } from "vue"
 import { IonModal, modalController } from "@ionic/vue"
 
 import { formatTimestamp } from "@/utils/formatters"
 import { settings } from "@/data/settings"
+import { useCheckinState } from "@/composables/useCheckinState"
 
 const DOCTYPE = "Employee Checkin"
 
@@ -91,34 +114,33 @@ const socket = inject("$socket")
 const employee = inject("$employee")
 const dayjs = inject("$dayjs")
 const __ = inject("$translate")
-const checkinTimestamp = ref(null)
+const currentTime = ref(dayjs())
 const latitude = ref(0)
 const longitude = ref(0)
 const locationStatus = ref("")
+const isSubmitting = ref(false)
+let clock = null
 
-const checkins = createListResource({
-	doctype: DOCTYPE,
-	fields: ["name", "employee", "employee_name", "log_type", "time", "device_id"],
-	filters: {
-		employee: employee.data.name,
-	},
-	orderBy: "time desc",
-})
-checkins.reload()
+const { state, isLoading, hasLoadFailed, loadState, reloadState } = useCheckinState()
+reloadState()
 
-const lastLog = computed(() => {
-	if (!checkins.data?.length) return null
-	return checkins.data[0]
+const checkinInsert = createResource({
+	url: "frappe.client.insert",
+	makeParams: (values) => ({ doc: { doctype: DOCTYPE, ...values } }),
 })
+
+const lastLog = computed(() => state.value?.last_log)
 
 const lastLogType = computed(() => {
-	return lastLog?.value?.log_type === "IN" ? "check-in" : "check-out"
+	return lastLog.value?.log_type === "IN" ? "check-in" : "check-out"
 })
 
 const nextAction = computed(() => {
-	return lastLog?.value?.log_type === "IN"
-		? { action: "OUT", label: __("Check Out") }
-		: { action: "IN", label: __("Check In") }
+	if (!state.value) return null
+
+	return state.value.next_log_type === "IN"
+		? { action: "IN", label: __("Check In") }
+		: { action: "OUT", label: __("Check Out") }
 })
 
 function handleLocationSuccess(position) {
@@ -145,35 +167,46 @@ const fetchLocation = () => {
 	}
 }
 
+const stopClock = () => {
+	clearInterval(clock)
+	clock = null
+}
+
 const handleEmployeeCheckin = () => {
-	checkinTimestamp.value = dayjs().format("YYYY-MM-DD HH:mm:ss")
+	stopClock()
+	currentTime.value = dayjs()
+	clock = setInterval(() => (currentTime.value = dayjs()), 1000)
 
 	if (settings.data?.allow_geolocation_tracking) {
 		fetchLocation()
 	}
 }
 
-const submitLog = (logType) => {
+const showError = (message) => {
+	toast({
+		title: __("Error"),
+		text: message,
+		icon: "alert-circle",
+		position: "bottom-center",
+		iconClasses: "text-red-500",
+	})
+}
+
+const insertLog = async (logType, time) => {
 	const actionLabel = logType === "IN" ? __("Check-in") : __("Check-out")
 
-	checkins.insert.submit(
+	await checkinInsert.submit(
 		{
 			employee: employee.data.name,
 			log_type: logType,
-			time: checkinTimestamp.value,
+			time: time,
 			latitude: latitude.value,
 			longitude: longitude.value,
 		},
 		{
 			onSuccess(data) {
 				if (!data?.name) {
-					toast({
-						title: __("Error"),
-						text: __("{0} failed!", [actionLabel]),
-						icon: "alert-circle",
-						position: "bottom-center",
-						iconClasses: "text-red-500",
-					})
+					showError(__("{0} failed!", [actionLabel]))
 					return
 				}
 
@@ -185,35 +218,81 @@ const submitLog = (logType) => {
 					position: "bottom-center",
 					iconClasses: "text-green-500",
 				})
+				reloadState()
 			},
 			onError(error) {
-				let messages = error.messages?.length ? error.messages : [__("{0} failed!", [actionLabel])]
-
+				const messages = error.messages?.length
+					? error.messages
+					: [__("{0} failed!", [actionLabel])]
 				for (const message of messages) {
-					toast({
-						title: __("Error"),
-						text: message || __("{0} failed!", [actionLabel]),
-						icon: "alert-circle",
-						position: "bottom-center",
-						iconClasses: "text-red-500",
-					})
+					showError(message || __("{0} failed!", [actionLabel]))
 				}
 			},
 		}
 	)
 }
 
-onMounted(() => {
-	socket.emit("doctype_subscribe", DOCTYPE)
-	socket.on("list_update", (data) => {
-		if (data.doctype == DOCTYPE) {
-			checkins.reload()
+const submitLog = async () => {
+	if (isSubmitting.value) return
+
+	const time = dayjs().format("YYYY-MM-DD HH:mm:ss")
+	const shownAction = nextAction.value.action
+	isSubmitting.value = true
+
+	try {
+		const latestState = await loadState().catch(() => null)
+		if (!latestState) {
+			showError(__("Could not verify your last check-in. Please try again."))
+			return
 		}
-	})
+
+		if (latestState.next_log_type !== shownAction) {
+			toast({
+				title: __("Check-in updated"),
+				text:
+					shownAction === "IN"
+						? __("You are already checked in. Use Check Out.")
+						: __("You are already checked out. Use Check In."),
+				icon: "info",
+				position: "bottom-center",
+			})
+			return
+		}
+
+		// frappe-ui rethrows after onError has shown the message
+		await insertLog(shownAction, time).catch(() => {})
+	} finally {
+		isSubmitting.value = false
+	}
+}
+
+const subscribe = () => socket.emit("doctype_subscribe", DOCTYPE)
+
+const onListUpdate = (data) => {
+	if (data.doctype == DOCTYPE) reloadState()
+}
+
+const onSocketConnect = () => {
+	subscribe()
+	reloadState()
+}
+
+const onVisibilityChange = () => {
+	if (document.visibilityState === "visible") reloadState()
+}
+
+onMounted(() => {
+	subscribe()
+	socket.on("list_update", onListUpdate)
+	socket.on("connect", onSocketConnect)
+	document.addEventListener("visibilitychange", onVisibilityChange)
 })
 
 onBeforeUnmount(() => {
+	stopClock()
 	socket.emit("doctype_unsubscribe", DOCTYPE)
-	socket.off("list_update")
+	socket.off("list_update", onListUpdate)
+	socket.off("connect", onSocketConnect)
+	document.removeEventListener("visibilitychange", onVisibilityChange)
 })
 </script>
