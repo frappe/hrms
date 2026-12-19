@@ -77,6 +77,25 @@ class TestLeaveEncashment(HRMSTestSuite):
 		self.assertEqual(additional_salary_amount, leave_encashment.encashment_amount)
 
 	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
+	def test_leave_balance_includes_leave_adjustments(self):
+		from hrms.hr.doctype.leave_adjustment.test_leave_adjustment import create_leave_adjustment
+
+		leave_allocation = frappe.get_last_doc(
+			"Leave Allocation", {"employee": self.employee, "leave_type": self.leave_type, "docstatus": 1}
+		)
+
+		leave_adjustment = create_leave_adjustment(leave_allocation, "Reduce", leaves_to_adjust=3)
+		leave_adjustment.submit()
+		leave_encashment = self.create_test_leave_encashment()
+		self.assertEqual(leave_encashment.leave_balance, 7)
+
+		# a cancelled adjustment is not counted
+		leave_adjustment.cancel()
+		create_leave_adjustment(leave_allocation, "Allocate", leaves_to_adjust=1).submit()
+		leave_encashment = self.create_test_leave_encashment()
+		self.assertEqual(leave_encashment.leave_balance, 11)
+
+	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
 	def test_non_encashable_leaves_setting(self):
 		frappe.db.set_value(
 			"Leave Type",
