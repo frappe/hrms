@@ -5,6 +5,8 @@
 import frappe
 from frappe import _, bold
 from frappe.model.document import Document
+from frappe.query_builder import Case
+from frappe.query_builder.functions import Sum
 from frappe.utils import flt, format_date, get_link_to_form, getdate
 
 from erpnext.accounts.general_ledger import make_gl_entries
@@ -177,12 +179,34 @@ class LeaveEncashment(AccountsController):
 		self.leave_balance = (
 			allocation.total_leaves_allocated
 			- allocation.carry_forwarded_leaves_count
+			+ self.get_adjusted_leaves(allocation.name)
 			# adding this because the function returns a -ve number
 			+ get_leaves_for_period(
 				self.employee, self.leave_type, allocation.from_date, self.encashment_date
 			)
 		)
 		self.leave_allocation = allocation.name
+
+	def get_adjusted_leaves(self, leave_allocation):
+		"""Net leaves added or reduced by the Leave Adjustments of the allocation till the encashment date"""
+		LeaveAdjustment = frappe.qb.DocType("Leave Adjustment")
+		adjusted_leaves = (
+			frappe.qb.from_(LeaveAdjustment)
+			.select(
+				Sum(
+					Case()
+					.when(LeaveAdjustment.adjustment_type == "Reduce", -LeaveAdjustment.leaves_to_adjust)
+					.else_(LeaveAdjustment.leaves_to_adjust)
+				)
+			)
+			.where(
+				(LeaveAdjustment.leave_allocation == leave_allocation)
+				& (LeaveAdjustment.docstatus == 1)
+				& (LeaveAdjustment.posting_date <= (self.encashment_date or getdate()))
+			)
+		).run()
+
+		return flt(adjusted_leaves[0][0]) if adjusted_leaves else 0.0
 
 	def create_additional_salary(self):
 		additional_salary = frappe.new_doc("Additional Salary")
