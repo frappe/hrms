@@ -102,7 +102,7 @@ export class CreateEmployeeDialog extends RecordTabsDialog {
 			return frappe.ui.empty_state({
 				icon: "file",
 				title: __("No documents yet"),
-				description: __("Documents are collected after Create User Login."),
+				description: __("Documents are collected once the login is created."),
 			});
 		}
 		if (!this.details.documents.length) {
