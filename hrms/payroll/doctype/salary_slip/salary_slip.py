@@ -1985,17 +1985,7 @@ class SalarySlip(TransactionBase):
 
 		component_row.amount = amount
 
-		# Skip payment days adjustment for:
-		# 1. Arrear/Payroll Correction additional salary - already calculated based on LWP days in previous cycles
-		# 2. Employee Benefit Claim - payout often includes amount for previous cycles
-		# 2. Accrual components - paid based on accrual amounts from previous cycles
-		skip_payment_days_adjustment = (
-			additional_salary
-			and additional_salary.get("ref_doctype")
-			in ["Arrear", "Payroll Correction", "Employee Benefit Claim"]
-		) or component_row.accrual_component
-		if not skip_payment_days_adjustment:
-			self.update_component_amount_based_on_payment_days(component_row, remove_if_zero_valued)
+		self.update_component_amount_based_on_payment_days(component_row, remove_if_zero_valued)
 
 		if data:
 			data[component_row.abbr] = component_row.amount
@@ -2285,11 +2275,30 @@ class SalarySlip(TransactionBase):
 			)  # Used earning.additional_amount to consider the amount for the full month
 		return future_recurring_additional_amount
 
+	def is_payment_days_adjustment_applicable(self, row) -> bool:
+		# Skip payment days adjustment for:
+		# 1. Arrear/Payroll Correction additional salary - already calculated based on LWP days in previous cycles
+		# 2. Employee Benefit Claim - payout often includes amount for previous cycles
+		# 3. Accrual components - paid based on accrual amounts from previous cycles
+		if row.accrual_component:
+			return False
+
+		if row.additional_salary:
+			ref_doctype = frappe.db.get_value(
+				"Additional Salary", row.additional_salary, "ref_doctype", cache=True
+			)
+			if ref_doctype in ["Arrear", "Payroll Correction", "Employee Benefit Claim"]:
+				return False
+
+		return True
+
 	def get_amount_based_on_payment_days(self, row):
 		amount, additional_amount = row.amount, row.additional_amount
 		timesheet_component = getattr(self, "_timesheet_component", None)
 
-		if not row.additional_salary and not row.default_amount:
+		if not self.is_payment_days_adjustment_applicable(row) or (
+			not row.additional_salary and not row.default_amount
+		):
 			amount, additional_amount = amount, additional_amount
 		elif (
 			self.salary_structure
