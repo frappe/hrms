@@ -47,7 +47,7 @@ class TestShiftAssignmentTool(HRMSTestSuite):
 			"start_date": today,
 		}
 		shift_assignment_tool = ShiftAssignmentTool(args)
-		advanced_filters = [["employee_name", "like", "%test.com%"]]  # excludes emp5
+		advanced_filters = [["employee_name", "like", "employee%@test.com"]]  # excludes emp5
 
 		# does not exclude emp1 as dates don't overlap
 		make_shift_assignment(self.shift3.name, self.emp1, add_days(today, -5), add_days(today, -1))
@@ -89,7 +89,7 @@ class TestShiftAssignmentTool(HRMSTestSuite):
 			"start_date": today,
 		}
 		shift_assignment_tool = ShiftAssignmentTool(args)
-		advanced_filters = [["employee_name", "like", "%test.com%"]]  # excludes emp5
+		advanced_filters = [["employee_name", "like", "employee%@test.com"]]  # excludes emp5
 
 		# does not exclude emp1 as days don't overlap
 		make_shift_schedule_assignment(self.schedule4, self.emp1)
