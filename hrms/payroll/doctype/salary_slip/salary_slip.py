@@ -1248,13 +1248,9 @@ class SalarySlip(TransactionBase):
 	def get_non_taxable_earnings_for_current_period(self):
 		current_period_non_taxable_earnings = 0.0
 
-		non_taxable_additional_salary = self.get_salary_slip_details(
-			self.payroll_period.start_date,
-			self.start_date,
-			parentfield="earnings",
-			is_tax_applicable=0,
-			field_to_select="additional_amount",
-		)
+		# additional salary of previous slips is already part of their earnings amount,
+		# which compute_non_taxable_earnings adds as previous period non taxable earnings
+		non_taxable_additional_salary = 0.0
 
 		# Current period non taxable earnings
 		for earning in self.earnings:
