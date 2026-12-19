@@ -7,14 +7,18 @@ from frappe.utils import add_days, getdate
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.job_opening.job_opening import close_expired_job_openings
-from hrms.hr.doctype.staffing_plan.test_staffing_plan import make_company
 from hrms.hr.web_form.job_application.job_application import get_context as get_job_application_context
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestJobOpening(HRMSTestSuite):
-	def setUp(self):
-		make_company("_Test Opening Company", "_TOC")
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		create_shared_company(
+			"_Test Opening Company", abbr="_TOC", parent_company="_Test Company 3", country="Pakistan"
+		)
 
 	def test_vacancies_fulfilled(self):
 		make_employee("test_job_opening@example.com", company="_Test Opening Company", designation="Designer")

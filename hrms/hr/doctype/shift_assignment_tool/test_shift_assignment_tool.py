@@ -10,14 +10,17 @@ from hrms.hr.doctype.shift_assignment_tool.shift_assignment_tool import ShiftAss
 from hrms.hr.doctype.shift_request.test_shift_request import make_shift_request
 from hrms.hr.doctype.shift_schedule.shift_schedule import get_or_insert_shift_schedule
 from hrms.hr.doctype.shift_type.test_shift_type import make_shift_assignment, setup_shift_type
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestShiftAssignmentTool(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		create_shared_company("_Test Company2")
+
 	def setUp(self):
-		create_company()
-		create_company("_Test Company2")
 		self.shift1 = setup_shift_type(shift_type="Shift 1", start_time="08:00:00", end_time="12:00:00")
 		self.shift2 = setup_shift_type(shift_type="Shift 2", start_time="11:00:00", end_time="15:00:00")
 		self.shift3 = setup_shift_type(shift_type="Shift 3", start_time="14:00:00", end_time="18:00:00")
