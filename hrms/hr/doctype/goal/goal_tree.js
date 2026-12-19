@@ -1,5 +1,9 @@
 frappe.provide("frappe.treeview_settings");
 
+// The live tree, kept in this script's scope. Loading the Goal meta again re-runs this
+// script and replaces frappe.treeview_settings["Goal"], so state stored there is lost.
+let goal_treeview = null;
+
 frappe.treeview_settings["Goal"] = {
 	get_tree_nodes: "hrms.hr.doctype.goal.goal.get_children",
 	filters: [
@@ -16,8 +20,7 @@ frappe.treeview_settings["Goal"] = {
 			options: "Appraisal Cycle",
 			label: __("Appraisal Cycle"),
 			get_query() {
-				const company =
-					frappe.treeview_settings["Goal"].page.fields_dict.company.get_value();
+				const company = goal_treeview?.page.fields_dict.company?.get_value();
 
 				return {
 					filters: {
@@ -60,14 +63,11 @@ frappe.treeview_settings["Goal"] = {
 			label: __("Employee"),
 			options: "Employee",
 			reqd: 1,
-			default() {
-				const treeview = frappe.treeview_settings["Goal"].treeview;
-				let employee =
-					treeview.tree.get_selected_node().data.employee ||
-					treeview.tree.session_employee ||
-					"";
-
-				return employee;
+			// a getter, so the dialog reads a resolved value: a function default is
+			// set on the field as is and fails link validation
+			get default() {
+				const tree = goal_treeview?.tree;
+				return tree?.get_selected_node()?.data?.employee || tree?.session_employee || "";
 			},
 		},
 		{
@@ -105,8 +105,7 @@ frappe.treeview_settings["Goal"] = {
 			label: __("Appraisal Cycle"),
 			options: "Appraisal Cycle",
 			get_query() {
-				const company =
-					frappe.treeview_settings["Goal"].page.fields_dict.company.get_value();
+				const company = goal_treeview?.page.fields_dict.company?.get_value();
 
 				return {
 					filters: {
@@ -115,14 +114,12 @@ frappe.treeview_settings["Goal"] = {
 					},
 				};
 			},
-			default() {
-				const treeview = frappe.treeview_settings["Goal"].treeview;
-				let appraisal_cycle =
-					treeview.page.fields_dict.appraisal_cycle.get_value() ||
-					treeview.tree.get_selected_node().data.appraisal_cycle ||
-					"";
-
-				return appraisal_cycle;
+			get default() {
+				return (
+					goal_treeview?.page.fields_dict.appraisal_cycle?.get_value() ||
+					goal_treeview?.tree?.get_selected_node()?.data?.appraisal_cycle ||
+					""
+				);
 			},
 		},
 		{
@@ -143,9 +140,8 @@ frappe.treeview_settings["Goal"] = {
 					},
 				};
 			},
-			default() {
-				const treeview = frappe.treeview_settings["Goal"].treeview;
-				return treeview.tree.get_selected_node().data.kra;
+			get default() {
+				return goal_treeview?.tree?.get_selected_node()?.data?.kra || "";
 			},
 		},
 		{
@@ -161,8 +157,7 @@ frappe.treeview_settings["Goal"] = {
 		},
 	],
 	onload(treeview) {
-		frappe.treeview_settings["Goal"].page = {};
-		$.extend(frappe.treeview_settings["Goal"].page, treeview.page);
+		goal_treeview = treeview;
 		treeview.make_tree();
 
 		// set the current session employee
@@ -214,10 +209,6 @@ frappe.treeview_settings["Goal"] = {
 	add_tree_node: "hrms.hr.doctype.goal.goal.add_tree_node",
 	root_label: __("All Goals"),
 	ignore_fields: ["parent_goal"],
-	post_render(treeview) {
-		frappe.treeview_settings["Goal"].treeview = {};
-		$.extend(frappe.treeview_settings["Goal"].treeview, treeview);
-	},
 	get_label(node) {
 		const escape = frappe.utils.escape_html;
 		if (node.title && node.title !== node.label) {
@@ -283,10 +274,7 @@ function update_progress(node, progress) {
 		})
 		.then((r) => {
 			if (!r.exc && r.message) {
-				frappe.treeview_settings["Goal"].treeview.tree.load_children(
-					frappe.treeview_settings["Goal"].treeview.tree.root_node,
-					true,
-				);
+				goal_treeview.tree.load_children(goal_treeview.tree.root_node, true);
 
 				frappe.show_alert({
 					message: __("Goal updated successfully"),
