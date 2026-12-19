@@ -1659,6 +1659,29 @@ class TestLeaveApplication(HRMSTestSuite):
 		with self.set_user(outsider):
 			self.assertRaises(frappe.PermissionError, get_events, "2026-04-01", "2026-04-30", "[]")
 
+	def test_calendar_applies_list_view_filters(self):
+		employee = make_employee("leave_calendar_filtered@example.com", "_Test Company")
+		other_employee = make_employee("leave_calendar_unfiltered@example.com", "_Test Company")
+
+		leave_applications = {}
+		for leave_applicant in (employee, other_employee):
+			make_allocation_record(leave_applicant, from_date="2026-04-01", to_date="2027-03-31")
+			leave_applications[leave_applicant] = make_leave_application(
+				leave_applicant,
+				from_date="2026-04-20",
+				to_date="2026-04-20",
+				leave_type="_Test Leave Type",
+				status="Open",
+				submit=False,
+			).name
+
+		filters = frappe.as_json([["Leave Application", "employee", "=", employee]])
+		events = get_events("2026-04-01", "2026-04-30", filters)
+		event_names = [event["name"] for event in events]
+
+		self.assertIn(leave_applications[employee], event_names)
+		self.assertNotIn(leave_applications[other_employee], event_names)
+
 
 def create_carry_forwarded_allocation(employee, leave_type, date=None):
 	date = date or nowdate()
