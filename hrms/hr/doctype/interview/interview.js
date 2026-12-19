@@ -84,31 +84,31 @@ frappe.ui.form.on("Interview", {
 
 	show_reschedule_dialog: function (frm) {
 		let d = new frappe.ui.Dialog({
-			title: "Reschedule Interview",
+			title: __("Reschedule Interview"),
 			fields: [
 				{
-					label: "Schedule On",
+					label: __("Schedule On"),
 					fieldname: "scheduled_on",
 					fieldtype: "Date",
 					reqd: 1,
 					default: frm.doc.scheduled_on,
 				},
 				{
-					label: "From Time",
+					label: __("From Time"),
 					fieldname: "from_time",
 					fieldtype: "Time",
 					reqd: 1,
 					default: frm.doc.from_time,
 				},
 				{
-					label: "To Time",
+					label: __("To Time"),
 					fieldname: "to_time",
 					fieldtype: "Time",
 					reqd: 1,
 					default: frm.doc.to_time,
 				},
 			],
-			primary_action_label: "Reschedule",
+			primary_action_label: __("Reschedule"),
 			primary_action(values) {
 				frm.call({
 					method: "reschedule_interview",

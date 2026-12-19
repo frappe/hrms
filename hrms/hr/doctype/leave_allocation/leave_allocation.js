@@ -55,35 +55,35 @@ frappe.ui.form.on("Leave Allocation", {
 					__("Adjust Allocation"),
 					function () {
 						const dialog = new frappe.ui.Dialog({
-							title: "Leave Adjustment",
+							title: __("Leave Adjustment"),
 							fields: [
 								{
-									label: "Adjustment Type",
+									label: __("Adjustment Type"),
 									fieldname: "adjustment_type",
 									fieldtype: "Select",
 									options: "Allocate\nReduce",
 									reqd: 1,
 								},
 								{
-									label: "Leaves To Adjust",
+									label: __("Leaves To Adjust"),
 									fieldname: "leaves_to_adjust",
 									fieldtype: "Float",
 									reqd: 1,
 								},
 								{
-									label: "Posting Date",
+									label: __("Posting Date"),
 									fieldname: "posting_date",
 									fieldtype: "Date",
 									reqd: 1,
 									default: frappe.datetime.get_today(),
 								},
 								{
-									label: "Reason for Adjustment",
+									label: __("Reason for Adjustment"),
 									fieldname: "reason_for_adjustment",
 									fieldtype: "Small Text",
 								},
 							],
-							primary_action_label: "Adjust Leaves",
+							primary_action_label: __("Adjust Leaves"),
 							primary_action(values) {
 								frappe.call({
 									method: "create_leave_adjustment",
@@ -239,29 +239,29 @@ frappe.ui.form.on("Leave Allocation", {
 frappe.tour["Leave Allocation"] = [
 	{
 		fieldname: "employee",
-		title: "Employee",
+		title: __("Employee"),
 		description: __("Select the Employee for which you want to allocate leaves."),
 	},
 	{
 		fieldname: "leave_type",
-		title: "Leave Type",
+		title: __("Leave Type"),
 		description: __(
 			"Select the Leave Type like Sick leave, Privilege Leave, Casual Leave, etc.",
 		),
 	},
 	{
 		fieldname: "from_date",
-		title: "From Date",
+		title: __("From Date"),
 		description: __("Select the date from which this Leave Allocation will be valid."),
 	},
 	{
 		fieldname: "to_date",
-		title: "To Date",
+		title: __("To Date"),
 		description: __("Select the date after which this Leave Allocation will expire."),
 	},
 	{
 		fieldname: "new_leaves_allocated",
-		title: "New Leaves Allocated",
+		title: __("New Leaves Allocated"),
 		description: __("Enter the number of leaves you want to allocate for the period."),
 	},
 ];

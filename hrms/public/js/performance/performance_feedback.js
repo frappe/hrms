@@ -134,14 +134,14 @@ hrms.PerformanceFeedback = class PerformanceFeedback {
 	get_feedback_dialog_fields(criteria_data) {
 		return [
 			{
-				label: "Feedback",
+				label: __("Feedback"),
 				fieldname: "feedback",
 				fieldtype: "Text Editor",
 				reqd: 1,
 				enable_mentions: true,
 			},
 			{
-				label: "Feedback Rating",
+				label: __("Feedback Rating"),
 				fieldtype: "Table",
 				fieldname: "feedback_ratings",
 				cannot_add_rows: true,
@@ -151,7 +151,7 @@ hrms.PerformanceFeedback = class PerformanceFeedback {
 						fieldname: "criteria",
 						fieldtype: "Link",
 						in_list_view: 1,
-						label: "Criteria",
+						label: __("Criteria"),
 						options: "Employee Feedback Criteria",
 						reqd: 1,
 					},
@@ -159,13 +159,13 @@ hrms.PerformanceFeedback = class PerformanceFeedback {
 						fieldname: "per_weightage",
 						fieldtype: "Percent",
 						in_list_view: 1,
-						label: "Weightage",
+						label: __("Weightage"),
 					},
 					{
 						fieldname: "rating",
 						fieldtype: "Rating",
 						in_list_view: 1,
-						label: "Rating",
+						label: __("Rating"),
 					},
 				],
 			},

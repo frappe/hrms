@@ -3,24 +3,24 @@
 		<div class="flex items-center space-x-1.5">
 			<a href="/desk/hr-setup" class="text-gray-600 hover:text-gray-700 flex items-center">
 				<FrappeHRLogo class="h-6 w-6 mr-2.5" />
-				Frappe HR
+				{{ __("Frappe HR") }}
 			</a>
 			<FeatherIcon name="chevron-right" class="h-4 w-4" />
-			<span class="font-medium">Roster</span>
+			<span class="font-medium">{{ __("Roster") }}</span>
 		</div>
 		<Dropdown
 			class="ml-auto"
 			:options="[
 				{
-					label: 'My Account',
+					label: __('My Account'),
 					onClick: () => goTo('/me'),
 				},
 				{
-					label: 'Log Out',
+					label: __('Log Out'),
 					onClick: () => logout.submit(),
 				},
 				{
-					label: 'Switch to Desk',
+					label: __('Switch to Desk'),
 					onClick: () => goTo('/app'),
 				},
 			]"
