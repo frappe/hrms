@@ -1404,10 +1404,6 @@ def get_events(start: str, end: str, filters: str | None = None) -> list[dict]:
 	import json
 
 	filters = json.loads(filters)
-	for idx, filter in enumerate(filters):
-		# taking relevant fields from the list [doctype, fieldname, condition, value]
-		filters[idx] = filter[1:4]
-
 	events = []
 
 	employee = frappe.db.get_value(
