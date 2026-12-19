@@ -6,8 +6,9 @@ import datetime
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, cint, date_diff, format_date, get_url_to_list, getdate
+from frappe.utils import add_days, cint, date_diff, flt, format_date, get_url_to_list, getdate
 
+from hrms.hr.doctype.leave_allocation.leave_allocation import OverAllocationError
 from hrms.hr.utils import (
 	create_additional_leave_ledger_entry,
 	get_holiday_dates_for_employee,
@@ -103,8 +104,9 @@ class CompensatoryLeaveRequest(Document):
 			leave_allocation = self.get_existing_allocation(comp_leave_valid_from)
 			if leave_allocation:
 				leave_allocation.new_leaves_allocated += date_difference
+				self.validate_max_leaves_allowed(leave_allocation)
 				leave_allocation.validate()
-				leave_allocation.db_set("new_leaves_allocated", leave_allocation.total_leaves_allocated)
+				leave_allocation.db_set("new_leaves_allocated", leave_allocation.new_leaves_allocated)
 				leave_allocation.db_set("total_leaves_allocated", leave_allocation.total_leaves_allocated)
 
 				# generate additional ledger entry for the new compensatory leaves off
@@ -125,6 +127,20 @@ class CompensatoryLeaveRequest(Document):
 			)
 			frappe.throw(msg, title=_("No Leave Period Found"))
 
+	def validate_max_leaves_allowed(self, leave_allocation):
+		"""Carry forwarded leaves are already in the ledger: refuse before validate() trims them in memory"""
+		max_leaves_allowed = frappe.db.get_value(
+			"Leave Type", leave_allocation.leave_type, "max_leaves_allowed"
+		)
+		total_leaves = flt(leave_allocation.unused_leaves) + flt(leave_allocation.new_leaves_allocated)
+		if max_leaves_allowed > 0 and total_leaves > max_leaves_allowed:
+			frappe.throw(
+				_(
+					"Total allocated leaves are more than maximum allocation allowed for {0} leave type for employee {1} in the period"
+				).format(leave_allocation.leave_type, leave_allocation.employee),
+				OverAllocationError,
+			)
+
 	def on_cancel(self):
 		if self.leave_allocation:
 			date_difference = date_diff(self.work_end_date, self.work_from_date) + 1
@@ -136,7 +152,7 @@ class CompensatoryLeaveRequest(Document):
 				if leave_allocation.new_leaves_allocated < 0:
 					leave_allocation.new_leaves_allocated = 0
 				leave_allocation.validate()
-				leave_allocation.db_set("new_leaves_allocated", leave_allocation.total_leaves_allocated)
+				leave_allocation.db_set("new_leaves_allocated", leave_allocation.new_leaves_allocated)
 				leave_allocation.db_set("total_leaves_allocated", leave_allocation.total_leaves_allocated)
 
 				# create reverse entry on cancelation
