@@ -1,0 +1,103 @@
+{%- set revision = doc.get_salary_revision() -%}
+{%- if revision -%}
+{%- macro dates(period) -%}
+	{%- set from_date = frappe.utils.getdate(period.from_date) -%}
+	{%- set to_date = frappe.utils.getdate(period.to_date) -%}
+	{%- if from_date.month == to_date.month -%}
+		{{ _("{0} to {1}").format(from_date.day, frappe.utils.formatdate(to_date, "d MMM")) }}
+	{%- else -%}
+		{{ _("{0} to {1}").format(frappe.utils.formatdate(from_date, "d MMM"), frappe.utils.formatdate(to_date, "d MMM")) }}
+	{%- endif -%}
+{%- endmacro -%}
+{%- macro effective_dates() -%}
+	{%- for date in revision.effective_dates -%}
+		{{ frappe.utils.formatdate(date) }}{% if not loop.last %}, {% endif %}
+	{%- endfor -%}
+{%- endmacro -%}
+{%- macro days_paid(period) -%}
+	{{ _("{0} days paid").format("{0:g}".format(period.payment_days)) }}
+{%- endmacro -%}
+<style>
+	/* font, sizes and colors follow the earnings and deductions tables of the salary slip print formats (.ss-doc, .ss-ledger);
+	   rows are 1px tighter so the Detailed format keeps a short slip on one page */
+	.salary-revision {
+		margin-top: 24px;
+		font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font-size: 11.5px;
+		color: #1a1a1a;
+	}
+	.salary-revision .note { margin-top: 4px; font-size: 10px; color: #757575; }
+	.salary-revision table { width: 100%; border-collapse: collapse; }
+	.salary-revision th,
+	.salary-revision td {
+		padding: 4px 0 4px 12px;
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.salary-revision th {
+		padding-top: 0;
+		border-bottom: 1px solid #b0b0b0;
+		font-size: 9.5px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		font-weight: bold;
+		color: #757575;
+		vertical-align: bottom;
+	}
+	.salary-revision th .days { font-weight: normal; letter-spacing: normal; text-transform: none; }
+	.salary-revision td { border-bottom: 1px solid #e2e2e2; }
+	.salary-revision .component { text-align: left; padding-left: 0; }
+	.salary-revision td.component { color: #444444; }
+	.salary-revision tr.section td {
+		padding-top: 8px;
+		font-size: 9.5px;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		font-weight: bold;
+		color: #757575;
+	}
+</style>
+<div class="salary-revision">
+	<table>
+		<tr>
+			{#- the title heads the component column, like "Earnings" in the Classic format, to keep the slip on one page -#}
+			<th class="component">{{ _("Salary revision effective {0}").format(effective_dates()) }}</th>
+			{%- for period in revision.periods %}
+			<th>
+				{%- if revision.periods | length == 2 %}
+				{{ _("Previous salary") if loop.first else _("Revised salary") }}<br>
+				<span class="days">{{ dates(period) }} · {{ days_paid(period) }}</span>
+				{%- else %}
+				{{ dates(period) }}<br>
+				<span class="days">{{ days_paid(period) }}</span>
+				{%- endif %}
+			</th>
+			{%- endfor %}
+			<th>{{ _("Total") }}</th>
+		</tr>
+		{#- sections in slip order; each is labelled only when more than one is split -#}
+		{%- set section_labels = {"earnings": _("Earnings"), "deductions": _("Deductions"), "employer_contributions": _("Employer Contributions")} -%}
+		{%- set sections = ["earnings", "deductions", "employer_contributions"] | select("in", revision.components | map(attribute="component_type") | list) | list -%}
+		{%- for section in sections %}
+		{%- if sections | length > 1 %}
+		<tr class="section">
+			<td class="component" colspan="{{ revision.periods | length + 2 }}">{{ section_labels[section] }}</td>
+		</tr>
+		{%- endif %}
+		{%- for row in revision.components if row.component_type == section %}
+		<tr>
+			<td class="component">{{ _(row.salary_component) }}</td>
+			{%- for amount in row.amounts %}
+			<td>{{ frappe.utils.fmt_money(amount, currency=doc.currency) }}</td>
+			{%- endfor %}
+			<td>{{ frappe.utils.fmt_money(row.amount, currency=doc.currency) }}</td>
+		</tr>
+		{%- endfor %}
+		{%- endfor %}
+	</table>
+	<div class="note">
+		{{ _("This table leaves out bonus, other one-time payments and income tax, because they are for the whole pay period.") }}
+	</div>
+</div>
+{%- endif -%}
