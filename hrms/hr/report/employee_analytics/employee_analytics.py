@@ -11,7 +11,7 @@ def execute(filters=None):
 	if not filters:
 		filters = {}
 
-	if not filters["company"]:
+	if not filters.get("company"):
 		frappe.throw(_("{0} is mandatory").format(_("Company")))
 
 	columns = get_columns()

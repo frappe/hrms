@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 from datetime import date
+from itertools import pairwise
 
 import frappe
 from frappe import _
@@ -40,8 +41,26 @@ class IncomeTaxSlab(Document):
 	# end: auto-generated types
 
 	def validate(self):
-		if self.company:
+		if self.company and not self.currency:
 			self.currency = erpnext.get_company_currency(self.company)
+		self.validate_slabs()
+
+	def validate_slabs(self):
+		for slab in self.slabs:
+			if flt(slab.percent_deduction) < 0:
+				frappe.throw(_("Row #{0}: Percent Deduction cannot be negative").format(slab.idx))
+			if flt(slab.to_amount) and flt(slab.to_amount) <= flt(slab.from_amount):
+				frappe.throw(_("Row #{0}: To Amount must be greater than From Amount").format(slab.idx))
+
+		unconditional = sorted(
+			(d for d in self.slabs if not cstr(d.condition).strip()), key=lambda d: flt(d.from_amount)
+		)
+		for prev, slab in pairwise(unconditional):
+			if not flt(prev.to_amount) or flt(slab.from_amount) < flt(prev.to_amount):
+				frappe.throw(
+					_("Row #{0}: Slab overlaps with row #{1}").format(slab.idx, prev.idx),
+					title=_("Overlapping Slabs"),
+				)
 
 
 def calculate_tax_by_tax_slab(annual_taxable_earning, tax_slab, eval_globals=None, eval_locals=None):
