@@ -5,6 +5,7 @@
 import frappe
 from frappe import _, bold
 from frappe.model.document import Document
+from frappe.query_builder.functions import Sum
 from frappe.utils import flt, format_date, get_link_to_form, getdate
 
 from erpnext.accounts.general_ledger import make_gl_entries
@@ -179,6 +180,10 @@ class LeaveEncashment(AccountsController):
 			- allocation.carry_forwarded_leaves_count
 			# adding this because the function returns a -ve number
 			+ get_leaves_for_period(
+				self.employee, self.leave_type, allocation.from_date, self.encashment_date
+			)
+			# expired carry forwarded leaves are stored as a -ve number
+			+ get_expired_carry_forwarded_leaves(
 				self.employee, self.leave_type, allocation.from_date, self.encashment_date
 			)
 		)
@@ -382,3 +387,24 @@ def create_leave_encashment(leave_allocation):
 			)
 		)
 		leave_encashment.insert(ignore_permissions=True)
+
+
+def get_expired_carry_forwarded_leaves(employee, leave_type, from_date, to_date):
+	"""Returns the expired carry forwarded leaves (as a -ve number) between from_date and to_date"""
+	Ledger = frappe.qb.DocType("Leave Ledger Entry")
+	expired_leaves = (
+		frappe.qb.from_(Ledger)
+		.select(Sum(Ledger.leaves))
+		.where(
+			(Ledger.employee == employee)
+			& (Ledger.leave_type == leave_type)
+			& (Ledger.transaction_type == "Leave Allocation")
+			& (Ledger.is_carry_forward == 1)
+			& (Ledger.is_expired == 1)
+			& (Ledger.docstatus == 1)
+			& (Ledger.from_date >= from_date)
+			& (Ledger.from_date < to_date)
+		)
+	).run()
+
+	return flt(expired_leaves[0][0]) if expired_leaves else 0.0
