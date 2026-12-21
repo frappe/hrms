@@ -972,6 +972,7 @@
      "default_user_key": "Company",
      "filter_name": "Company",
      "filter_type": "String",
+     "icon": "lucide-building",
      "layout": {
       "h": 2,
       "i": "filter-company",
@@ -1015,6 +1016,7 @@
     {
      "filter_name": "Date",
      "filter_type": "Date",
+     "icon": "lucide-calendar",
      "layout": {
       "h": 2,
       "i": "filter-date",
@@ -1468,7 +1470,7 @@
  "folders": [],
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-17 16:30:00.000000",
+ "modified": "2026-12-21 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "recruitment",
