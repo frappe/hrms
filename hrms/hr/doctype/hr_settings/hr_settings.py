@@ -7,9 +7,6 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import format_date
 
-# Wether to proceed with frequency change
-PROCEED_WITH_FREQUENCY_CHANGE = False
-
 
 class HRSettings(Document):
 	# begin: auto-generated types
@@ -40,7 +37,7 @@ class HRSettings(Document):
 		prevent_self_leave_approval: DF.Check
 		remind_before: DF.Time | None
 		restrict_backdated_leave_application: DF.Check
-		retirement_age: DF.Data | None
+		retirement_age: DF.Int
 		role_allowed_to_create_backdated_leave_application: DF.Link | None
 		send_birthday_reminders: DF.Check
 		send_holiday_reminders: DF.Check
@@ -50,6 +47,7 @@ class HRSettings(Document):
 		sender: DF.Link | None
 		sender_email: DF.Data | None
 		show_leaves_of_all_department_members_in_calendar: DF.Check
+		show_org_chart_to_all_employees: DF.Check
 		standard_working_hours: DF.Float
 		unlink_payment_on_cancellation_of_employee_advance: DF.Check
 	# end: auto-generated types
@@ -57,11 +55,8 @@ class HRSettings(Document):
 	def validate(self):
 		self.set_naming_series()
 
-		# Based on proceed flag
-		global PROCEED_WITH_FREQUENCY_CHANGE
-		if not PROCEED_WITH_FREQUENCY_CHANGE:
+		if not self.get("__proceed_with_frequency_change"):
 			self.validate_frequency_change()
-		PROCEED_WITH_FREQUENCY_CHANGE = False
 
 	def set_naming_series(self):
 		from erpnext.utilities.naming import set_by_naming_series
@@ -130,10 +125,3 @@ class HRSettings(Document):
 			},
 			raise_exception=raise_exception,
 		)
-
-
-@frappe.whitelist()
-def set_proceed_with_frequency_change():
-	"""Enables proceed with frequency change"""
-	global PROCEED_WITH_FREQUENCY_CHANGE
-	PROCEED_WITH_FREQUENCY_CHANGE = True
