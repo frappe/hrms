@@ -103,6 +103,7 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 
 	def validate(self):
 		self.set_employee()
+		self.validate_job_offer()
 		self.validate_duplicate_employee_onboarding()
 		self.set_activities()
 		self.validate_unique_activities()
@@ -119,6 +120,21 @@ class EmployeeOnboarding(OnboardingActivities, Document):
 	def set_employee(self):
 		if not self.employee:
 			self.employee = frappe.db.get_value("Employee", {"job_offer": self.job_offer}, "name")
+
+	def validate_job_offer(self):
+		if not self.has_value_changed("job_offer"):
+			return
+
+		docstatus, status = frappe.db.get_value("Job Offer", self.job_offer, ["docstatus", "status"]) or (
+			None,
+			None,
+		)
+		if docstatus != 1 or status != "Accepted":
+			frappe.throw(
+				_("Job Offer {0} must be submitted and Accepted to start onboarding").format(
+					frappe.bold(self.job_offer)
+				)
+			)
 
 	def validate_duplicate_employee_onboarding(self):
 		emp_onboarding = frappe.db.exists(
@@ -420,7 +436,14 @@ def get_template_documents(template: str | None) -> list[dict]:
 
 @frappe.whitelist()
 def make_employee(source_name: str, target_doc: str | Document | None = None) -> Document:
-	frappe.get_doc("Employee Onboarding", source_name).validate_started()
+	doc = frappe.get_doc("Employee Onboarding", source_name)
+	doc.validate_started()
+	if employee := frappe.db.exists("Employee", {"job_offer": doc.job_offer}):
+		frappe.throw(
+			_("Employee {0} already exists for Job Offer {1}").format(
+				get_link_to_form("Employee", employee), frappe.bold(doc.job_offer)
+			)
+		)
 
 	def set_missing_values(source, target):
 		first_name, middle_name, last_name = split_full_name(source.employee_name)

@@ -31,6 +31,7 @@ def after_install():
 	setup_preboarding_candidate()
 	run_post_install_patches()
 	add_default_hr_permissions()
+	restrict_employee_ctc()
 	show_employee_name_in_links()
 
 	if is_new_hr_site():
@@ -65,6 +66,7 @@ def before_uninstall():
 	frappe.db.delete("Property Setter", EMPLOYEE_DETAILS_TAB_LABEL)
 	for setter in get_employee_layout_setters():
 		frappe.db.delete("Property Setter", setter)
+	frappe.db.delete("Property Setter", EMPLOYEE_CTC_PERMLEVEL)
 	# a choice the site made in Customize Form is not system generated, so it stays
 	frappe.db.delete("Property Setter", {**EMPLOYEE_NAME_IN_LINKS, "is_system_generated": 1})
 	delete_company_fixtures()
@@ -182,6 +184,28 @@ def get_employee_layout_setters() -> list[dict]:
 	return setters
 
 
+EMPLOYEE_CTC_PERMLEVEL = {"doc_type": "Employee", "field_name": "ctc", "property": "permlevel"}
+
+# at permission level 1, CTC is hidden from other roles that can open an Employee, like a custom manager role;
+# the Employee role sees only their own record
+CTC_ROLE_PERMISSIONS = {
+	"HR Manager": {"write": 1},
+	"HR User": {"write": 1},
+	"Employee": {},
+}
+
+
+def restrict_employee_ctc():
+	make_property_setter("Employee", "ctc", "permlevel", 1, "Int", validate_fields_for_doctype=False)
+
+	for role, ptypes in CTC_ROLE_PERMISSIONS.items():
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Employee", "role": role, "permlevel": 1}):
+			add_permission("Employee", role, permlevel=1)
+
+		for ptype, value in ptypes.items():
+			update_permission_property("Employee", role, permlevel=1, ptype=ptype, value=value)
+
+
 EMPLOYEE_NAME_IN_LINKS = {"doc_type": "Employee", "property": "show_title_field_in_link"}
 
 
@@ -236,6 +260,7 @@ def get_customizations():
 			{"doc_type": "Salary Slip", "field_name": "rounded_total", "property": "print_hide"},
 			EMPLOYEE_DETAILS_TAB_LABEL,
 			*get_employee_layout_setters(),
+			EMPLOYEE_CTC_PERMLEVEL,
 			EMPLOYEE_NAME_IN_LINKS,
 		],
 		"Custom DocPerm": [
@@ -921,6 +946,7 @@ def get_user_types_data():
 				"Timesheet": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
 				# trainings
 				"Training Program": ["read"],
+				"Training Event": ["read"],
 				"Training Feedback": ["read", "write", "create", "delete", "submit", "cancel", "amend"],
 				# shifts
 				"Employee Checkin": ["read"],
