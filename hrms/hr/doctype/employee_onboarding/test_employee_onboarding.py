@@ -1208,6 +1208,25 @@ class TestEmployeeOnboarding(HRMSTestSuite):
 		self.assertIsNone(get_row(onboarding, "Assign ID Card").todo)
 		self.assertEqual(onboarding.boarding_status, "Completed")
 
+	def test_make_employee_refused_once_employee_exists(self):
+		onboarding = create_employee_onboarding(submit=True)
+		create_onboarding_employee(onboarding)
+
+		self.assertRaises(frappe.ValidationError, make_employee, onboarding.name)
+
+	def test_onboarding_against_rejected_job_offer(self):
+		applicant = get_job_applicant()
+		job_offer = create_job_offer(job_applicant=applicant.name, company="_Test Company", status="Rejected")
+		job_offer.submit()
+
+		onboarding = frappe.new_doc("Employee Onboarding")
+		onboarding.job_applicant = applicant.name
+		onboarding.job_offer = job_offer.name
+		onboarding.date_of_joining = onboarding.boarding_begins_on = getdate()
+		onboarding.company = "_Test Company"
+		onboarding.employee_name = applicant.applicant_name
+		self.assertRaisesRegex(frappe.ValidationError, "must be submitted and Accepted", onboarding.insert)
+
 
 def get_job_applicant():
 	if frappe.db.exists("Job Applicant", "test@engineer.com"):

@@ -8,7 +8,11 @@ from frappe.model.document import Document
 from frappe.utils import flt, fmt_money, formatdate, get_link_to_form, getdate
 
 from hrms.hr.doctype.job_offer.job_offer import get_components_left_out_of_offer
-from hrms.hr.utils import get_formatted_value, update_employee_work_history, validate_active_employee
+from hrms.hr.utils import (
+	get_formatted_value,
+	update_employee_work_history,
+	validate_employee_active_on,
+)
 from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
 	get_promotion_assignments,
 )
@@ -60,7 +64,7 @@ class EmployeePromotion(Document):
 	# end: auto-generated types
 
 	def validate(self):
-		validate_active_employee(self.employee)
+		validate_employee_active_on(self.employee, self.promotion_date)
 		self.employee_email = get_employee_email(self.employee)
 		self.set_current_salary()
 		self.set_revised_salary()
@@ -183,7 +187,7 @@ class EmployeePromotion(Document):
 		employee = frappe.get_doc("Employee", self.employee)
 		employee = update_employee_work_history(employee, self.promotion_details, date=self.promotion_date)
 
-		if self.revised_ctc:
+		if self.revised_ctc and not self.get_other_ctc_revision(">"):
 			employee.ctc = self.revised_ctc
 
 		employee.save()
@@ -218,11 +222,27 @@ class EmployeePromotion(Document):
 			employee, self.promotion_details, date=self.promotion_date, cancel=True
 		)
 
-		if self.revised_ctc:
-			employee.ctc = self.current_ctc
+		if self.revised_ctc and not self.get_other_ctc_revision(">"):
+			employee.ctc = self.get_other_ctc_revision("<") or self.current_ctc
 
 		employee.save()
 		self.cancel_salary_structure_assignments()
+
+	def get_other_ctc_revision(self, operator):
+		revision = frappe.get_all(
+			"Employee Promotion",
+			filters={
+				"employee": self.employee,
+				"docstatus": 1,
+				"revised_ctc": (">", 0),
+				"promotion_date": (operator, self.promotion_date),
+				"name": ("!=", self.name),
+			},
+			pluck="revised_ctc",
+			order_by="promotion_date desc",
+			limit=1,
+		)
+		return revision[0] if revision else None
 
 	def cancel_salary_structure_assignments(self):
 		for assignment in get_promotion_assignments(self.name):
