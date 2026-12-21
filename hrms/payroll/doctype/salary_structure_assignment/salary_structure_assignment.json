@@ -22,6 +22,7 @@
   "payroll_payable_account",
   "currency",
   "section_break_7",
+  "calculate_component_amount_from",
   "base",
   "annual_gross_earning",
   "column_break_9",
@@ -112,13 +113,22 @@
    "label": "Base, Variable & Leave Encashment"
   },
   {
+   "default": "Base and Variable",
+   "depends_on": "salary_structure",
+   "fieldname": "calculate_component_amount_from",
+   "fieldtype": "Select",
+   "label": "Calculate Component Amount From",
+   "options": "Base and Variable\nCTC"
+  },
+  {
    "fetch_from": "grade.default_base_pay",
    "fetch_if_empty": 1,
    "fieldname": "base",
    "fieldtype": "Currency",
    "label": "Base",
    "non_negative": 1,
-   "options": "currency"
+   "options": "currency",
+   "read_only_depends_on": "eval:doc.calculate_component_amount_from=='CTC'"
   },
   {
    "fieldname": "annual_gross_earning",
@@ -132,7 +142,9 @@
    "fieldname": "ctc",
    "fieldtype": "Currency",
    "label": "Total Cost To Company (CTC)",
-   "read_only": 1
+   "mandatory_depends_on": "eval:doc.calculate_component_amount_from=='CTC'",
+   "options": "currency",
+   "read_only_depends_on": "eval:doc.docstatus!=0 || doc.calculate_component_amount_from!='CTC'"
   },
   {
    "fieldname": "column_break_9",
@@ -270,7 +282,11 @@
  "icon": "user-check",
  "is_submittable": 1,
  "links": [],
+<<<<<<< HEAD
  "modified": "2026-10-05 15:00:00.000000",
+=======
+ "modified": "2026-12-21 12:00:00.000000",
+>>>>>>> e0bf58d (feat(salary_structure_assignment): calculate component amounts from CTC)
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Salary Structure Assignment",

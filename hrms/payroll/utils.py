@@ -184,6 +184,16 @@ CTC_SOLVER_BRACKET_EXPANSIONS = 20
 CTC_SOLVER_MAX_ITERATIONS = 60
 
 
+def resolve_base_for_ctc(assignment, base: float, target_ctc: float) -> tuple[float, float]:
+	if base:
+		assignment.base = base
+		assignment.calculate_ctc_and_gross()
+		if abs(flt(assignment.ctc) - target_ctc) <= CTC_SOLVER_TOLERANCE:
+			return base, flt(assignment.ctc)
+
+	return solve_base_for_ctc(assignment, target_ctc)
+
+
 def solve_base_for_ctc(
 	assignment, target_ctc: float, tolerance: float = CTC_SOLVER_TOLERANCE
 ) -> tuple[float, float]:

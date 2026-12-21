@@ -96,6 +96,7 @@ frappe.ui.form.on("Salary Structure Assignment", {
 	},
 
 	employee: function (frm) {
+		update_compensation(frm);
 		if (frm.doc.employee) {
 			frm.trigger("set_payroll_cost_centers");
 			frm.trigger("toggle_opening_balances_section");
@@ -117,7 +118,22 @@ frappe.ui.form.on("Salary Structure Assignment", {
 		}
 	},
 
+	calculate_component_amount_from: (frm) => update_compensation(frm),
+
+	update_compensation: (frm) => update_compensation(frm),
+
+	base: (frm) => {
+		if (frm.doc.calculate_component_amount_from !== "CTC") update_compensation(frm);
+	},
+
+	ctc: (frm) => {
+		if (frm.doc.calculate_component_amount_from === "CTC") update_compensation(frm);
+	},
+
+	variable: (frm) => update_compensation(frm),
+
 	salary_structure: (frm) => {
+		update_compensation(frm);
 		if (frm.doc.salary_structure) {
 			frappe.db.get_doc("Salary Structure", frm.doc.salary_structure).then((doc) => {
 				frm.clear_table("employee_benefits");
@@ -178,6 +194,7 @@ frappe.ui.form.on("Salary Structure Assignment", {
 		if (frm.doc.from_date) {
 			frm.trigger("toggle_opening_balances_section");
 		}
+		update_compensation(frm);
 	},
 });
 
@@ -196,3 +213,43 @@ let calculate_max_benefit_amount = (doc) => {
 	doc.max_benefits = max_benefits;
 	refresh_field("max_benefits");
 };
+<<<<<<< HEAD
+=======
+
+// the promotion shows this assignment, so drop its cached copy and reload it on the next visit
+function refresh_employee_promotion(frm) {
+	if (frm.doc.employee_promotion) {
+		frappe.model.remove_from_locals("Employee Promotion", frm.doc.employee_promotion);
+	}
+}
+
+function update_compensation(frm) {
+	const { docstatus, salary_structure, employee, from_date } = frm.doc;
+	if (docstatus !== 0 || !salary_structure || !employee || !from_date) return;
+
+	const driver = frm.doc.calculate_component_amount_from === "CTC" ? "ctc" : "base";
+	if (!frm.doc[driver]) return;
+
+	const request = (frm.__compensation_request = (frm.__compensation_request || 0) + 1);
+	frappe
+		.call({
+			method: "hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment.get_compensation",
+			args: { assignment: frm.doc },
+		})
+		.then(({ message }) => {
+			if (!message || request !== frm.__compensation_request) return;
+
+			const { base, ctc, annual_gross_earning, ctc_adjusted } = message;
+			frm.set_value({ base, ctc, annual_gross_earning });
+
+			if (ctc_adjusted) {
+				frappe.show_alert({
+					message: __("CTC set to {0}, the closest this salary structure can produce.", [
+						format_currency(ctc, frm.doc.currency),
+					]),
+					indicator: "orange",
+				});
+			}
+		});
+}
+>>>>>>> e0bf58d (feat(salary_structure_assignment): calculate component amounts from CTC)
