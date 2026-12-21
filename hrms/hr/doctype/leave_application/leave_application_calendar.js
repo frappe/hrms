@@ -509,6 +509,30 @@ frappe.views.calendar["Leave Application"] = {
 		docstatus: 1,
 		color: "color",
 	},
+	gantt_statuses: {
+		// leave counts once it is submitted
+		field: (doc) => (doc.docstatus ? doc.status : "Draft"),
+		stopped: ["Rejected"],
+		never_late: true,
+		labels: {
+			active: __("On leave"),
+			planned: __("Approved"),
+			draft: __("Not submitted"),
+			done: __("Taken"),
+			stopped: __("Rejected"),
+		},
+		meanings: {
+			active: __("Approved, and away now"),
+			planned: __("Approved, and starts later"),
+			draft: __("Waits for approval or to be submitted"),
+			done: __("Approved, and over"),
+			stopped: __("Rejected or cancelled"),
+		},
+	},
+	gantt_fields: ["leave_type", "department"],
+	gantt_keep_working_days: false,
+	resource: "department",
+	id_column: false,
 	options: {
 		header: {
 			left: "prev,next today",

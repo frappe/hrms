@@ -4,6 +4,7 @@ hrms.patches.v16_0.merge_interview_round_with_interview_type
 hrms.patches.v16_0.make_people_workspace_sidebar_standard
 hrms.patches.v16_0.rename_identification_document_type
 hrms.patches.v16_0.rename_onboarding_template_to_boarding_template
+hrms.patches.v16_0.convert_travel_itinerary_advance_amount_to_number
 
 [post_model_sync]
 hrms.patches.post_install.set_payroll_entry_status
@@ -44,6 +45,7 @@ hrms.patches.v15_0.update_approver_custom_fields
 hrms.patches.v16_0.create_custom_field_for_employee_advance_in_employee_master
 hrms.patches.v16_0.delete_old_workspaces #2026-01-09
 hrms.patches.v16_0.create_holiday_list_assignments
+hrms.patches.v16_0.create_holiday_list_assignments_for_inactive_employees
 hrms.patches.v16_0.set_base_paid_amount_in_employee_advance
 hrms.patches.v16_0.set_currency_and_base_fields_in_expense_claim
 hrms.patches.v16_0.remove_ess_user_type_limit
@@ -78,3 +80,6 @@ hrms.patches.v16_0.show_employee_name_in_links
 hrms.patches.v16_0.add_nda_activity_to_boarding_templates
 hrms.patches.v16_0.remove_shift_request_submit_from_ess
 hrms.patches.v16_0.set_default_salary_slip_print_format
+hrms.patches.v16_0.restrict_employee_ctc
+hrms.patches.v16_0.set_appraisal_dates_from_cycle
+hrms.patches.v16_0.add_training_event_permission_for_ess

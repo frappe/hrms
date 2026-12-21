@@ -767,7 +767,7 @@ hrms.EmployeeOverview = class EmployeeOverview {
 		return {
 			employee: this.frm.doc.name,
 			docstatus: 1,
-			start_date: ["between", [range.from_date, range.to_date]],
+			start_date: ["Between", [range.from_date, range.to_date]],
 		};
 	}
 
@@ -776,7 +776,7 @@ hrms.EmployeeOverview = class EmployeeOverview {
 		return {
 			employee: this.frm.doc.name,
 			docstatus: 1,
-			attendance_date: ["between", [range.from_date, range.to_date]],
+			attendance_date: ["Between", [range.from_date, range.to_date]],
 		};
 	}
 
