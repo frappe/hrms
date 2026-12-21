@@ -32,7 +32,7 @@ SUPPORTED_FIELD_TYPES = [
 def get_current_user_info() -> dict:
 	current_user = frappe.session.user
 	user = frappe.db.get_value(
-		"User", current_user, ["name", "first_name", "full_name", "user_image"], as_dict=True
+		"User", current_user, ["name", "email", "first_name", "full_name", "user_image"], as_dict=True
 	)
 	user["roles"] = frappe.get_roles(current_user)
 
@@ -106,6 +106,7 @@ def get_hr_settings() -> dict:
 		allow_geolocation_tracking=settings.allow_geolocation_tracking,
 		prevent_self_leave_approval=settings.prevent_self_leave_approval,
 		enable_multi_currency_expense_claim=settings.enable_multi_currency_expense_claim,
+		emp_created_by=settings.emp_created_by,
 	)
 
 
@@ -123,6 +124,17 @@ def mark_all_notifications_as_read() -> None:
 	frappe.db.set_value(
 		"PWA Notification",
 		{"to_user": frappe.session.user, "read": 0},
+		"read",
+		1,
+		update_modified=False,
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_notification_as_read(name: int | str) -> None:
+	frappe.db.set_value(
+		"PWA Notification",
+		{"name": name, "to_user": frappe.session.user},
 		"read",
 		1,
 		update_modified=False,
@@ -312,13 +324,20 @@ def get_shift_request_approvers(employee: str) -> str | list[str]:
 				"approver",
 			)
 
-	shift_request_approver_name = frappe.db.get_value("User", shift_request_approver, "full_name", cache=True)
+	shift_request_approver_name, shift_request_approver_email = frappe.db.get_value(
+		"User", shift_request_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 
 	if shift_request_approver and shift_request_approver not in [
 		approver.name for approver in department_approvers
 	]:
 		department_approvers.insert(
-			0, {"name": shift_request_approver, "full_name": shift_request_approver_name}
+			0,
+			{
+				"name": shift_request_approver,
+				"full_name": shift_request_approver_name,
+				"email": shift_request_approver_email,
+			},
 		)
 
 	return department_approvers
@@ -463,11 +482,15 @@ def get_leave_approval_details(employee: str) -> dict:
 			"approver",
 		)
 
-	leave_approver_name = frappe.db.get_value("User", leave_approver, "full_name", cache=True)
+	leave_approver_name, leave_approver_email = frappe.db.get_value(
+		"User", leave_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "leave_approvers")
 
 	if leave_approver and leave_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": leave_approver, "full_name": leave_approver_name})
+		department_approvers.append(
+			{"name": leave_approver, "full_name": leave_approver_name, "email": leave_approver_email}
+		)
 
 	return dict(
 		leave_approver=leave_approver,
@@ -500,7 +523,7 @@ def get_department_approvers(department: str, parentfield: str) -> list[str]:
 		frappe.qb.from_(User)
 		.join(Approver)
 		.on(Approver.approver == User.name)
-		.select(User.name.as_("name"), User.full_name.as_("full_name"))
+		.select(User.name.as_("name"), User.full_name.as_("full_name"), User.email.as_("email"))
 		.where((Approver.parent.isin(departments)) & (Approver.parentfield == parentfield))
 	).run(as_dict=True)
 
@@ -569,46 +592,29 @@ def get_expense_claims(
 def get_expense_claim_summary() -> dict:
 	employee = get_current_employee()
 
-	from frappe.query_builder.functions import Sum
+	from frappe.query_builder.functions import IfNull, Sum
 
 	Claim = frappe.qb.DocType("Expense Claim")
+	company = frappe.db.get_value("Employee", employee, "company")
 
-	pending_claims_case = (
-		frappe.qb.terms.Case().when(Claim.approval_status == "Draft", Claim.total_claimed_amount).else_(0)
-	)
-	sum_pending_claims = Sum(pending_claims_case).as_("total_pending_amount")
-
-	approved_claims_case = (
-		frappe.qb.terms.Case()
-		.when(Claim.approval_status == "Approved", Claim.total_sanctioned_amount)
-		.else_(0)
-	)
-	sum_approved_claims = Sum(approved_claims_case).as_("total_approved_amount")
-
-	approved_total_claimed_case = (
-		frappe.qb.terms.Case().when(Claim.approval_status == "Approved", Claim.total_claimed_amount).else_(0)
-	)
-	sum_approved_total_claimed = Sum(approved_total_claimed_case).as_("total_claimed_in_approved")
-
-	rejected_claims_case = (
-		frappe.qb.terms.Case().when(Claim.approval_status == "Rejected", Claim.total_claimed_amount).else_(0)
-	)
-	sum_rejected_claims = Sum(rejected_claims_case).as_("total_rejected_amount")
+	def sum_for(approval_status, field):
+		return IfNull(
+			Sum(frappe.qb.terms.Case().when(Claim.approval_status == approval_status, field).else_(0)), 0
+		)
 
 	summary = (
 		frappe.qb.from_(Claim)
 		.select(
-			sum_pending_claims,
-			sum_approved_claims,
-			sum_rejected_claims,
-			sum_approved_total_claimed,
-			Claim.company,
+			sum_for("Draft", Claim.base_total_claimed_amount).as_("total_pending_amount"),
+			sum_for("Approved", Claim.base_total_sanctioned_amount).as_("total_approved_amount"),
+			sum_for("Rejected", Claim.base_total_claimed_amount).as_("total_rejected_amount"),
+			sum_for("Approved", Claim.base_total_claimed_amount).as_("total_claimed_in_approved"),
 		)
-		.where((Claim.docstatus != 2) & (Claim.employee == employee))
+		.where((Claim.docstatus != 2) & (Claim.employee == employee) & (Claim.company == company))
 	).run(as_dict=True)[0]
 
-	currency = frappe.db.get_value("Company", summary.company, "default_currency")
-	summary["currency"] = currency
+	summary["company"] = company
+	summary["currency"] = frappe.db.get_value("Company", company, "default_currency")
 
 	return summary
 
@@ -640,11 +646,15 @@ def get_expense_approval_details(employee: str) -> dict:
 			"approver",
 		)
 
-	expense_approver_name = frappe.db.get_value("User", expense_approver, "full_name", cache=True)
+	expense_approver_name, expense_approver_email = frappe.db.get_value(
+		"User", expense_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "expense_approvers")
 
 	if expense_approver and expense_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": expense_approver, "full_name": expense_approver_name})
+		department_approvers.append(
+			{"name": expense_approver, "full_name": expense_approver_name, "email": expense_approver_email}
+		)
 
 	return dict(
 		expense_approver=expense_approver,

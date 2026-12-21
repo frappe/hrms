@@ -11,16 +11,20 @@ from hrms.hr.doctype.leave_allocation.test_leave_allocation import create_leave_
 from hrms.hr.doctype.leave_control_panel.leave_control_panel import LeaveControlPanel
 from hrms.hr.doctype.leave_period.test_leave_period import create_leave_period
 from hrms.hr.doctype.leave_policy.test_leave_policy import create_leave_policy
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestLeaveControlPanel(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company("Test Leave Control Panel")
+
 	def setUp(self):
 		self.create_records()
 
 	def create_records(self):
-		self.company = create_company("Test Leave Control Panel").name
 		self.leave_period = create_leave_period(date(2030, 1, 1), date(2030, 12, 31), self.company)
 		self.leave_policy = create_leave_policy(leave_type="Casual Leave", annual_allocation=10)
 		self.leave_policy.submit()
@@ -141,3 +145,42 @@ class TestLeaveControlPanel(HRMSTestSuite):
 		# advanced filter applied
 		self.assertNotIn(self.emp4, employee_names)
 		self.assertEqual(len(employees), 2)
+
+	def test_employees_joining_after_period_are_not_listed(self):
+		future_joiner = make_employee(
+			"employee5@example.com",
+			company=self.company,
+			date_of_joining=date(2031, 2, 1),
+		)
+		args = {
+			"doctype": "Leave Control Panel",
+			"company": self.company,
+			"dates_based_on": "Leave Period",
+			"leave_period": self.leave_period.name,
+			"allocate_based_on_leave_policy": 1,
+			"leave_policy": self.leave_policy.name,
+		}
+		employee_names = [d.name for d in LeaveControlPanel(args).get_employees([])]
+
+		self.assertIn(self.emp1, employee_names)
+		self.assertNotIn(future_joiner, employee_names)
+
+	def test_allocate_leave_returns_result_and_sets_leave_period(self):
+		args = {
+			"doctype": "Leave Control Panel",
+			"dates_based_on": "Leave Period",
+			"leave_period": self.leave_period.name,
+			"allocate_based_on_leave_policy": 0,
+			"leave_type": "Sick Leave",
+			"no_of_days": 5,
+		}
+		result = LeaveControlPanel(args).allocate_leave([self.emp1])
+
+		self.assertEqual(len(result["success"]), 1)
+		self.assertEqual(result["failure"], [])
+		self.assertEqual(
+			frappe.db.get_value(
+				"Leave Allocation", {"employee": self.emp1, "leave_type": "Sick Leave"}, "leave_period"
+			),
+			self.leave_period.name,
+		)

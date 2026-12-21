@@ -19,7 +19,7 @@ class TestEmployeeAdvanceSummary(HRMSTestSuite):
 	def test_report_shows_only_permitted_advances(self):
 		with self.set_user(self.user):
 			rows = execute(frappe._dict(company="_Test Company"))[1]
-			self.assertEqual({row.name for row in rows}, {self.advance})
+			self.assertEqual({row.name for row in rows if row.get("name")}, {self.advance})
 
 			rows = execute(frappe._dict(company="_Test Company", group_by="Employee"))[1]
 			titles = {row.title for row in rows}

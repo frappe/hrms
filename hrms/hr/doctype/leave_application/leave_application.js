@@ -130,9 +130,12 @@ frappe.ui.form.on("Leave Application", {
 		frm.trigger("set_leave_approver");
 	},
 
-	leave_approver: function (frm) {
+	leave_approver: async function (frm) {
 		if (frm.doc.leave_approver) {
-			frm.set_value("leave_approver_name", frappe.user.full_name(frm.doc.leave_approver));
+			frm.set_value(
+				"leave_approver_name",
+				await frappe.utils.fetch_link_title("User", frm.doc.leave_approver),
+			);
 		}
 	},
 
