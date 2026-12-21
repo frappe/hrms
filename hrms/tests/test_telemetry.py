@@ -3,6 +3,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, getdate
 
+from hrms.hr.doctype.job_offer.test_job_offer import add_offer_email, create_job_offer
 from hrms.telemetry import (
 	CONVERSION_EVENT,
 	FIRST_CAPTURE_MILESTONE,
@@ -10,9 +11,11 @@ from hrms.telemetry import (
 	_claim_milestone,
 	capture,
 	capture_daily_attendance_pulse,
+	capture_first,
 	on_appraisal_submit,
 	on_attendance_request_submit,
 	on_employee_checkin,
+	on_employee_from_job_offer,
 	on_expense_claim_submit,
 	on_interview_submit,
 	on_job_offer_submit,
@@ -59,10 +62,11 @@ def create_leave_type(**flags):
 
 class TestTelemetry(HRMSTestSuite):
 	def setUp(self):
-		self.captured = []
+		self._captured = []
+		frappe.db.after_commit.reset()
 
 		def collect(event, app, properties=None):
-			self.captured.append((event, properties or {}))
+			self._captured.append((event, properties or {}))
 
 		# Tests are a skipped context by design, and `_capture` would talk to the
 		# real provider — stub both so the surrounding logic can be exercised.
@@ -78,6 +82,12 @@ class TestTelemetry(HRMSTestSuite):
 		for p in patches:
 			p.start()
 			self.addCleanup(p.stop)
+
+	@property
+	def captured(self) -> list[tuple]:
+		"""Events are sent after commit; run the pending callbacks as a commit would."""
+		frappe.db.after_commit.run()
+		return self._captured
 
 	def events(self, name: str) -> list[dict]:
 		return [props for event, props in self.captured if event == name]
@@ -277,7 +287,18 @@ class TestTelemetry(HRMSTestSuite):
 			),
 			(
 				on_job_offer_submit,
-				frappe._dict(status="Accepted", offer_terms=[{}], job_offer_term_template=None),
+				frappe._dict(
+					calculate_component_amount_from="CTC",
+					salary_structure="SS1",
+					ctc=1200000,
+					base=800000,
+					ctc_breakup=[{"is_summary": 0}, {"is_summary": 0}, {"is_summary": 1}],
+					leave_policy="LP1",
+					holiday_list=None,
+					offer_terms=[{}],
+					job_offer_term_template=None,
+					offer_letter_print_format="Job Offer Minimal",
+				),
 			),
 			(
 				on_appraisal_submit,
@@ -307,20 +328,79 @@ class TestTelemetry(HRMSTestSuite):
 			"latitude",
 			"longitude",
 			"device_id",
+			"ctc",
+			"base",
+			"salary_structure",
+			"leave_policy",
+			"offer_letter_print_format",
 		}
 		for event, props in self.captured:
 			self.assertFalse(forbidden & set(props), f"{event} leaks {forbidden & set(props)}")
 			for key, value in props.items():
 				if isinstance(value, str):
 					self.assertIn(
-						key, ("reason", "log_type", "status", "payroll_frequency"), f"{event}.{key}"
+						key,
+						("reason", "log_type", "status", "payroll_frequency", "compensation_mode"),
+						f"{event}.{key}",
 					)
 				else:
 					self.assertTrue(value is None or isinstance(value, bool | int | float), f"{event}.{key}")
 
 		self.assertEqual(self.events("attendance_request_submitted")[0]["reason"], "other")
-		self.assertEqual(self.events("job_offer_made")[0]["status"], "Accepted")
+		self.assertEqual(self.events("job_offer_made")[0]["compensation_mode"], "CTC")
+		self.assertEqual(self.events("job_offer_made")[0]["component_count"], 2)
 		self.assertEqual(self.events("employee_checkin")[0]["has_geolocation"], True)
+
+	def test_job_offer_status_changes_follow_the_offer_funnel(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(status="Draft", offer_date=add_days(FROZEN_TODAY, -2))
+		job_offer.save()
+		job_offer.submit()
+		add_offer_email(job_offer, "Sent")
+		job_offer.reload()
+		job_offer.status = "Accepted"
+		job_offer.save()
+
+		self.assertEqual(
+			self.events("job_offer_status_changed"),
+			[
+				{"from_status": "Draft", "to_status": "Ready to Send", "days_since_offer": 2},
+				{"from_status": "Ready to Send", "to_status": "Awaiting Response", "days_since_offer": 2},
+				{"from_status": "Awaiting Response", "to_status": "Accepted", "days_since_offer": 2},
+			],
+		)
+
+	def test_job_offer_save_without_status_change_sends_nothing(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer()
+		job_offer.save()
+		job_offer.save()
+
+		self.assertEqual(self.events("job_offer_status_changed"), [])
+
+	def test_job_offer_made_fires_first_offer_milestone_once(self):
+		self.release_milestone("first_job_offer_made")
+		doc = frappe._dict(calculate_component_amount_from="Base and Variable")
+
+		on_job_offer_submit(doc)
+		on_job_offer_submit(doc)
+
+		self.assertEqual(len(self.events("job_offer_made")), 2)
+		self.assertEqual(len(self.events("first_job_offer_made")), 1)
+
+	def test_employee_from_job_offer_carries_days_since_offer(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(offer_date=add_days(FROZEN_TODAY, -5))
+		job_offer.save()
+
+		on_employee_from_job_offer(frappe._dict(job_offer=job_offer.name))
+
+		self.assertEqual(self.events("employee_created_from_job_offer"), [{"days_since_offer": 5}])
+
+	def test_employee_without_job_offer_sends_nothing(self):
+		on_employee_from_job_offer(frappe._dict(job_offer=None))
+
+		self.assertEqual(self.events("employee_created_from_job_offer"), [])
 
 	# ---- first-time milestones ----
 
@@ -416,6 +496,25 @@ class TestTelemetry(HRMSTestSuite):
 
 		self.assertEqual(self.events(CONVERSION_EVENT), [])
 
+	# ---- events follow the transaction ----
+
+	def test_events_are_sent_only_after_commit(self):
+		self.release_milestone("_test_first")
+
+		capture_first("_test_first")
+		self.assertEqual(self._captured, [])
+		self.assertEqual(len(self.events("_test_first")), 1)
+
+	def test_rolled_back_first_event_is_sent_once(self):
+		self.release_milestone("_test_first")
+
+		capture_first("_test_first")
+		frappe.db.rollback()
+		self.assertFalse(frappe.db.exists(MILESTONE_DOCTYPE, "_test_first"))
+
+		capture_first("_test_first")
+		self.assertEqual(len(self.events("_test_first")), 1)
+
 	# ---- the claim is atomic ----
 
 	def test_claim_is_exclusive(self):
@@ -454,6 +553,17 @@ class TestTelemetry(HRMSTestSuite):
 
 		leave_type = create_leave_type()
 		self.assertTrue(frappe.db.exists("Leave Type", leave_type.name))
+
+	def test_duplicate_claim_shows_no_message(self):
+		"""The user saving the observed document must not see a "Duplicate Name"
+		message for a milestone claimed earlier."""
+		self.release_milestone("_test_claim")
+		_claim_milestone("_test_claim")
+		frappe.clear_messages()
+
+		self.assertFalse(_claim_milestone("_test_claim"))
+		self.assertEqual(frappe.message_log, [])
+		self.assertFalse(frappe.flags.mute_messages)
 
 	def test_claim_is_enforced_by_the_database(self):
 		"""The exclusivity is a primary-key constraint, not application logic."""

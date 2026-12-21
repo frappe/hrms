@@ -132,7 +132,7 @@
 			class="flex w-full flex-row items-center justify-between gap-3 sticky bottom-0 border-t z-[100] p-4"
 		>
 			<Button
-				@click="updateDocumentStatus({ docstatus: 2 })"
+				@click="showCancelDialog = true"
 				class="w-full py-5"
 				variant="subtle"
 				theme="red"
@@ -152,6 +152,37 @@
 		>
 			<FilePreviewModal :file="selectedFile" />
 		</ion-modal>
+
+		<Dialog v-model="showCancelDialog">
+			<template #body-title>
+				<h2 class="text-xl font-bold">{{ __("Confirm") }}</h2>
+			</template>
+			<template #body-content>
+				<p>
+					{{ __("Permanently cancel {0}", [__(document.doc.doctype)]) }}
+					<span class="font-bold">{{ document.doc.name }}</span
+					>?
+				</p>
+			</template>
+			<template #actions>
+				<div class="flex flex-row gap-4">
+					<Button
+						variant="outline"
+						class="py-5 w-full"
+						@click="showCancelDialog = false"
+					>
+						{{ __("No") }}
+					</Button>
+					<Button
+						variant="solid"
+						class="py-5 w-full"
+						@click="cancelDocument"
+					>
+						{{ __("Yes") }}
+					</Button>
+				</div>
+			</template>
+		</Dialog>
 	</div>
 </template>
 
@@ -163,6 +194,7 @@ import {
 	toast,
 	createDocumentResource,
 	createResource,
+	Dialog,
 	FeatherIcon,
 } from "frappe-ui"
 
@@ -171,6 +203,7 @@ import FilePreviewModal from "@/components/FilePreviewModal.vue"
 import WorkflowActionSheet from "@/components/WorkflowActionSheet.vue"
 
 import { getCompanyCurrency } from "@/data/currencies"
+import { getLeaveStatus } from "@/data/leaves"
 import { settings } from "@/data/settings"
 import { formatCurrency } from "@/utils/formatters"
 
@@ -195,6 +228,7 @@ const props = defineProps({
 const router = useRouter()
 
 let showPreviewModal = ref(false)
+let showCancelDialog = ref(false)
 let selectedFile = ref({})
 let workflow = ref(null)
 
@@ -207,6 +241,10 @@ const document = createDocumentResource({
 	doctype: props.modelValue.doctype,
 	name: props.modelValue.name,
 	auto: true,
+	whitelistedMethods: {
+		submitDoc: "submit",
+		cancelDoc: "cancel",
+	},
 	onSuccess(doc) {
 		attachedFiles.reload()
 	},
@@ -271,6 +309,9 @@ const fieldsWithValues = computed(() => {
 			}
 			field.value =
 				document?.doc?.[field.fieldname] || props.modelValue[field.fieldname]
+
+			if (props.modelValue.doctype === "Leave Application" && field.fieldname === "status")
+				field.value = getLeaveStatus(document.doc || props.modelValue)
 		}
 
 		return field.value
@@ -302,36 +343,39 @@ const getFailureMessage = ({ status = "", docstatus = 0 }) => {
 }
 
 const updateDocumentStatus = ({ status = "", docstatus = 0 }) => {
-	let updateValues = {}
+	const options = {
+		onSuccess() {
+			if (docstatus !== 0) modalController.dismiss()
 
-	if (status) updateValues[approvalField.value] = status
-	if (docstatus) updateValues.docstatus = docstatus
+			toast({
+				title: __("Success"),
+				text: getSuccessMessage({ status, docstatus }),
+				icon: "check-circle",
+				position: "bottom-center",
+				iconClasses: "text-green-500",
+			})
+		},
+		onError(error) {
+			toast({
+				title: __("Error"),
+				text: error?.messages?.[0] || getFailureMessage({ status, docstatus }),
+				icon: "alert-circle",
+				position: "bottom-center",
+				iconClasses: "text-red-500",
+			})
+		},
+	}
 
-	document.setValue.submit(
-		{ ...updateValues },
-		{
-			onSuccess() {
-				if (docstatus !== 0) modalController.dismiss()
+	// frappe.client.set_value does not allow changing docstatus, a framework managed field,
+	// so the document's own methods are used to submit or cancel it
+	if (docstatus === 1) document.submitDoc.submit(null, options)
+	else if (docstatus === 2) document.cancelDoc.submit(null, options)
+	else if (status) document.setValue.submit({ [approvalField.value]: status }, options)
+}
 
-				toast({
-					title: __("Success"),
-					text: getSuccessMessage({ status, docstatus }),
-					icon: "check-circle",
-					position: "bottom-center",
-					iconClasses: "text-green-500",
-				})
-			},
-			onError() {
-				toast({
-					title: __("Error"),
-					text: getFailureMessage({ status, docstatus }),
-					icon: "alert-circle",
-					position: "bottom-center",
-					iconClasses: "text-red-500",
-				})
-			},
-		}
-	)
+const cancelDocument = () => {
+	showCancelDialog.value = false
+	updateDocumentStatus({ docstatus: 2 })
 }
 
 const openFormView = () => {

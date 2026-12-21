@@ -218,6 +218,28 @@ class TestLeaveAllocation(HRMSTestSuite):
 			get_leave_balance_on(self.employee.name, self.leave_type, frappe.flags.current_date), 4.5
 		)
 
+	@HRMSTestSuite.change_settings("System Settings", {"float_precision": 2})
+	def test_monthly_credit_not_rounded(self):
+		frappe.flags.current_date = get_year_start(getdate())
+		make_policy_assignment(
+			self.employee,
+			annual_allocation=7,
+			rounding="",
+			allocate_on_day="First Day",
+			start_date=frappe.flags.current_date,
+		)
+
+		allocate_earned_leaves_for_months(11)
+		credits = frappe.get_all(
+			"Leave Ledger Entry",
+			{"employee": self.employee.name, "leave_type": self.leave_type},
+			pluck="leaves",
+			order_by="from_date",
+		)
+		# the first credit is made on assignment; the rest come from the scheduler
+		for credit in credits[1:]:
+			self.assertAlmostEqual(credit, 7 / 12, places=6)
+
 	def test_overallocation(self):
 		"""Tests earned leave allocation does not exceed annual allocation"""
 		frappe.flags.current_date = get_year_start(getdate())
@@ -1042,9 +1064,12 @@ class TestLeaveAllocation(HRMSTestSuite):
 		self.assertEqual(total_leaves_allocated, 2)
 		frappe.db.set_value("Leave Type", self.leave_type, "max_leaves_allowed", 2)
 		frappe.flags.current_date = add_months(get_year_start(getdate()), 1)
+		error_logs = frappe.get_all("Error Log", {"reference_doctype": "Leave Allocation"}, limit=0)
 		allocate_earned_leaves()
-		error_log = frappe.db.get_value("Error Log", {"reference_doctype": "Leave Allocation"})
-		self.assertIsNotNone(error_log)
+		self.assertGreater(
+			len(frappe.get_all("Error Log", {"reference_doctype": "Leave Allocation"}, limit=0)),
+			len(error_logs),
+		)
 
 	def test_send_email_for_failed_allocations(self):
 		frappe.flags.current_date = get_year_start(getdate())

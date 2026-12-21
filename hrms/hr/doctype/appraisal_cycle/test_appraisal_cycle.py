@@ -3,17 +3,20 @@
 
 import frappe
 
-from erpnext.setup.doctype.designation.test_designation import create_designation
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.appraisal_template.test_appraisal_template import create_appraisal_template
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_designation, create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestAppraisalCycle(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company("_Test Appraisal")
+
 	def setUp(self):
-		company = create_company("_Test Appraisal").name
 		self.template = create_appraisal_template()
 
 		engineer = create_designation(designation_name="Engineer")
@@ -22,8 +25,10 @@ class TestAppraisalCycle(HRMSTestSuite):
 
 		create_designation(designation_name="Consultant")
 
-		self.employee1 = make_employee("employee1@example.com", company=company, designation="Engineer")
-		self.employee2 = make_employee("employee2@example.com", company=company, designation="Consultant")
+		self.employee1 = make_employee("employee1@example.com", company=self.company, designation="Engineer")
+		self.employee2 = make_employee(
+			"employee2@example.com", company=self.company, designation="Consultant"
+		)
 
 	def test_set_employees(self):
 		cycle = create_appraisal_cycle(designation="Engineer")
@@ -50,6 +55,19 @@ class TestAppraisalCycle(HRMSTestSuite):
 			self.assertEqual(
 				appraisal.self_ratings[i].per_weightage, self.template.rating_criteria[i].per_weightage
 			)
+
+	def test_final_score_formula_mandatory(self):
+		cycle = create_appraisal_cycle(designation="Engineer")
+		cycle.calculate_final_score_based_on_formula = 1
+		self.assertRaises(frappe.MandatoryError, cycle.save)
+
+	def test_appraisee_company_must_match(self):
+		other_company_employee = make_employee("employee3@example.com", company="_Test Company")
+		cycle = create_appraisal_cycle(designation="Engineer")
+		cycle.append(
+			"appraisees", {"employee": other_company_employee, "appraisal_template": self.template.name}
+		)
+		self.assertRaises(frappe.ValidationError, cycle.save)
 
 
 def create_appraisal_cycle(**args):

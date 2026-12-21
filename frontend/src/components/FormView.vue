@@ -6,7 +6,7 @@
 			>
 				<Button
 					variant="ghost"
-					class="!pl-0 hover:bg-white"
+					class="!ps-0 hover:bg-white"
 					@click="router.back()"
 				>
 					<FeatherIcon name="chevron-left" class="h-5 w-5" />
@@ -33,7 +33,7 @@
 					/>
 
 					<Dropdown
-						class="ml-auto"
+						class="ms-auto"
 						:options="[
 							{
 								label: __('Delete'),
@@ -67,7 +67,7 @@
 						class="px-4 sticky top-0 z-[100] bg-white text-sm font-medium text-center text-gray-500 border-b border-gray-200 dark:text-gray-400 dark:border-gray-700"
 					>
 						<ul class="flex -mb-px overflow-auto hide-scrollbar">
-							<li class="mr-2 whitespace-nowrap" v-for="tab in tabs">
+							<li class="me-2 whitespace-nowrap" v-for="tab in tabs">
 								<button
 									@click="activeTab = tab.name"
 									class="inline-block py-4 px-2 border-b-2 border-transparent rounded-t-lg"
@@ -336,6 +336,7 @@ import WorkflowActionSheet from "@/components/WorkflowActionSheet.vue"
 import { FileAttachment, guessStatusColor } from "@/composables"
 import useWorkflow from "@/composables/workflow"
 import { getCompanyCurrency } from "@/data/currencies"
+import { getLeaveStatus } from "@/data/leaves"
 import { formatCurrency } from "@/utils/formatters"
 import { useDownloadPDF } from "@/utils/commonUtils"
 
@@ -420,6 +421,8 @@ const status = computed(() => {
 		const stateField = workflow.value.getWorkflowStateField()
 		if (stateField) return formModel.value[stateField]
 	}
+
+	if (props.doctype === "Leave Application") return getLeaveStatus(formModel.value)
 
 	return formModel.value.status || formModel.value.approval_status
 })
@@ -553,6 +556,26 @@ const docList = createListResource({
 const documentResource = createDocumentResource({
 	doctype: props.doctype,
 	name: props.id,
+	whitelistedMethods: {
+		submitDoc: {
+			method: "submit",
+			onSuccess() {
+				showSuccessToast(__("{0} submitted successfully!", [__(props.doctype)]))
+			},
+			onError(error) {
+				showErrorToast(error, __("Error submitting {0}", [__(props.doctype)]))
+			},
+		},
+		cancelDoc: {
+			method: "cancel",
+			onSuccess() {
+				showSuccessToast(__("{0} cancelled successfully!", [__(props.doctype)]))
+			},
+			onError(error) {
+				showErrorToast(error, __("Error cancelling {0}", [__(props.doctype)]))
+			},
+		},
+	},
 	setValue: {
 		onSuccess() {
 			toast({
@@ -662,25 +685,45 @@ function validateMandatoryFields() {
 	}
 }
 
+function showSuccessToast(text) {
+	toast({
+		title: __("Success"),
+		text: text,
+		icon: "check-circle",
+		position: "bottom-center",
+		iconClasses: "text-green-500",
+	})
+}
+
+function showErrorToast(error, fallbackMessage) {
+	toast({
+		title: __("Error"),
+		text: error?.messages?.[0] || fallbackMessage,
+		icon: "alert-circle",
+		position: "bottom-center",
+		iconClasses: "text-red-500",
+	})
+}
+
 async function handleDocUpdate(action) {
-	if (documentResource.doc) {
-		let params = { ...formModel.value }
+	if (documentResource.doc && !validateMandatoryFields()) return
 
-		if (!validateMandatoryFields()) return
+	try {
+		if (documentResource.doc) {
+			// frappe.client.set_value does not allow changing docstatus, a framework managed field,
+			// so the document's own methods are used to submit or cancel it
+			if (action === "submit") await documentResource.submitDoc.submit()
+			else if (action === "cancel") await documentResource.cancelDoc.submit()
+			else await documentResource.setValue.submit({ ...formModel.value })
 
-		if (action == "submit") {
-			params.docstatus = 1
-		} else if (action == "cancel") {
-			params.docstatus = 2
+			await documentResource.get.promise
+			resetForm()
 		}
-
-		await documentResource.setValue.submit(params)
-		await documentResource.get.promise
-		resetForm()
+	} finally {
+		// resources rethrow after their onError handler runs, so the dialog is closed here
+		if (action === "submit") showSubmitDialog.value = false
+		else if (action === "cancel") showCancelDialog.value = false
 	}
-
-	if (action === "submit") showSubmitDialog.value = false
-	else if (action === "cancel") showCancelDialog.value = false
 }
 
 function saveForm() {

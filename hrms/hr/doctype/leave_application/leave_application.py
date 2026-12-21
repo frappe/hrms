@@ -22,7 +22,7 @@ from frappe.utils import (
 )
 
 from erpnext.buying.doctype.supplier_scorecard.supplier_scorecard import daterange
-from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee, is_holiday
+from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
 
 import hrms
 from hrms.api import get_current_employee_info
@@ -82,6 +82,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		department: DF.Link | None
 		description: DF.SmallText | None
 		employee: DF.Link
+		employee_email: DF.Data | None
 		employee_name: DF.Data | None
 		follow_via_email: DF.Check
 		from_date: DF.Date
@@ -109,6 +110,8 @@ class LeaveApplication(Document, PWANotificationsMixin):
 	def validate(self):
 		validate_active_employee(self.employee)
 		set_employee_name(self)
+		self.employee_email = get_employee_email(self.employee)
+		self.set_half_day_date()
 		self.validate_dates()
 		self.validate_balance_leaves()
 		self.validate_leave_overlap()
@@ -117,7 +120,6 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		self.validate_block_days()
 		self.validate_salary_processed_days()
 		self.validate_attendance()
-		self.set_half_day_date()
 		if frappe.db.get_value("Leave Type", self.leave_type, "is_optional_leave"):
 			self.validate_optional_leave()
 		self.validate_applicable_after()
@@ -126,11 +128,6 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		self.set_leave_approver_name()
 
 	def on_update(self):
-		if self.status == "Open" and self.docstatus < 1:
-			# notify leave approver about creation
-			if frappe.db.get_single_value("HR Settings", "send_leave_notification"):
-				self.notify_leave_approver()
-
 		share_doc_with_approver(self, self.leave_approver)
 		self.publish_update()
 		self.notify_approval_status()
@@ -142,19 +139,19 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		self.validate_back_dated_application()
 		self.update_attendance()
 
-		# notify leave applier about approval
-		if frappe.db.get_single_value("HR Settings", "send_leave_notification"):
-			self.notify_employee()
-
 		self.create_leave_ledger_entry()
 		# create a reverse ledger entry for backdated leave applications for whom expiry entry already exists
 		leave_allocation = self.get_leave_allocation()
-		if not leave_allocation:
+		if not leave_allocation or self.status != "Approved":
 			return
 		to_date = leave_allocation.get("to_date")
 		can_expire = not frappe.db.get_value("Leave Type", self.leave_type, "is_carry_forward")
+		is_expired = frappe.db.exists(
+			"Leave Ledger Entry",
+			{"transaction_name": leave_allocation.name, "is_expired": 1, "docstatus": 1},
+		)
 
-		if to_date < getdate() and can_expire:
+		if to_date < getdate() and can_expire and is_expired:
 			args = frappe._dict(
 				leaves=self.total_leave_days, from_date=to_date, to_date=to_date, is_carry_forward=0
 			)
@@ -164,15 +161,14 @@ class LeaveApplication(Document, PWANotificationsMixin):
 
 	def before_cancel(self):
 		self.status = "Cancelled"
+		# refresh in case the employee's email changed since this was last saved
+		self.employee_email = get_employee_email(self.employee)
 
 	def on_discard(self):
 		self.db_set("status", "Cancelled")
 
 	def on_cancel(self):
 		self.create_leave_ledger_entry(submit=False)
-		# notify leave applier about cancellation
-		if frappe.db.get_single_value("HR Settings", "send_leave_notification"):
-			self.notify_employee()
 		self.cancel_attendance()
 
 		self.publish_update()
@@ -200,7 +196,9 @@ class LeaveApplication(Document, PWANotificationsMixin):
 						)
 
 	def validate_dates(self):
-		if frappe.db.get_single_value("HR Settings", "restrict_backdated_leave_application"):
+		if frappe.db.get_single_value("HR Settings", "restrict_backdated_leave_application") and (
+			self.is_new() or self.has_value_changed("from_date")
+		):
 			if self.from_date and getdate(self.from_date) < getdate():
 				allowed_role = frappe.db.get_single_value(
 					"HR Settings", "role_allowed_to_create_backdated_leave_application"
@@ -290,11 +288,11 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			)
 
 	def get_leave_allocation(self):
-		date = self.posting_date or getdate()
+		date = self.from_date
 		LeaveAllocation = frappe.qb.DocType("Leave Allocation")
 		leave_allocation = (
 			frappe.qb.from_(LeaveAllocation)
-			.select(LeaveAllocation.to_date)
+			.select(LeaveAllocation.name, LeaveAllocation.to_date)
 			.where(
 				((LeaveAllocation.from_date <= date) & (date <= LeaveAllocation.to_date))
 				& (LeaveAllocation.docstatus == 1)
@@ -346,6 +344,14 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		if attendance_name:
 			# update existing attendance, change absent to on leave or half day
 			doc = frappe.get_doc("Attendance", attendance_name)
+			if (
+				status == "Half Day"
+				and doc.status == "Half Day"
+				and doc.leave_application
+				and doc.leave_application != self.name
+				and doc.leave_type == self.leave_type
+			):
+				status = "On Leave"
 			half_day_status = None if status == "On Leave" else "Present"
 			modify_half_day_status = 1 if doc.status == "Absent" and status == "Half Day" else 0
 			doc.db_set(
@@ -374,20 +380,72 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			doc.submit()
 
 	def cancel_attendance(self):
-		if self.docstatus == 2:
-			Attendance = frappe.qb.DocType("Attendance")
-			attendance = (
-				frappe.qb.from_(Attendance)
-				.select(Attendance.name)
-				.where(
-					(Attendance.employee == self.employee)
-					& (Attendance.attendance_date.between(self.from_date, self.to_date))
-					& (Attendance.docstatus < 2)
-					& (Attendance.status.isin(["On Leave", "Half Day"]))
+		if self.docstatus != 2:
+			return
+
+		Attendance = frappe.qb.DocType("Attendance")
+		attendance = (
+			frappe.qb.from_(Attendance)
+			.select(
+				Attendance.name,
+				Attendance.attendance_date,
+				Attendance.status,
+				Attendance.leave_application,
+				Attendance.docstatus,
+			)
+			.where(
+				(Attendance.employee == self.employee)
+				& (Attendance.attendance_date.between(self.from_date, self.to_date))
+				& (Attendance.docstatus < 2)
+				& (Attendance.status.isin(["On Leave", "Half Day"]))
+			)
+		).run(as_dict=1)
+
+		for att in attendance:
+			is_own_half_of_full_day = (
+				att.status == "On Leave"
+				and self.half_day
+				and getdate(att.attendance_date) == getdate(self.half_day_date)
+			)
+			if att.leave_application != self.name and not is_own_half_of_full_day:
+				continue
+
+			if other := self.get_other_approved_leave_on(att.attendance_date):
+				is_half_day = other.half_day and getdate(other.half_day_date) == getdate(att.attendance_date)
+				frappe.db.set_value(
+					"Attendance",
+					att.name,
+					{
+						"status": "Half Day" if is_half_day else "On Leave",
+						"leave_type": other.leave_type,
+						"leave_application": other.name,
+						"half_day_status": "Present" if is_half_day else None,
+						"modify_half_day_status": 1 if is_half_day else 0,
+					},
 				)
-			).run(as_dict=1)
-			for name in attendance:
-				frappe.db.set_value("Attendance", name, "docstatus", 2)
+			elif att.leave_application == self.name:
+				if att.docstatus == 1:
+					doc = frappe.get_doc("Attendance", att.name)
+					doc.flags.ignore_permissions = True
+					doc.cancel()
+				else:
+					frappe.db.set_value("Attendance", att.name, "docstatus", 2)
+
+	def get_other_approved_leave_on(self, date):
+		leaves = frappe.get_all(
+			"Leave Application",
+			filters={
+				"employee": self.employee,
+				"name": ("!=", self.name),
+				"docstatus": 1,
+				"status": "Approved",
+				"from_date": ("<=", date),
+				"to_date": (">=", date),
+			},
+			fields=["name", "leave_type", "half_day", "half_day_date"],
+			limit=1,
+		)
+		return leaves[0] if leaves else None
 
 	def validate_salary_processed_days(self):
 		if not frappe.db.get_value("Leave Type", self.leave_type, "is_lwp"):
@@ -400,10 +458,8 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			.where(
 				(SalarySlip.docstatus == 1)
 				& (SalarySlip.employee == self.employee)
-				& (
-					((SalarySlip.start_date <= self.to_date) & (self.to_date <= SalarySlip.end_date))
-					| ((SalarySlip.start_date <= self.from_date) & (self.from_date <= SalarySlip.end_date))
-				)
+				& (SalarySlip.start_date <= self.to_date)
+				& (SalarySlip.end_date >= self.from_date)
 			)
 			.orderby(SalarySlip.creation, order=Order.desc)
 			.limit(1)
@@ -707,83 +763,6 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		if self.half_day == 0:
 			self.half_day_date = None
 
-	def notify_employee(self):
-		employee_email = get_employee_email(self.employee)
-
-		if not employee_email:
-			return
-
-		parent_doc = frappe.get_doc("Leave Application", self.name)
-		args = parent_doc.as_dict()
-
-		template = frappe.db.get_single_value("HR Settings", "leave_status_notification_template")
-		if not template:
-			frappe.msgprint(_("Please set default template for Leave Status Notification in HR Settings."))
-			return
-		email_template = frappe.get_doc("Email Template", template)
-		subject = frappe.render_template(email_template.subject, args)
-		message = frappe.render_template(email_template.response_, args)
-
-		self.notify(
-			{
-				# for post in messages
-				"message": message,
-				"message_to": employee_email,
-				# for email
-				"subject": subject,
-				"notify": "employee",
-			}
-		)
-
-	def notify_leave_approver(self):
-		if self.leave_approver:
-			parent_doc = frappe.get_doc("Leave Application", self.name)
-			args = parent_doc.as_dict()
-
-			template = frappe.db.get_single_value("HR Settings", "leave_approval_notification_template")
-			if not template:
-				frappe.msgprint(
-					_("Please set default template for Leave Approval Notification in HR Settings.")
-				)
-				return
-			email_template = frappe.get_doc("Email Template", template)
-			subject = frappe.render_template(email_template.subject, args)
-			message = frappe.render_template(email_template.response_, args)
-
-			self.notify(
-				{
-					# for post in messages
-					"message": message,
-					"message_to": self.leave_approver,
-					# for email
-					"subject": subject,
-				}
-			)
-
-	def notify(self, args):
-		args = frappe._dict(args)
-		# args -> message, message_to, subject
-		if cint(self.follow_via_email):
-			contact = args.message_to
-			if not isinstance(contact, list):
-				if not args.notify == "employee":
-					contact = frappe.get_doc("User", contact).email or contact
-
-			sender = dict()
-			sender["email"] = frappe.get_doc("User", frappe.session.user).email
-			sender["full_name"] = get_fullname(sender["email"])
-
-			try:
-				frappe.sendmail(
-					recipients=contact,
-					sender=sender["email"],
-					subject=args.subject,
-					message=args.message,
-				)
-				frappe.msgprint(_("Email sent to {0}").format(contact))
-			except frappe.OutgoingEmailError:
-				pass
-
 	def create_leave_ledger_entry(self, submit=True):
 		if self.status != "Approved" and submit:
 			return
@@ -841,7 +820,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 					"Leave Application period cannot be across two non-consecutive leave allocations {0} and {1}."
 				).format(
 					get_link_to_form("Leave Allocation", alloc_on_from_date.name),
-					get_link_to_form("Leave Allocation", alloc_on_to_date),
+					get_link_to_form("Leave Allocation", alloc_on_to_date.name),
 				)
 			)
 
@@ -979,7 +958,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		if not self.half_day:
 			return
 
-		if is_holiday(employee=self.employee, date=self.half_day_date):
+		if is_holiday_on(self.employee, getdate(self.half_day_date)):
 			frappe.throw(_("Half Day Date cannot be a holiday"))
 
 		if not (getdate(self.from_date) <= getdate(self.half_day_date) <= getdate(self.to_date)):
@@ -1050,7 +1029,7 @@ def get_number_of_leave_days(
 		is_valid_half_day = (
 			half_day_date
 			and getdate(from_date) <= getdate(half_day_date) <= getdate(to_date)
-			and not is_holiday(employee=employee, date=half_day_date)
+			and not is_holiday_on(employee, half_day_date)
 		)
 		if is_valid_half_day:
 			number_of_days -= 0.5
@@ -1450,6 +1429,10 @@ def get_holidays(
 	return len(holidays)
 
 
+def is_holiday_on(employee, date):
+	return bool(get_holiday_dates_between_range(employee, date, date))
+
+
 def is_lwp(leave_type):
 	LeaveType = frappe.qb.DocType("Leave Type")
 	lwp = (frappe.qb.from_(LeaveType).select(LeaveType.is_lwp).where(LeaveType.name == leave_type)).run()
@@ -1460,11 +1443,7 @@ def is_lwp(leave_type):
 def get_events(start: str, end: str, filters: str | None = None) -> list[dict]:
 	import json
 
-	filters = json.loads(filters)
-	for idx, filter in enumerate(filters):
-		# taking relevant fields from the list [doctype, fieldname, condition, value, hidden]
-		filters[idx] = filter[1:-1]
-
+	filters = json.loads(filters or "[]")
 	events = []
 
 	employee = frappe.db.get_value(
@@ -1494,10 +1473,13 @@ def add_department_leaves(events, start, end, employee, company):
 			"Employee", filters={"department": department, "company": company}, pluck="name"
 		)
 		filters = [["employee", "in", department_employees]]
-		add_leaves(events, start, end, filters=filters)
+		show_leaves_of_all_members = frappe.db.get_single_value(
+			"HR Settings", "show_leaves_of_all_department_members_in_calendar"
+		)
+		add_leaves(events, start, end, filters=filters, ignore_permissions=cint(show_leaves_of_all_members))
 
 
-def add_leaves(events, start, end, filters=None):
+def add_leaves(events, start, end, filters=None, ignore_permissions=False):
 	if not filters:
 		filters = []
 	filters.extend(
@@ -1519,13 +1501,9 @@ def add_leaves(events, start, end, filters=None):
 		"leave_type",
 	]
 
-	show_leaves_of_all_members = frappe.db.get_single_value(
-		"HR Settings", "show_leaves_of_all_department_members_in_calendar"
+	leave_applications = frappe.get_list(
+		"Leave Application", filters=filters, fields=fields, ignore_permissions=ignore_permissions
 	)
-	if cint(show_leaves_of_all_members):
-		leave_applications = frappe.get_all("Leave Application", filters=filters, fields=fields)
-	else:
-		leave_applications = frappe.get_list("Leave Application", filters=filters, fields=fields)
 	for d in leave_applications:
 		d["title"] = f"{d['employee_name']} ({d['leave_type']})"
 		d["allDay"] = 1

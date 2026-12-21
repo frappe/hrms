@@ -7,9 +7,6 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import format_date
 
-# Wether to proceed with frequency change
-PROCEED_WITH_FREQUENCY_CHANGE = False
-
 
 class HRSettings(Document):
 	# begin: auto-generated types
@@ -35,24 +32,22 @@ class HRSettings(Document):
 		hiring_sender: DF.Link | None
 		hiring_sender_email: DF.Data | None
 		interview_reminder_template: DF.Link | None
-		leave_approval_notification_template: DF.Link | None
 		leave_approver_mandatory_in_leave_application: DF.Check
-		leave_status_notification_template: DF.Link | None
 		prevent_self_expense_approval: DF.Check
 		prevent_self_leave_approval: DF.Check
 		remind_before: DF.Time | None
 		restrict_backdated_leave_application: DF.Check
-		retirement_age: DF.Data | None
+		retirement_age: DF.Int
 		role_allowed_to_create_backdated_leave_application: DF.Link | None
 		send_birthday_reminders: DF.Check
 		send_holiday_reminders: DF.Check
 		send_interview_feedback_reminder: DF.Check
 		send_interview_reminder: DF.Check
-		send_leave_notification: DF.Check
 		send_work_anniversary_reminders: DF.Check
 		sender: DF.Link | None
 		sender_email: DF.Data | None
 		show_leaves_of_all_department_members_in_calendar: DF.Check
+		show_org_chart_to_all_employees: DF.Check
 		standard_working_hours: DF.Float
 		unlink_payment_on_cancellation_of_employee_advance: DF.Check
 	# end: auto-generated types
@@ -60,11 +55,8 @@ class HRSettings(Document):
 	def validate(self):
 		self.set_naming_series()
 
-		# Based on proceed flag
-		global PROCEED_WITH_FREQUENCY_CHANGE
-		if not PROCEED_WITH_FREQUENCY_CHANGE:
+		if not self.get("__proceed_with_frequency_change"):
 			self.validate_frequency_change()
-		PROCEED_WITH_FREQUENCY_CHANGE = False
 
 	def set_naming_series(self):
 		from erpnext.utilities.naming import set_by_naming_series
@@ -124,19 +116,12 @@ class HRSettings(Document):
 
 		frappe.msgprint(
 			msg=frappe._(
-				"Employees will miss holiday reminders from {} until {}. <br> Do you want to proceed with this change?"
+				"Employees will miss holiday reminders from {0} until {1}. <br> Do you want to proceed with this change?"
 			).format(from_date, to_date),
-			title="Confirm change in Frequency",
+			title=frappe._("Confirm change in Frequency"),
 			primary_action={
 				"label": frappe._("Yes, Proceed"),
 				"client_action": "hrms.proceed_save_with_reminders_frequency_change",
 			},
 			raise_exception=raise_exception,
 		)
-
-
-@frappe.whitelist()
-def set_proceed_with_frequency_change():
-	"""Enables proceed with frequency change"""
-	global PROCEED_WITH_FREQUENCY_CHANGE
-	PROCEED_WITH_FREQUENCY_CHANGE = True

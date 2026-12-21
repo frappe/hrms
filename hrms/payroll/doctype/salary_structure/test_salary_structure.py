@@ -2,6 +2,7 @@
 # See license.txt
 
 import frappe
+from frappe.permissions import add_user_permission
 from frappe.utils import add_years, cstr, date_diff, get_first_day, nowdate
 from frappe.utils.make_random import get_random
 
@@ -20,7 +21,7 @@ from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 )
 from hrms.payroll.doctype.salary_structure.salary_structure import make_salary_slip
 from hrms.tests.test_utils import create_employee_grade
-from hrms.tests.utils import HRMSTestSuite
+from hrms.tests.utils import HRMSTestSuite, make_user
 
 
 class TestSalaryStructure(HRMSTestSuite):
@@ -108,6 +109,25 @@ class TestSalaryStructure(HRMSTestSuite):
 		self.assertEqual(salary_structure_assignment.base, 5000)
 		self.assertEqual(salary_structure_assignment.variable, 200)
 
+	def test_assign_salary_structure_respects_employee_user_permissions(self):
+		salary_structure = make_salary_structure(
+			"Salary Structure Sample", "Monthly", currency="INR", company="_Test Company"
+		)
+		permitted = make_employee("test_ssa_permitted@salary.com", company="_Test Company")
+		restricted = make_employee("test_ssa_restricted@salary.com", company="_Test Company")
+		hr_user = make_user("test_ssa_hr_user@salary.com", "HR User")
+		add_user_permission("Employee", permitted, hr_user)
+
+		frappe.set_user(hr_user)
+		salary_structure.assign_salary_structure(employee=restricted, from_date="2013-01-01", base=5000)
+		salary_structure.assign_salary_structure(from_date="2013-01-01", base=5000, variable=200)
+		frappe.set_user("Administrator")
+
+		self.assertTrue(
+			frappe.db.exists("Salary Structure Assignment", {"employee": permitted, "docstatus": 1})
+		)
+		self.assertFalse(frappe.db.exists("Salary Structure Assignment", {"employee": restricted}))
+
 	def test_employee_grade_defaults(self):
 		salary_structure = make_salary_structure(
 			"Salary Structure - Lead", "Monthly", currency="INR", company="_Test Company"
@@ -159,6 +179,112 @@ class TestSalaryStructure(HRMSTestSuite):
 		row = sal_struct.employer_contributions[0]
 		self.assertEqual(row.depends_on_payment_days, 0)
 		self.assertEqual(row.amount, 6000)
+
+	def test_totals_computed_on_server(self):
+		sal_struct = make_salary_structure(
+			"Salary Structure Server Totals", "Monthly", dont_submit=True, company="_Test Company"
+		)
+		sal_struct.earnings = [sal_struct.earnings[0]]
+		sal_struct.earnings[0].amount_based_on_formula = 0
+		sal_struct.earnings[0].formula = ""
+		sal_struct.earnings[0].amount = 30000
+		sal_struct.deductions = [sal_struct.deductions[0]]
+		sal_struct.deductions[0].amount_based_on_formula = 0
+		sal_struct.deductions[0].formula = ""
+		sal_struct.deductions[0].condition = ""
+		sal_struct.deductions[0].amount = 1800
+		sal_struct.total_earning = 1
+		sal_struct.net_pay = -5
+		sal_struct.save()
+
+		self.assertEqual(sal_struct.total_earning, 30000)
+		self.assertEqual(sal_struct.total_deduction, 1800)
+		self.assertEqual(sal_struct.net_pay, 28200)
+
+	def test_salary_component_search_filters_company_before_limit(self):
+		from hrms.payroll.doctype.salary_structure.salary_structure import get_salary_component
+
+		companies = ["_Test Company", "_Test Company 1"]
+		names = []
+		for i in range(3):
+			name = f"_Test Search Component {i}"
+			if frappe.db.exists("Salary Component", name):
+				frappe.delete_doc("Salary Component", name, force=True)
+			doc = frappe.get_doc(
+				{
+					"doctype": "Salary Component",
+					"salary_component": name,
+					"salary_component_abbr": f"_TSC{i}",
+					"type": "Earning",
+					"accounts": [
+						{
+							"company": company,
+							"account": frappe.db.get_value(
+								"Account", {"company": company, "is_group": 0, "root_type": "Expense"}
+							),
+						}
+						for company in companies
+					],
+				}
+			).insert()
+			names.append(doc.name)
+
+		result = get_salary_component(
+			"Salary Component",
+			"_Test Search Component",
+			"name",
+			0,
+			3,
+			{"component_type": "Earning", "company": "_Test Company"},
+		)
+		self.assertEqual(sorted(r[0] for r in result), names)
+		self.assertTrue(all(r[2] == "_Test Company" for r in result))
+
+		result = get_salary_component(
+			"Salary Component", "_Test Search Component", "name", 0, 10, {"component_type": "Earning"}
+		)
+		self.assertTrue(result)
+
+	def test_timesheet_warning_names_component_row(self):
+		sal_struct = make_salary_structure(
+			"Salary Structure Timesheet Warning", "Monthly", dont_submit=True, company="_Test Company"
+		)
+		sal_struct.salary_slip_based_on_timesheet = 1
+		sal_struct.salary_component = sal_struct.earnings[1].salary_component
+		sal_struct.hour_rate = 100
+		frappe.clear_messages()
+		sal_struct.validate_timesheet_component()
+		self.assertTrue(any("Row #2: Timesheet amount" in str(m) for m in frappe.message_log))
+
+	def test_repeated_component_without_condition_is_blocked(self):
+		sal_struct = make_salary_structure(
+			"Salary Structure Repeated Component", "Monthly", dont_submit=True, company="_Test Company"
+		)
+		repeated_row = sal_struct.earnings[0]
+		sal_struct.append(
+			"earnings",
+			{"salary_component": repeated_row.salary_component, "abbr": repeated_row.abbr, "amount": 500},
+		)
+
+		self.assertRaises(frappe.ValidationError, sal_struct.save)
+
+	def test_repeated_component_with_conditions_is_allowed(self):
+		sal_struct = make_salary_structure(
+			"Salary Structure Repeated Component", "Monthly", dont_submit=True, company="_Test Company"
+		)
+		repeated_row = sal_struct.earnings[0]
+		repeated_row.condition = "base > 10000"
+		sal_struct.append(
+			"earnings",
+			{
+				"salary_component": repeated_row.salary_component,
+				"abbr": repeated_row.abbr,
+				"amount": 500,
+				"condition": "base <= 10000",
+			},
+		)
+
+		sal_struct.save()
 
 
 def make_salary_structure(

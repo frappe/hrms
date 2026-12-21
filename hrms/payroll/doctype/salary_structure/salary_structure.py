@@ -58,7 +58,9 @@ class SalaryStructure(Document):
 
 	def validate(self):
 		self.set_missing_values()
+		self.calculate_totals()
 		self.validate_amount()
+		self.validate_repeated_components()
 		self.validate_component_based_on_tax_slab()
 		self.validate_payment_days_based_dependent_component()
 		self.validate_timesheet_component()
@@ -114,6 +116,27 @@ class SalaryStructure(Document):
 						for fieldname in overwritten_fields_if_missing:
 							d.set(fieldname, component_default_value.get(fieldname))
 
+	def validate_repeated_components(self):
+		# the salary slip keeps one row per component, so a repeated component is only
+		# safe when every row has a condition and at most one of them can apply
+		for table in COMPONENT_PARENTFIELDS:
+			rows_by_component = {}
+			for row in self.get(table):
+				rows_by_component.setdefault(row.salary_component, []).append(row)
+
+			for component, rows in rows_by_component.items():
+				if len(rows) > 1 and any(not row.condition for row in rows):
+					frappe.throw(
+						_(
+							"{0} Rows {1}: Salary Component {2} is added more than once. Set a condition on each row, or combine them into one row."
+						).format(
+							_(self.meta.get_label(table)),
+							", ".join(str(row.idx) for row in rows),
+							frappe.bold(component),
+						),
+						title=_("Repeated Salary Component"),
+					)
+
 	def validate_component_based_on_tax_slab(self):
 		for row in self.deductions:
 			if row.variable_based_on_taxable_salary and (row.amount or row.formula):
@@ -122,6 +145,23 @@ class SalaryStructure(Document):
 						"Row #{0}: Cannot set amount or formula for Salary Component {1} with Variable Based On Taxable Salary"
 					).format(row.idx, row.salary_component)
 				)
+
+	def calculate_totals(self):
+		totals = {}
+		for table in ("earnings", "deductions"):
+			totals[table] = sum(
+				flt(d.amount)
+				for d in self.get(table)
+				if not (d.statistical_component or d.do_not_include_in_total)
+			)
+
+		self.total_earning = flt(totals["earnings"], self.precision("total_earning"))
+		self.total_deduction = flt(totals["deductions"], self.precision("total_deduction"))
+		self.net_pay = (
+			0
+			if self.salary_slip_based_on_timesheet
+			else flt(self.total_earning - self.total_deduction, self.precision("net_pay"))
+		)
 
 	def validate_amount(self):
 		if flt(self.net_pay) < 0 and self.salary_slip_based_on_timesheet:
@@ -164,7 +204,7 @@ class SalaryStructure(Document):
 				frappe.msgprint(
 					_(
 						"Row #{0}: Timesheet amount will overwrite the Earning component amount for the Salary Component {1}"
-					).format(self.idx, frappe.bold(self.salary_component)),
+					).format(component.idx, frappe.bold(self.salary_component)),
 					title=_("Warning"),
 					indicator="orange",
 				)
@@ -188,15 +228,8 @@ class SalaryStructure(Document):
 		self.db_update_all()
 
 	def get_employees(self, **kwargs):
-		Employee = frappe.qb.DocType("Employee")
-		query = frappe.qb.from_(Employee).select(Employee.name).where(Employee.status == "Active")
-		for field, value in kwargs.items():
-			if value:
-				query = query.where(Employee[field] == value)
-
-		employees = query.run(pluck="name")
-
-		return employees
+		filters = {field: value for field, value in kwargs.items() if value}
+		return frappe.get_list("Employee", filters={"status": "Active", **filters}, pluck="name")
 
 	@frappe.whitelist(methods=["POST"])
 	def assign_salary_structure(
@@ -335,7 +368,7 @@ def create_salary_structure_assignment(
 	assignment.base = base
 	assignment.variable = variable
 	assignment.income_tax_slab = income_tax_slab
-	assignment.save(ignore_permissions=True)
+	assignment.save()
 	assignment.submit()
 
 	return assignment.name
@@ -461,10 +494,15 @@ def get_employees(salary_structure: str) -> list[str]:
 def get_salary_component(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
 ) -> list:
+	frappe.has_permission("Salary Component", "read", throw=True)
+	if filters.get("company"):
+		frappe.has_permission("Company", "select", doc=filters.get("company"), throw=True)
+
 	sc = frappe.qb.DocType("Salary Component")
 	sca = frappe.qb.DocType("Salary Component Account")
+	company = filters.get("company")
 
-	salary_components = (
+	query = (
 		frappe.qb.from_(sc)
 		.left_join(sca)
 		.on(sca.parent == sc.name)
@@ -476,17 +514,11 @@ def get_salary_component(
 		)
 		.limit(page_len)
 		.offset(start)
-	).run(as_dict=True)
+	)
+	if company:
+		query = query.where((sca.company == company) | sca.company.isnull())
 
-	accounts = []
-	for component in salary_components:
-		if not component.company:
-			accounts.append((component.name, component.account, component.company))
-		else:
-			if component.company == filters["company"]:
-				accounts.append((component.name, component.account, component.company))
-
-	return accounts
+	return [(d.name, d.account, d.company) for d in query.run(as_dict=True)]
 
 
 def validate_max_benefit_for_flexible_benefit(employee_benefits, max_benefits=None):

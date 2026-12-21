@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, format_date, get_link_to_form, nowdate
+from frappe.utils import add_days, format_date, get_link_to_form, getdate, nowdate
 
 from hrms.hr.doctype.shift_assignment_tool.shift_assignment_tool import create_shift_assignment
 
@@ -81,8 +81,26 @@ class ShiftScheduleAssignment(Document):
 
 	def create_shifts(self, start_date: str, end_date: str | None = None) -> None:
 		shift_schedule = frappe.get_doc("Shift Schedule", self.shift_schedule)
-		for start, end in shift_schedule.get_shift_assignment_dates(start_date, end_date):
+		if shift_schedule.docstatus != 1:
+			frappe.throw(
+				_("Shift Schedule {0} is not submitted").format(
+					get_link_to_form("Shift Schedule", self.shift_schedule)
+				)
+			)
+
+		for start, end in shift_schedule.get_shift_assignment_dates(
+			start_date, end_date, cycle_start=self.get_first_shift_date()
+		):
 			self.create_individual_assignment(shift_schedule.shift_type, start, end)
+
+	def get_first_shift_date(self):
+		first_shift_date = frappe.db.get_value(
+			"Shift Assignment",
+			{"shift_schedule_assignment": self.name, "docstatus": 1},
+			"start_date",
+			order_by="start_date asc",
+		)
+		return getdate(first_shift_date) if first_shift_date else None
 
 	def create_individual_assignment(self, shift_type, start_date, end_date):
 		create_shift_assignment(
@@ -101,7 +119,11 @@ class ShiftScheduleAssignment(Document):
 def process_auto_shift_creation():
 	shift_schedule_assignments = frappe.get_all(
 		"Shift Schedule Assignment",
-		filters={"enabled": 1, "create_shifts_after": ["<=", nowdate()]},
+		filters={
+			"enabled": 1,
+			"create_shifts_after": ["<=", nowdate()],
+			"shift_schedule": ["in", frappe.get_all("Shift Schedule", {"docstatus": 1}, pluck="name")],
+		},
 		pluck="name",
 	)
 	for d in shift_schedule_assignments:

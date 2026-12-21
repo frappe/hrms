@@ -23,14 +23,8 @@ def process_loan_accrual(doc: "FullandFinalStatement"):
 		get_pending_principal_amount,
 	)
 
-	loan_receivables = []
-	for receivable in doc.receivables:
-		if receivable.component != "Loan":
-			continue
-
-		loan_receivables.append(receivable.reference_document)
-
-	for loan in loan_receivables:
+	for receivable in get_loan_receivables(doc):
+		loan = receivable.reference_document
 		loan_doc = frappe.get_doc("Loan", loan)
 		loan_repayment_schedule = frappe.get_doc("Loan Repayment Schedule", {"loan": loan, "docstatus": 1})
 		if loan_repayment_schedule.repayment_schedule:
@@ -78,14 +72,8 @@ def process_loan_accrual(doc: "FullandFinalStatement"):
 
 @if_lending_app_installed
 def cancel_loan_repayment(doc: "FullandFinalStatement"):
-	loan_receivables = []
-	for receivable in doc.receivables:
-		if receivable.component != "Loan":
-			continue
-
-		loan_receivables.append(receivable.reference_document)
-
-	for loan in loan_receivables:
+	for receivable in get_loan_receivables(doc):
+		loan = receivable.reference_document
 		posting_date = frappe.utils.getdate(doc.transaction_date)
 		loan_repayment = frappe.get_doc(
 			"Loan Repayment", {"against_loan": loan, "docstatus": 1, "posting_date": posting_date}
@@ -99,3 +87,8 @@ def cancel_loan_repayment(doc: "FullandFinalStatement"):
 		)
 		for accrual in loan_interest_accruals:
 			frappe.get_doc("Loan Interest Accrual", accrual.name).cancel()
+
+
+def get_loan_receivables(doc: "FullandFinalStatement") -> list:
+	"""Loan rows that point to a Loan; the placeholder row added when lending is installed has none."""
+	return [row for row in doc.receivables if row.component == "Loan" and row.reference_document]

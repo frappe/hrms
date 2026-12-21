@@ -9,12 +9,13 @@ from frappe import _, qb
 from frappe.model.document import Document
 from frappe.query_builder import Criterion
 from frappe.query_builder.custom import ConstantColumn
-from frappe.query_builder.functions import Count, Sum
+from frappe.query_builder.functions import Count, IfNull, Sum
 from frappe.utils import (
 	add_days,
 	add_months,
 	comma_and,
 	cstr,
+	date_diff,
 	flt,
 	format_datetime,
 	formatdate,
@@ -25,6 +26,7 @@ from frappe.utils import (
 	get_number_format_info,
 	get_quarter_ending,
 	get_quarter_start,
+	get_user_display_id,
 	get_year_ending,
 	get_year_start,
 	getdate,
@@ -38,6 +40,7 @@ from erpnext.setup.doctype.employee.employee import InactiveEmployeeStatusError
 from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	calculate_pro_rated_leaves,
 )
+from hrms.overrides.employee_master import SELF_SERVICE_ROLES
 
 DateTimeLikeObject = str | datetime.date | datetime.datetime
 
@@ -55,6 +58,9 @@ def set_employee_name(doc):
 		doc.employee_name = frappe.db.get_value("Employee", doc.employee, "employee_name")
 
 
+WORK_HISTORY_FIELDS = ("branch", "department", "designation")
+
+
 def update_employee_work_history(employee, details, date=None, cancel=False):
 	if not details:
 		return employee
@@ -70,22 +76,31 @@ def update_employee_work_history(employee, details, date=None, cancel=False):
 			},
 		)
 
+	property_changes = get_employee_property_changes(employee.name, date)
+	changed_later = {d.fieldname for d in property_changes if getdate(d.date) > getdate(date)}
+	effective_before = {}
+	for d in property_changes:
+		if getdate(d.date) < getdate(date):
+			effective_before[d.fieldname] = d.new
+
 	internal_work_history = {}
 	for item in details:
 		field = frappe.get_meta("Employee").get_field(item.fieldname)
 		if not field:
 			continue
 
-		new_value = item.new if not cancel else item.current
-		new_value = get_formatted_value(new_value, field.fieldtype)
-		setattr(employee, item.fieldname, new_value)
+		if item.fieldname not in changed_later:
+			if cancel:
+				new_value = effective_before.get(item.fieldname, item.current)
+			else:
+				new_value = item.new
+			setattr(employee, item.fieldname, get_formatted_value(new_value, field.fieldtype))
 
-		if item.fieldname in ["department", "designation", "branch"]:
+		if item.fieldname in WORK_HISTORY_FIELDS:
 			internal_work_history[item.fieldname] = item.new
 
 	if internal_work_history and not cancel:
-		internal_work_history["from_date"] = date
-		employee.append("internal_work_history", internal_work_history)
+		add_employee_work_history(employee, internal_work_history, date)
 
 	if cancel:
 		delete_employee_work_history(details, employee, date)
@@ -93,6 +108,67 @@ def update_employee_work_history(employee, details, date=None, cancel=False):
 	update_to_date_in_work_history(employee, cancel)
 
 	return employee
+
+
+def get_employee_property_changes(employee, date):
+	if not (employee and date):
+		return []
+
+	changes = []
+	for doctype, date_field, table_field in (
+		("Employee Promotion", "promotion_date", "promotion_details"),
+		("Employee Transfer", "transfer_date", "transfer_details"),
+	):
+		parent = frappe.qb.DocType(doctype)
+		child = frappe.qb.DocType("Employee Property History")
+		query = (
+			frappe.qb.from_(parent)
+			.join(child)
+			.on((child.parent == parent.name) & (child.parenttype == doctype))
+			.select(child.fieldname, child.new, parent[date_field].as_("date"))
+			.where(
+				(parent.employee == employee)
+				& (parent.docstatus == 1)
+				& (child.parentfield == table_field)
+				& (parent[date_field] != date)
+			)
+		)
+		if doctype == "Employee Transfer":
+			query = query.where(parent.create_new_employee_id == 0)
+		changes.extend(query.run(as_dict=True))
+
+	return sorted(changes, key=lambda d: getdate(d.date))
+
+
+def add_employee_work_history(employee, changes, date):
+	rows = employee.internal_work_history
+	position = next(
+		(
+			idx
+			for idx, row in enumerate(rows)
+			if idx and row.from_date and getdate(row.from_date) > getdate(date)
+		),
+		None,
+	)
+
+	if position is None:
+		values = {fieldname: employee.get(fieldname) for fieldname in WORK_HISTORY_FIELDS}
+	else:
+		values = {fieldname: rows[position - 1].get(fieldname) for fieldname in WORK_HISTORY_FIELDS}
+
+	values.update(changes)
+	values["from_date"] = date
+	new_row = employee.append("internal_work_history", values)
+
+	if position is None:
+		return
+
+	rows.insert(position, rows.pop())
+	for idx, row in enumerate(rows, 1):
+		row.idx = idx
+
+	rows[position - 1].to_date = add_days(date, -1)
+	new_row.to_date = add_days(rows[position + 1].from_date, -1)
 
 
 def get_formatted_value(value, fieldtype):
@@ -124,23 +200,25 @@ def get_formatted_value(value, fieldtype):
 
 
 def delete_employee_work_history(details, employee, date):
-	filters = {}
-	for d in details:
-		for history in employee.internal_work_history:
-			if d.property == "Department" and history.department == d.new:
-				department = d.new
-				filters["department"] = department
-			if d.property == "Designation" and history.designation == d.new:
-				designation = d.new
-				filters["designation"] = designation
-			if d.property == "Branch" and history.branch == d.new:
-				branch = d.new
-				filters["branch"] = branch
-			if date and date == history.from_date:
-				filters["from_date"] = date
-	if filters:
-		frappe.db.delete("Employee Internal Work History", filters)
-		employee.save()
+	changes = {d.fieldname: d.new for d in details if d.fieldname in WORK_HISTORY_FIELDS}
+	if not changes:
+		return
+
+	rows = employee.internal_work_history
+	for idx in range(len(rows) - 1, -1, -1):
+		row = rows[idx]
+		if date and (not row.from_date or getdate(row.from_date) != getdate(date)):
+			continue
+		if any(cstr(row.get(fieldname)) != cstr(value) for fieldname, value in changes.items()):
+			continue
+
+		if idx:
+			next_row = rows[idx + 1] if idx + 1 < len(rows) else None
+			rows[idx - 1].to_date = (
+				add_days(next_row.from_date, -1) if next_row and next_row.from_date else None
+			)
+		employee.remove(row)
+		break
 
 
 def update_to_date_in_work_history(employee, cancel):
@@ -169,11 +247,13 @@ def get_employee_field_property(employee: str, fieldname: str):
 		return
 
 	doc = frappe.get_doc("Employee", employee, check_permission=True)
+	doc.apply_fieldlevel_read_permissions()
 	value = doc.get(fieldname)
+	masked = fieldname in (doc.flags.masked_fieldnames or ())
 
-	if field.fieldtype == "Date":
+	if field.fieldtype == "Date" and not masked:
 		value = formatdate(value)
-	elif field.fieldtype == "Datetime":
+	elif field.fieldtype == "Datetime" and not masked:
 		value = format_datetime(value)
 
 	return {
@@ -196,6 +276,16 @@ def validate_dates(doc, from_date, to_date, restrict_future_dates=True):
 		frappe.throw(_("From date can not be less than employee's joining date"))
 	elif relieving_date and getdate(to_date) > getdate(relieving_date):
 		frappe.throw(_("To date can not greater than employee's relieving date"))
+
+
+def validate_date_range_length(from_date, to_date, max_days=366):
+	if date_diff(to_date, from_date) + 1 > max_days:
+		frappe.throw(
+			_("The period from {0} to {1} cannot be longer than {2} days.").format(
+				formatdate(from_date), formatdate(to_date), max_days
+			),
+			title=_("Date Range Too Long"),
+		)
 
 
 def validate_overlap(doc, from_date, to_date, company=None):
@@ -267,17 +357,68 @@ def validate_duplicate_exemption_for_payroll_period(doctype, docname, payroll_pe
 		)
 
 
-def validate_tax_declaration(declarations):
+def validate_tax_declaration(declarations, is_new=False):
 	subcategories = []
 	for d in declarations:
 		if d.exemption_sub_category in subcategories:
 			frappe.throw(_("More than one selection for {0} not allowed").format(d.exemption_sub_category))
+		sub_category = frappe.db.get_value(
+			"Employee Tax Exemption Sub Category",
+			d.exemption_sub_category,
+			["exemption_category", "max_amount", "is_active"],
+			as_dict=True,
+		)
+		if not sub_category:
+			frappe.throw(
+				_("Row {0}: Tax Exemption Sub Category {1} not found").format(d.idx, d.exemption_sub_category)
+			)
+		d.exemption_category = sub_category.exemption_category
+		d.max_amount = sub_category.max_amount
+		if is_new:
+			validate_exemption_is_active(d, sub_category)
 		subcategories.append(d.exemption_sub_category)
+
+
+def validate_exemption_is_active(row, sub_category):
+	if not sub_category.is_active:
+		frappe.throw(
+			_("Row {0}: Tax Exemption Sub Category {1} is not active").format(
+				row.idx, frappe.bold(row.exemption_sub_category)
+			)
+		)
+	if (
+		frappe.db.get_value("Employee Tax Exemption Category", sub_category.exemption_category, "is_active")
+		== 0
+	):
+		frappe.throw(
+			_("Row {0}: Tax Exemption Category {1} is not active").format(
+				row.idx, frappe.bold(sub_category.exemption_category)
+			)
+		)
+
+
+def validate_payroll_period_company(doc):
+	company = frappe.db.get_value("Employee", doc.employee, "company")
+	if frappe.db.get_value("Payroll Period", doc.payroll_period, "company") != company:
+		frappe.throw(
+			_("Payroll Period {0} does not belong to company {1} of employee {2}").format(
+				frappe.bold(doc.payroll_period), frappe.bold(company), frappe.bold(doc.employee)
+			)
+		)
 
 
 def get_total_exemption_amount(declarations):
 	exemptions = frappe._dict()
 	for d in declarations:
+		if sub_category := frappe.db.get_value(
+			"Employee Tax Exemption Sub Category",
+			d.exemption_sub_category,
+			["exemption_category", "max_amount"],
+			as_dict=True,
+		):
+			d.exemption_category = sub_category.exemption_category
+			d.max_amount = sub_category.max_amount
+
 		exemptions.setdefault(d.exemption_category, frappe._dict())
 		category_max_amount = exemptions.get(d.exemption_category).max_amount
 		if not category_max_amount:
@@ -304,6 +445,12 @@ def get_total_exemption_amount(declarations):
 
 @frappe.whitelist()
 def get_leave_period(from_date: str | datetime.date, to_date: str | datetime.date, company: str):
+	if not (
+		frappe.has_permission("Leave Period", "read") or frappe.has_permission("Leave Application", "read")
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission("Company", "select", doc=company, throw=True)
+
 	LeavePeriod = frappe.qb.DocType("Leave Period")
 	leave_period = (
 		frappe.qb.from_(LeavePeriod)
@@ -336,8 +483,10 @@ def generate_leave_encashment():
 			filters=[
 				["to_date", "=", add_days(getdate(), -1)],
 				["leave_type", "in", leave_type],
+				["docstatus", "=", 1],
 			],
 			fields=[
+				"name",
 				"employee",
 				"leave_period",
 				"leave_type",
@@ -421,16 +570,13 @@ def update_previous_leave_allocation(
 	allocation = frappe.get_doc("Leave Allocation", allocation.name)
 	precision = allocation.precision("total_leaves_allocated")
 	annual_allocation = flt(annual_allocation, precision)
-	earned_leaves = flt(earned_leaves, precision)
 
 	if earned_leaves > 0 and e_leave_type.earned_leave_frequency != "Yearly":
-		leaves_left_in_annual_quota = max(
-			flt(annual_allocation - allocation.get_existing_leave_count(), precision), 0
-		)
+		leaves_left_in_annual_quota = max(annual_allocation - allocation.get_existing_leave_count(), 0)
 		earned_leaves = min(earned_leaves, leaves_left_in_annual_quota)
 
 	if earned_leaves > 0 and e_leave_type.max_leaves_allowed:
-		leaves_quota = flt(e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated, precision)
+		leaves_quota = e_leave_type.max_leaves_allowed - allocation.total_leaves_allocated
 		if leaves_quota <= 0:
 			frappe.throw(
 				_(
@@ -487,7 +633,7 @@ def send_email_for_failed_allocations(failed_allocations):
 		frappe.qb.from_(HasRole)
 		.left_join(User)
 		.on(HasRole.parent == User.name)
-		.select(HasRole.parent)
+		.select(User.email)
 		.distinct()
 		.where((HasRole.parenttype == "User") & (User.enabled == 1) & (HasRole.role == "HR Manager"))
 	)
@@ -793,7 +939,8 @@ def share_doc_with_approver(doc, user):
 		)
 
 		frappe.msgprint(
-			_("Shared document with the user {0} with 'Submit' permission").format(user), alert=True
+			_("Shared document with the user {0} with 'Submit' permission").format(get_user_display_id(user)),
+			alert=True,
 		)
 
 	# remove shared doc if approver changes
@@ -810,6 +957,25 @@ def share_doc_with_approver(doc, user):
 			frappe.share.remove(doc.doctype, doc.name, doc_before_save.get(approver))
 
 
+def validate_own_employee(doc, employee_field):
+	if can_act_for_other_employees(doc.doctype):
+		return
+
+	employee = doc.get(employee_field)
+	if not employee or frappe.db.get_value("Employee", employee, "user_id") != frappe.session.user:
+		frappe.throw(
+			_("{0} must be your own Employee record").format(_(doc.meta.get_label(employee_field))),
+			frappe.PermissionError,
+		)
+
+
+def can_act_for_other_employees(doctype):
+	roles_with_write = {
+		perm.role for perm in frappe.get_meta(doctype).permissions if perm.write and not perm.permlevel
+	}
+	return bool((roles_with_write - SELF_SERVICE_ROLES) & set(frappe.get_roles()))
+
+
 def validate_active_employee(employee, method=None):
 	if isinstance(employee, dict | Document):
 		employee = employee.get("employee")
@@ -818,6 +984,20 @@ def validate_active_employee(employee, method=None):
 		frappe.throw(
 			_("Transactions cannot be created for an Inactive Employee {0}.").format(
 				get_link_to_form("Employee", employee)
+			),
+			InactiveEmployeeStatusError,
+		)
+
+
+def validate_employee_active_on(employee, date):
+	status, relieving_date = frappe.db.get_value("Employee", employee, ["status", "relieving_date"]) or (
+		None,
+		None,
+	)
+	if status != "Active" or (relieving_date and date and getdate(relieving_date) < getdate(date)):
+		frappe.throw(
+			_("Employee {0} is not active on {1}.").format(
+				get_link_to_form("Employee", employee), formatdate(date)
 			),
 			InactiveEmployeeStatusError,
 		)
@@ -881,19 +1061,24 @@ def get_ec_matching_query(
 	filters = []
 	ec = qb.DocType("Expense Claim")
 
-	mode_of_payments = [
-		x["parent"]
-		for x in frappe.db.get_all(
-			"Mode of Payment Account", filters={"default_account": bank_account}, fields=["parent"]
-		)
-	]
+	mode_of_payments = frappe.db.get_all(
+		"Mode of Payment Account",
+		filters={"default_account": bank_account, "company": company},
+		pluck="parent",
+	)
 	company_currency = get_company_currency(company)
 
 	filters.append(ec.docstatus == 1)
 	filters.append(ec.is_paid == 1)
+	filters.append(ec.company == company)
 	filters.append(ec.clearance_date.isnull())
+
+	account_filter = ec.bank_or_cash_account == bank_account
 	if mode_of_payments:
-		filters.append(ec.mode_of_payment.isin(mode_of_payments))
+		account_filter |= (IfNull(ec.bank_or_cash_account, "") == "") & ec.mode_of_payment.isin(
+			mode_of_payments
+		)
+	filters.append(account_filter)
 
 	if common_filters:
 		ref_rank = frappe.qb.terms.Case().when(ec.employee == common_filters.party, 1).else_(0) + 1
@@ -901,7 +1086,7 @@ def get_ec_matching_query(
 		if exact_match:
 			filters.append(ec.total_amount_reimbursed == common_filters.amount)
 		else:
-			filters.append(ec.total_amount_reimbursed.gt(common_filters.amount))
+			filters.append(ec.total_amount_reimbursed.gt(0))
 	else:
 		ref_rank = ConstantColumn(1)
 
@@ -914,7 +1099,7 @@ def get_ec_matching_query(
 			ref_rank.as_("rank"),
 			ConstantColumn("Expense Claim").as_("doctype"),
 			ec.name,
-			ec.total_sanctioned_amount.as_("paid_amount"),
+			ec.total_amount_reimbursed.as_("paid_amount"),
 			ConstantColumn("").as_("reference_no"),
 			ConstantColumn("").as_("reference_date"),
 			ec.employee.as_("party"),
@@ -1083,3 +1268,30 @@ def get_half_year_periods(date, effective_from):
 	half_year_end = add_days(add_months(half_year_start, 6), -1)
 
 	return half_year_start, half_year_end
+
+
+def notify_hr(doc: Document, subject: str, message: str | None = None):
+	"""Tell the HR users who may read `doc` about it, in their notifications.
+
+	A Notification for a role reaches every user with the role, including HR users whose user
+	permissions keep them away from this employee, so the recipients are picked here.
+	"""
+	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+	from frappe.utils.user import get_users_with_role
+
+	users = set(get_users_with_role("HR User")) | set(get_users_with_role("HR Manager"))
+	users = [user for user in users if frappe.has_permission(doc=doc, ptype="read", user=user)]
+	if not users:
+		return
+
+	enqueue_create_notification(
+		frappe.get_all("User", filters={"name": ["in", users]}, pluck="email"),
+		{
+			"type": "Alert",
+			"document_type": doc.doctype,
+			"document_name": doc.name,
+			"subject": subject,
+			"email_content": message,
+			"from_user": doc.owner,
+		},
+	)

@@ -4,7 +4,7 @@
 
 import frappe
 from frappe import _
-from frappe.query_builder.functions import Extract
+from frappe.query_builder.functions import Coalesce, Extract, NullIf
 
 import erpnext
 
@@ -65,14 +65,18 @@ def get_columns(is_indian_company: bool) -> list[dict]:
 
 def get_data(filters: Filters, is_indian_company: bool) -> list[dict]:
 	data = []
+	deductions = get_income_tax_deductions(filters)
 
 	employee_pan_dict = {}
-	if is_indian_company:
+	if is_indian_company and deductions:
 		employee_pan_dict = frappe._dict(
-			frappe.get_all("Employee", fields=["name", "pan_number"], as_list=True)
+			frappe.get_all(
+				"Employee",
+				filters={"name": ("in", {d.employee for d in deductions})},
+				fields=["name", "pan_number"],
+				as_list=True,
+			)
 		)
-
-	deductions = get_income_tax_deductions(filters)
 
 	for d in deductions:
 		employee = {
@@ -109,14 +113,22 @@ def get_income_tax_deductions(filters: Filters) -> list[dict]:
 			SalarySlip.employee_name,
 			SalarySlip.posting_date,
 			SalaryDetail.salary_component,
-			SalaryDetail.amount,
-			SalarySlip.gross_pay,
+			(SalaryDetail.amount * Coalesce(NullIf(SalarySlip.exchange_rate, 0), 1)).as_("amount"),
+			SalarySlip.base_gross_pay.as_("gross_pay"),
 		)
 		.where(
 			(SalarySlip.docstatus == 1)
 			& (SalaryDetail.parentfield == "deductions")
 			& (SalaryDetail.parenttype == "Salary Slip")
 			& (SalaryDetail.salary_component.isin(component_types))
+			& SalarySlip.name.isin(
+				frappe.qb.get_query(
+					"Salary Slip",
+					fields=["name"],
+					filters={"docstatus": 1},
+					ignore_permissions=False,
+				)
+			)
 		)
 	)
 

@@ -5,9 +5,19 @@ import frappe
 from frappe import _
 from frappe.model import numeric_fieldtypes
 from frappe.model.create_new import get_new_doc
+from frappe.model.document import Document
 from frappe.query_builder import DocType
 from frappe.query_builder.functions import Extract
-from frappe.utils import ceil, floor, get_first_day, get_last_day, get_link_to_form, getdate, rounded
+from frappe.utils import (
+	ceil,
+	floor,
+	flt,
+	get_first_day,
+	get_last_day,
+	get_link_to_form,
+	getdate,
+	rounded,
+)
 
 
 def sanitize_expression(string: str | None = None) -> str | None:
@@ -86,7 +96,7 @@ def get_salary_slip_field_defaults() -> dict:
 	return defaults
 
 
-def get_component_eval_context(employee: str, ssa_as_dict: dict) -> frappe._dict:
+def get_component_eval_context(employee: "str | Document | None", ssa_as_dict: dict) -> frappe._dict:
 	"""Build the base evaluation context for salary component formulas.
 
 	Merges component abbreviation defaults, Salary Structure Assignment fields
@@ -97,7 +107,11 @@ def get_component_eval_context(employee: str, ssa_as_dict: dict) -> frappe._dict
 	data.update(get_component_abbr_map())
 	data.update(get_salary_slip_field_defaults())
 	data.update(ssa_as_dict)
-	data.update(frappe.get_cached_doc("Employee", employee).as_dict())
+	if employee:
+		employee_doc = (
+			employee if isinstance(employee, Document) else frappe.get_cached_doc("Employee", employee)
+		)
+		data.update(employee_doc.as_dict())
 	return data
 
 
@@ -162,6 +176,137 @@ def throw_error_message(row, error, title, description=None):
 	).format(**data)
 
 	frappe.throw(message, title=title)
+
+
+BASE_PRECISION = 2
+CTC_SOLVER_TOLERANCE = 0.01
+CTC_SOLVER_BRACKET_EXPANSIONS = 20
+CTC_SOLVER_MAX_ITERATIONS = 60
+
+
+def solve_base_for_ctc(
+	assignment, target_ctc: float, tolerance: float = CTC_SOLVER_TOLERANCE
+) -> tuple[float, float]:
+	from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
+		PERIODS_PER_YEAR,
+	)
+
+	target_ctc = flt(target_ctc)
+	if target_ctc <= 0:
+		return 0.0, 0.0
+
+	def ctc_at(base: float) -> float:
+		assignment.base = flt(base, BASE_PRECISION)
+		assignment.calculate_ctc_and_gross()
+		return flt(assignment.ctc)
+
+	frequency = frappe.get_cached_value("Salary Structure", assignment.salary_structure, "payroll_frequency")
+	scale = target_ctc / PERIODS_PER_YEAR.get(frequency, 12)
+
+	low_probe, high_probe = scale / 2, scale
+	low_ctc, high_ctc = ctc_at(low_probe), ctc_at(high_probe)
+	if high_ctc > low_ctc:
+		solved = _solve_on_line(ctc_at, target_ctc, (low_probe, low_ctc), (high_probe, high_ctc), tolerance)
+		return solved or _bisect_base_for_ctc(ctc_at, target_ctc, scale, tolerance)
+
+	base, achieved = _bisect_base_for_ctc(ctc_at, target_ctc, scale, tolerance)
+	if abs(achieved - high_ctc) <= tolerance:
+		base = flt(low_probe, BASE_PRECISION)
+		return base, ctc_at(base)
+
+	solved = _solve_on_line(ctc_at, target_ctc, (base / 2, ctc_at(base / 2)), (base, achieved), tolerance)
+	return solved or (base, ctc_at(base))
+
+
+def _solve_on_line(ctc_at, target_ctc: float, low: tuple, high: tuple, tolerance: float):
+	(low_base, low_ctc), (high_base, high_ctc) = low, high
+	slope = (high_ctc - low_ctc) / (high_base - low_base)
+	if slope <= 0:
+		return None
+
+	candidate = flt(low_base + (target_ctc - low_ctc) / slope, BASE_PRECISION)
+	if candidate < 0:
+		return None
+
+	achieved = ctc_at(candidate)
+	if abs(achieved - target_ctc) <= tolerance:
+		return candidate, achieved
+
+
+def _bisect_base_for_ctc(ctc_at, target_ctc: float, scale: float, tolerance: float) -> tuple[float, float]:
+	low, high = 0.0, scale or 1.0
+
+	for _expansion in range(CTC_SOLVER_BRACKET_EXPANSIONS):
+		if ctc_at(high) >= target_ctc:
+			break
+		low, high = high, high * 2
+	else:
+		base = flt(high, BASE_PRECISION)
+		return base, ctc_at(base)
+
+	for _iteration in range(CTC_SOLVER_MAX_ITERATIONS):
+		if high - low <= tolerance:
+			break
+		mid = (low + high) / 2
+		if ctc_at(mid) < target_ctc:
+			low = mid
+		else:
+			high = mid
+
+	base = flt(high, BASE_PRECISION)
+	return base, ctc_at(base)
+
+
+def get_periods_per_year(salary_structure: str) -> int:
+	from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
+		PERIODS_PER_YEAR,
+	)
+
+	frequency = frappe.get_cached_value("Salary Structure", salary_structure, "payroll_frequency")
+	return PERIODS_PER_YEAR.get(frequency, 12)
+
+
+def get_breakup_rows(
+	assignment, periods: int, total_ctc: float, left_out: tuple[str, ...] = ()
+) -> list[dict]:
+	rows_by_type = assignment.get_evaluated_components()
+
+	def row(label, per_cycle: float, is_summary: int) -> dict:
+		return {
+			"fixed_components": label,
+			"per_cycle": flt(per_cycle),
+			"yearly": flt(per_cycle * periods),
+			"currency": assignment.currency,
+			"is_summary": is_summary,
+		}
+
+	def payable(component_type) -> list:
+		return [
+			r for r in rows_by_type[component_type] if not r.statistical_component and flt(r.default_amount)
+		]
+
+	earnings = payable("earnings")
+	employer_contributions = payable("employer_contributions")
+	shown_contributions = [r for r in employer_contributions if r.salary_component not in left_out]
+
+	if not earnings and not employer_contributions:
+		return []
+
+	gross = flt(assignment.annual_gross_earning) / periods
+	deductions = sum(flt(r.default_amount) for r in payable("deductions") if not r.do_not_include_in_total)
+
+	breakup = [row(r.salary_component, flt(r.default_amount), 0) for r in earnings]
+	breakup.append(row(_("Gross Pay"), gross, 1))
+	breakup += [row(r.salary_component, flt(r.default_amount), 0) for r in shown_contributions]
+	ctc_label = (
+		_("Total Cost to Company (CTC)* (Includes Statutory Contributions)")
+		if len(shown_contributions) < len(employer_contributions)
+		else _("Total Cost to Company (CTC)")
+	)
+	breakup.append(row(ctc_label, flt(total_ctc) / periods, 1))
+	breakup.append(row(_("Take Home* (Income Tax applicable as per IT Act)"), gross - deductions, 1))
+
+	return breakup
 
 
 @frappe.whitelist()

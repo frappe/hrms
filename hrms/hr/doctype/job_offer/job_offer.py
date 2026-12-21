@@ -4,10 +4,25 @@
 
 import frappe
 from frappe import _
+from frappe.core.doctype.communication.communication import update_parent_document_on_communication
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder.functions import Sum
-from frappe.utils import cint, flt, get_link_to_form
+from frappe.utils import (
+	cint,
+	flt,
+	get_link_to_form,
+	get_weekday,
+	get_weekdays,
+	nowdate,
+	parse_addr,
+	split_emails,
+	to_timedelta,
+)
+
+import hrms
+from hrms.hr.doctype.appointment_letter.appointment_letter import get_working_hours
+from hrms.payroll.utils import get_breakup_rows
 
 
 class JobOffer(Document):
@@ -19,31 +34,129 @@ class JobOffer(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from hrms.hr.doctype.job_offer_component.job_offer_component import JobOfferComponent
 		from hrms.hr.doctype.job_offer_term.job_offer_term import JobOfferTerm
+		from hrms.hr.doctype.leave_policy_detail.leave_policy_detail import LeavePolicyDetail
 
 		amended_from: DF.Link | None
 		applicant_email: DF.Data
 		applicant_name: DF.Data
+		base: DF.Currency
+		branch: DF.Link | None
+		calculate_component_amount_from: DF.Literal["", "Base and Variable", "CTC"]
 		company: DF.Link
+		ctc: DF.Currency
+		ctc_breakup: DF.Table[JobOfferComponent]
+		currency: DF.Link | None
+		date_of_joining: DF.Date | None
+		department: DF.Link | None
 		designation: DF.Link
+		employment_type: DF.Link | None
+		end_time: DF.Time | None
+		grade: DF.Link | None
+		gross: DF.Currency
+		holiday_list: DF.Link | None
 		job_applicant: DF.Link | None
 		job_offer_term_template: DF.Link | None
+		leave_allocations: DF.Table[LeavePolicyDetail]
+		leave_policy: DF.Link | None
 		letter_head: DF.Link | None
+		notice_number_of_days: DF.Int
+		notice_period_during_probation: DF.Int
 		offer_date: DF.Date
+		offer_letter_print_format: DF.Link | None
 		offer_terms: DF.Table[JobOfferTerm]
-		select_print_heading: DF.Link | None
+		offer_valid_till: DF.Date | None
+		probation_period_days: DF.Int
+		reports_to: DF.Link | None
+		salary_structure: DF.Link | None
 		select_terms: DF.Link | None
-		status: DF.Literal["Awaiting Response", "Accepted", "Rejected", "Cancelled"]
+		shift_type: DF.Link | None
+		signature: DF.AttachImage | None
+		start_time: DF.Time | None
+		status: DF.Literal["Draft", "Ready to Send", "Awaiting Response", "Accepted", "Rejected", "Cancelled"]
 		terms: DF.TextEditor | None
+		total_public_holidays: DF.Int
+		variable: DF.Currency
+		weekly_off_days: DF.Data | None
+		working_hours: DF.Float
 	# end: auto-generated types
 
 	def onload(self):
 		employee = frappe.db.get_value("Employee", {"job_offer": self.name}, "name") or ""
 		self.set_onload("employee", employee)
 
+		onboarding = (
+			frappe.db.get_value(
+				"Employee Onboarding", {"job_offer": self.name, "docstatus": ("!=", 2)}, "name"
+			)
+			or ""
+		)
+		self.set_onload("employee_onboarding", onboarding)
+
 	def validate(self):
+		self.set_status()
 		self.validate_vacancies()
 		self.validate_duplicate_job_offer()
+		self.set_compensation()
+		self.set_leave_details()
+		self.set_working_hours()
+
+	def set_status(self):
+		if self.docstatus == 0 and self.status in (None, "", "Ready to Send", "Awaiting Response"):
+			self.status = "Draft"
+		elif self.docstatus == 1 and self.status in (None, "", "Draft"):
+			self.status = "Ready to Send"
+
+	def on_communication_update(self, communication):
+		if (
+			self.docstatus == 1
+			and self.status == "Ready to Send"
+			and communication.communication_type == "Communication"
+			and communication.sent_or_received == "Sent"
+			and self.is_addressed_to_applicant(communication)
+			and self.has_permission("email")
+		):
+			self.db_set("status", "Awaiting Response")
+
+		update_parent_document_on_communication(communication)
+
+	def is_addressed_to_applicant(self, communication) -> bool:
+		recipients = {parse_addr(email)[1].lower() for email in split_emails(communication.recipients or "")}
+		return (self.applicant_email or "").lower() in recipients
+
+	def set_leave_details(self):
+		self.set("leave_allocations", get_leave_allocations(self.leave_policy))
+
+		if not self.holiday_list_changed():
+			return
+
+		summary = get_holiday_summary(self.holiday_list)
+		self.weekly_off_days = summary["weekly_off_days"]
+		self.total_public_holidays = summary["total_public_holidays"]
+
+	def set_working_hours(self):
+		if (
+			self.start_time not in (None, "")
+			and self.end_time not in (None, "")
+			and (not self.working_hours or self.shift_times_changed())
+		):
+			self.working_hours = get_working_hours(self.start_time, self.end_time)
+
+	def shift_times_changed(self) -> bool:
+		previous = self.doc_before_save()
+		if not previous:
+			return False
+
+		return any(
+			to_timedelta(self.get(field)) != to_timedelta(previous.get(field))
+			for field in ("start_time", "end_time")
+		)
+
+	def holiday_list_changed(self) -> bool:
+		previous = self.doc_before_save()
+
+		return not previous or previous.holiday_list != self.holiday_list
 
 	def validate_duplicate_job_offer(self):
 		duplicate = frappe.db.exists(
@@ -62,6 +175,45 @@ class JobOffer(Document):
 				)
 			)
 
+	def set_compensation(self):
+		if not self.salary_structure or not self.calculate_component_amount_from:
+			if self.salary_structure:
+				self.ctc = 0
+			self.gross = 0
+			self.set("ctc_breakup", [])
+			return
+
+		if not self.compensation_inputs_changed():
+			return
+
+		details = compute_compensation(self)
+
+		self.base = details["base"]
+		self.ctc = details["ctc"]
+		self.gross = details["gross"]
+		self.set("ctc_breakup", details["components"])
+
+	def compensation_inputs_changed(self) -> bool:
+		if not self.ctc_breakup:
+			return True
+
+		previous = self.doc_before_save()
+		if not previous:
+			return True
+
+		driver = "ctc" if self.calculate_component_amount_from == "CTC" else "base"
+		fieldnames = (*COMPENSATION_INPUTS, driver, *shared_regional_fieldnames(self))
+
+		return any(not _same_input(self.get(f), previous.get(f)) for f in fieldnames)
+
+	def doc_before_save(self):
+		previous = self.get_doc_before_save()
+		if not previous:
+			self.load_doc_before_save()
+			previous = self.get_doc_before_save()
+
+		return previous
+
 	def validate_vacancies(self):
 		staffing_plan = get_staffing_plan_detail(self.designation, self.company, self.offer_date)
 		check_vacancies = frappe.get_single("HR Settings").check_vacancies
@@ -77,6 +229,36 @@ class JobOffer(Document):
 	def on_change(self):
 		update_job_applicant(self.status, self.job_applicant)
 
+	def on_cancel(self):
+		status = self.status
+		self.db_set("status", "Cancelled")
+		self.reset_job_applicant_status(status)
+
+	def reset_job_applicant_status(self, status):
+		if not self.job_applicant or status not in ("Accepted", "Rejected"):
+			return
+		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") != status:
+			return
+
+		other_statuses = frappe.get_all(
+			"Job Offer",
+			filters={
+				"job_applicant": self.job_applicant,
+				"docstatus": 1,
+				"status": ("in", ["Accepted", "Rejected"]),
+				"name": ("!=", self.name),
+			},
+			pluck="status",
+		)
+		if "Accepted" in other_statuses:
+			new_status = "Accepted"
+		elif "Rejected" in other_statuses:
+			new_status = "Rejected"
+		else:
+			new_status = "Open"
+
+		frappe.set_value("Job Applicant", self.job_applicant, "status", new_status)
+
 	def get_job_offer(self, from_date, to_date):
 		"""Returns job offer created during a time period"""
 		return frappe.get_all(
@@ -86,6 +268,8 @@ class JobOffer(Document):
 				"designation": self.designation,
 				"company": self.company,
 				"docstatus": 1,
+				"status": ("not in", ["Rejected", "Cancelled"]),
+				"name": ("!=", self.name),
 			},
 			fields=["name"],
 		)
@@ -151,6 +335,149 @@ def make_employee(source_name: str, target_doc: str | Document | None = None):
 	return doc
 
 
+def build_prospective_assignment(offer):
+	structure_currency = frappe.get_cached_value("Salary Structure", offer.salary_structure, "currency")
+	from_date = offer.date_of_joining or offer.offer_date or nowdate()
+
+	prospective_employee = frappe.new_doc("Employee")
+	prospective_employee.company = offer.company
+	prospective_employee.department = offer.department
+	prospective_employee.designation = offer.designation
+	prospective_employee.grade = offer.grade
+	prospective_employee.branch = offer.branch
+	prospective_employee.employment_type = offer.employment_type
+	prospective_employee.date_of_joining = from_date
+
+	assignment = frappe.new_doc("Salary Structure Assignment")
+	assignment.employee = prospective_employee
+	assignment.salary_structure = offer.salary_structure
+	assignment.company = offer.company
+	assignment.currency = offer.currency or structure_currency
+	assignment.variable = flt(offer.variable)
+	assignment.from_date = from_date
+	assignment.department = offer.department
+	assignment.designation = offer.designation
+	assignment.grade = offer.grade
+
+	copy_regional_config(offer, assignment)
+
+	return assignment
+
+
+def _same_input(current, previous) -> bool:
+	if isinstance(current, int | float) or isinstance(previous, int | float):
+		return flt(current) == flt(previous)
+
+	return str(current or "") == str(previous or "")
+
+
+COMPENSATION_INPUTS = (
+	"salary_structure",
+	"calculate_component_amount_from",
+	"variable",
+	"company",
+	"grade",
+	"branch",
+	"employment_type",
+	"department",
+	"designation",
+	"date_of_joining",
+	"offer_date",
+)
+
+
+def shared_regional_fieldnames(offer) -> list[str]:
+	offer_fieldnames = {df.fieldname for df in offer.meta.fields}
+
+	return [
+		df.fieldname
+		for df in frappe.get_meta("Salary Structure Assignment").get("fields", {"is_custom_field": 1})
+		if df.fieldtype not in frappe.model.no_value_fields and df.fieldname in offer_fieldnames
+	]
+
+
+def copy_regional_config(offer, assignment) -> None:
+	for fieldname in shared_regional_fieldnames(offer):
+		assignment.set(fieldname, offer.get(fieldname))
+
+
+@hrms.allow_regional
+def get_components_left_out_of_offer() -> tuple[str, ...]:
+	return ()
+
+
+def compute_compensation(offer) -> dict:
+	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, get_periods_per_year
+
+	empty = {
+		"base": flt(offer.base),
+		"ctc": 0.0,
+		"gross": 0.0,
+		"components": [],
+		"ctc_adjusted": False,
+	}
+	if not offer.salary_structure or not offer.calculate_component_amount_from:
+		return empty
+
+	assignment = build_prospective_assignment(offer)
+
+	ctc_adjusted = False
+
+	if offer.calculate_component_amount_from == "CTC":
+		target_ctc = flt(offer.ctc)
+		if target_ctc <= 0:
+			return empty
+
+		base, total_ctc = _resolve_base_for_target(assignment, flt(offer.base), target_ctc)
+		ctc_adjusted = abs(total_ctc - target_ctc) > CTC_SOLVER_TOLERANCE
+	else:
+		base = flt(offer.base)
+		if not base:
+			return empty
+
+		assignment.base = base
+		assignment.calculate_ctc_and_gross()
+		total_ctc = flt(assignment.ctc)
+
+	assignment.base = base
+	periods = get_periods_per_year(offer.salary_structure)
+
+	return {
+		"base": base,
+		"ctc": total_ctc,
+		"gross": flt(assignment.annual_gross_earning) / periods,
+		"components": get_breakup_rows(
+			assignment, periods, total_ctc, left_out=get_components_left_out_of_offer()
+		),
+		"ctc_adjusted": ctc_adjusted,
+	}
+
+
+def _resolve_base_for_target(assignment, base: float, target_ctc: float) -> tuple[float, float]:
+	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, solve_base_for_ctc
+
+	if base:
+		assignment.base = base
+		assignment.calculate_ctc_and_gross()
+		if abs(flt(assignment.ctc) - target_ctc) <= CTC_SOLVER_TOLERANCE:
+			return base, flt(assignment.ctc)
+
+	return solve_base_for_ctc(assignment, target_ctc)
+
+
+@frappe.whitelist()
+def get_compensation_details(offer: str | dict) -> dict:
+	frappe.has_permission("Job Offer", throw=True)
+
+	offer = frappe.parse_json(offer)
+	offer["doctype"] = "Job Offer"
+
+	if offer.get("salary_structure"):
+		frappe.has_permission("Salary Structure", doc=offer["salary_structure"], throw=True)
+
+	return compute_compensation(frappe.get_doc(offer))
+
+
 @frappe.whitelist()
 def get_offer_acceptance_rate(company: str | None = None, department: str | None = None):
 	frappe.has_permission("Job Offer", throw=True)
@@ -161,12 +488,92 @@ def get_offer_acceptance_rate(company: str | None = None, department: str | None
 	if department:
 		filters["department"] = department
 
-	total_offers = frappe.db.count("Job Offer", filters=filters)
+	total_offers = len(frappe.get_list("Job Offer", filters=filters, pluck="name"))
 
 	filters["status"] = "Accepted"
-	total_accepted = frappe.db.count("Job Offer", filters=filters)
+	total_accepted = len(frappe.get_list("Job Offer", filters=filters, pluck="name"))
 
 	return {
 		"value": flt(total_accepted) / flt(total_offers) * 100 if total_offers else 0,
 		"fieldtype": "Percent",
 	}
+
+
+@frappe.whitelist()
+def get_leave_allocations(leave_policy: str | None = None) -> list[dict]:
+	frappe.has_permission("Job Offer", throw=True)
+
+	if not leave_policy:
+		return []
+
+	LeavePolicyDetail = frappe.qb.DocType("Leave Policy Detail")
+	LeaveType = frappe.qb.DocType("Leave Type")
+
+	return (
+		frappe.qb.from_(LeavePolicyDetail)
+		.join(LeaveType)
+		.on(LeavePolicyDetail.leave_type == LeaveType.name)
+		.select(LeavePolicyDetail.leave_type, LeavePolicyDetail.annual_allocation)
+		.where(
+			(LeavePolicyDetail.parent == leave_policy)
+			& (LeavePolicyDetail.parenttype == "Leave Policy")
+			& (LeaveType.is_lwp == 0)
+		)
+		.orderby(LeavePolicyDetail.idx)
+	).run(as_dict=True)
+
+
+@frappe.whitelist()
+def get_holiday_summary(holiday_list: str | None = None) -> dict:
+	frappe.has_permission("Job Offer", throw=True)
+
+	if not holiday_list:
+		return {"weekly_off_days": "", "total_public_holidays": 0}
+
+	holidays = frappe.get_all(
+		"Holiday",
+		filters={"parent": holiday_list, "parenttype": "Holiday List"},
+		fields=["holiday_date", "weekly_off"],
+	)
+	weekdays = get_weekdays()
+	off_days = {get_weekday(holiday.holiday_date) for holiday in holidays if holiday.weekly_off}
+
+	return {
+		"weekly_off_days": ", ".join(_(day) for day in sorted(off_days, key=weekdays.index)),
+		"total_public_holidays": sum(1 for holiday in holidays if not holiday.weekly_off),
+	}
+
+
+@frappe.whitelist()
+def make_employee_onboarding(source_name: str, target_doc: str | Document | None = None):
+	def set_missing_values(source, target):
+		target.personal_email = source.applicant_email
+		target.boarding_begins_on = source.date_of_joining
+
+	return get_mapped_doc(
+		"Job Offer",
+		source_name,
+		{
+			"Job Offer": {
+				"doctype": "Employee Onboarding",
+				"field_map": {
+					"name": "job_offer",
+					"applicant_name": "employee_name",
+					"grade": "employee_grade",
+				},
+			}
+		},
+		target_doc,
+		set_missing_values,
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_employee_onboarding(
+	job_offer: str, boarding_begins_on: str, date_of_joining: str | None = None
+) -> str:
+	onboarding = make_employee_onboarding(job_offer)
+	onboarding.date_of_joining = onboarding.date_of_joining or date_of_joining
+	onboarding.boarding_begins_on = boarding_begins_on
+	onboarding.insert()
+	return onboarding.name

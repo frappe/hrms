@@ -51,7 +51,7 @@ app_include_icons = ["/assets/hrms/icons/module-icons.svg"]
 
 # include js in doctype views
 doctype_js = {
-	"Employee": "public/js/erpnext/employee.js",
+	"Employee": ["public/js/erpnext/employee.js", "public/js/erpnext/employee_overview.js"],
 	"Company": "public/js/erpnext/company.js",
 	"Department": "public/js/erpnext/department.js",
 	"Timesheet": "public/js/erpnext/timesheet.js",
@@ -76,6 +76,8 @@ doctype_js = {
 # }
 
 calendars = ["Leave Application"]
+
+gantt_calendar = ["hrms.hr.gantt.get_gantt_calendar"]
 
 # Generators
 # ----------
@@ -106,10 +108,7 @@ after_migrate = "hrms.setup.update_select_perm_after_install"
 
 setup_wizard_requires = "assets/hrms/js/setup_wizard.js"
 setup_wizard_stages = "hrms.setup_wizard.get_setup_stages"
-setup_wizard_complete = [
-	"hrms.subscription_utils.update_erpnext_access",
-	"hrms.subscription_utils.set_hrms_as_default_app",
-]
+setup_wizard_complete = "hrms.subscription_utils.update_erpnext_access"
 
 extend_bootinfo = "hrms.utils.extend_bootinfo"
 
@@ -151,15 +150,27 @@ before_app_uninstall = "hrms.setup.before_app_uninstall"
 # -----------
 # Permissions evaluated in scripted ways
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+studio_app_boot = {
+	"preboarding": "hrms.hr.doctype.employee_request.employee_request.get_preboarding_boot",
+}
 
-has_upload_permission = {"Employee": "erpnext.setup.doctype.employee.employee.has_upload_permission"}
+permission_query_conditions = {
+	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.get_permission_query_conditions",
+	"Interview": "hrms.hr.doctype.interview.interview.get_permission_query_conditions",
+	"Interview Feedback": "hrms.hr.doctype.interview.interview.get_feedback_permission_query_conditions",
+	"Training Event": "hrms.hr.doctype.training_event.training_event.get_permission_query_conditions",
+	"Travel Request": "hrms.hr.doctype.travel_request.travel_request.get_permission_query_conditions",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.get_permission_query_conditions",
+}
+
+has_permission = {
+	"Employee Request": "hrms.hr.doctype.employee_request.employee_request.has_permission",
+	"Interview": "hrms.hr.doctype.interview.interview.has_permission",
+	"Interview Feedback": "hrms.hr.doctype.interview.interview.has_feedback_permission",
+	"Training Event": "hrms.hr.doctype.training_event.training_event.has_permission",
+	"Travel Request": "hrms.hr.doctype.travel_request.travel_request.has_permission",
+	"PWA Notification": "hrms.hr.doctype.pwa_notification.pwa_notification.has_permission",
+}
 
 # DocType Class
 # ---------------
@@ -177,11 +188,13 @@ override_doctype_class = {
 # Hook on document methods and events
 
 doc_events = {
+	"Communication": {
+		"on_trash": "hrms.hr.doctype.appointment_letter.appointment_letter.reopen_onboarding_on_unsent",
+	},
 	"User": {
-		"validate": [
-			"erpnext.setup.doctype.employee.employee.validate_employee_role",
-			"hrms.overrides.employee_master.update_approver_user_roles",
-		],
+		"validate": "hrms.overrides.employee_master.update_approver_user_roles",
+		"on_trash": "hrms.hr.doctype.employee_onboarding.employee_onboarding.unlink_deleted_user",
+		"after_rename": "hrms.hr.doctype.employee_onboarding.employee_onboarding.rename_onboarding_user",
 	},
 	"Company": {
 		"validate": "hrms.overrides.company.validate_default_accounts",
@@ -222,14 +235,17 @@ doc_events = {
 	},
 	"Loan": {"validate": "hrms.hr.utils.validate_loan_repay_from_salary"},
 	"Employee": {
-		"validate": "hrms.overrides.employee_master.validate_onboarding_process",
+		"before_validate": "hrms.overrides.employee_master.set_onboarding_user",
+		"validate": "hrms.overrides.employee_master.validate_onboarding_allows_creation",
 		"on_update": [
+			"hrms.overrides.employee_master.link_onboarding",
 			"hrms.overrides.employee_master.update_approver_role",
 			"hrms.overrides.employee_master.publish_update",
 		],
 		"after_insert": [
 			"hrms.overrides.employee_master.update_job_applicant_and_offer",
 			"hrms.telemetry.on_milestone_insert",
+			"hrms.telemetry.on_employee_from_job_offer",
 		],
 		"on_trash": "hrms.overrides.employee_master.update_employee_transfer",
 		"after_delete": "hrms.overrides.employee_master.publish_update",
@@ -243,7 +259,10 @@ doc_events = {
 	"Shift Request": {"on_submit": "hrms.telemetry.on_shift_request_submit"},
 	"Employee Checkin": {"after_insert": "hrms.telemetry.on_employee_checkin"},
 	"Payroll Entry": {"on_submit": "hrms.telemetry.on_payroll_entry_submit"},
-	"Job Offer": {"on_submit": "hrms.telemetry.on_job_offer_submit"},
+	"Job Offer": {
+		"on_submit": "hrms.telemetry.on_job_offer_submit",
+		"on_change": "hrms.telemetry.on_job_offer_change",
+	},
 	"Appraisal": {"on_submit": "hrms.telemetry.on_appraisal_submit"},
 	"Interview": {"on_submit": "hrms.telemetry.on_interview_submit"},
 	# ---- Activation telemetry: post-install setup funnel (first-time milestones) ----
@@ -272,7 +291,6 @@ scheduler_events = {
 		"hrms.controllers.employee_reminders.send_birthday_reminders",
 		"hrms.controllers.employee_reminders.send_work_anniversary_reminders",
 		"hrms.hr.doctype.interview.interview.send_daily_feedback_reminder",
-		"hrms.hr.doctype.shift_assignment.shift_assignment.mark_expired_shift_assignments_as_inactive",
 		"hrms.hr.doctype.job_opening.job_opening.close_expired_job_openings",
 		"hrms.telemetry.capture_daily_attendance_pulse",
 	],
@@ -400,14 +418,14 @@ ignore_links_on_delete = ["PWA Notification"]
 
 company_data_to_be_ignored = [
 	"Salary Component Account",
+	"Expense Claim Account",
 	"Salary Structure",
 	"Salary Structure Assignment",
 	"Payroll Period",
 	"Income Tax Slab",
 	"Leave Period",
 	"Leave Policy Assignment",
-	"Employee Onboarding Template",
-	"Employee Separation Template",
+	"Employee Boarding Template",
 ]
 
 # List of apps whose translatable strings should be excluded from this app's translations.
@@ -416,3 +434,7 @@ employee_holiday_list = ["hrms.utils.holiday_list.get_holiday_list_for_employee"
 export_python_type_annotations = True
 require_type_annotated_api_methods = True
 repost_allowed_doctypes = ["Expense Claim"]
+
+# Expose method source code through the API discovery endpoints. Safe for open
+# source apps and helps API clients understand what a method does.
+expose_discovery_source = True

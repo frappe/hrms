@@ -35,46 +35,40 @@ class ShiftSchedule(Document):
 		for d in to_be_deleted:
 			self.remove(d)
 
-	def get_shift_assignment_dates(self, start_date: str, end_date: str | None = None):
-		"""Yield the date ranges created for this schedule, including its rotation gaps."""
-		gap = {
-			"Every Week": 0,
-			"Every 2 Weeks": 1,
-			"Every 3 Weeks": 2,
-			"Every 4 Weeks": 3,
+	def get_shift_assignment_dates(
+		self, start_date: str, end_date: str | None = None, cycle_start: str | None = None
+	):
+		"""Yield the date ranges created for this schedule, including its rotation gaps.
+
+		`cycle_start` is the first date of the rotation, so that shifts created later
+		stay in the same rotation; it defaults to `start_date`.
+		"""
+		weeks_in_cycle = {
+			"Every Week": 1,
+			"Every 2 Weeks": 2,
+			"Every 3 Weeks": 3,
+			"Every 4 Weeks": 4,
 		}[self.frequency]
 
-		start_date = getdate(start_date)
-		date = start_date
+		date = getdate(start_date)
+		end_date = getdate(end_date) if end_date else add_days(date, 90)
+		cycle_start = getdate(cycle_start) if cycle_start else date
 		individual_assignment_start = None
-		week_end_day = get_weekday(getdate(add_days(start_date, -1)))
 		repeat_on_days = [day.day for day in self.repeat_on_days]
 
-		if not end_date:
-			end_date = add_days(start_date, 90)
-		else:
-			end_date = getdate(end_date)
-
 		while date <= end_date:
-			weekday = get_weekday(getdate(date))
-			if weekday in repeat_on_days:
+			is_on_week = ((date - cycle_start).days // 7) % weeks_in_cycle == 0
+			if is_on_week and get_weekday(date) in repeat_on_days:
 				if not individual_assignment_start:
 					individual_assignment_start = date
-				if date == end_date:
-					yield individual_assignment_start, date
-					individual_assignment_start = None
-
 			elif individual_assignment_start:
 				yield individual_assignment_start, add_days(date, -1)
 				individual_assignment_start = None
 
-			if weekday == week_end_day and gap:
-				if individual_assignment_start:
-					yield individual_assignment_start, date
-					individual_assignment_start = None
-				date = add_days(date, 7 * gap)
-
 			date = add_days(date, 1)
+
+		if individual_assignment_start:
+			yield individual_assignment_start, end_date
 
 
 def get_or_insert_shift_schedule(shift_type: str, frequency: str, repeat_on_days: list[str]) -> str:
@@ -90,6 +84,7 @@ def get_or_insert_shift_schedule(shift_type: str, frequency: str, repeat_on_days
 		if sorted(repeat_on_days) == sorted(shift_schedule_days):
 			return shift_schedule.name
 
+	frappe.has_permission("Shift Schedule", "create", throw=True)
 	doc = frappe.get_doc(
 		{
 			"doctype": "Shift Schedule",
@@ -98,6 +93,8 @@ def get_or_insert_shift_schedule(shift_type: str, frequency: str, repeat_on_days
 			"frequency": frequency,
 			"repeat_on_days": [{"day": day} for day in repeat_on_days],
 		}
-	).insert()
+	)
+	doc.flags.ignore_permissions = True
+	doc.insert()
 	doc.submit()
 	return doc.name

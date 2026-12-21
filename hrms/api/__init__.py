@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model import get_permitted_fields
+from frappe.model.meta import get_parent_dt
 from frappe.model.workflow import get_workflow_name
 from frappe.query_builder import Order
 from frappe.utils import add_days, date_diff, getdate, strip_html
@@ -31,7 +32,7 @@ SUPPORTED_FIELD_TYPES = [
 def get_current_user_info() -> dict:
 	current_user = frappe.session.user
 	user = frappe.db.get_value(
-		"User", current_user, ["name", "first_name", "full_name", "user_image"], as_dict=True
+		"User", current_user, ["name", "email", "first_name", "full_name", "user_image"], as_dict=True
 	)
 	user["roles"] = frappe.get_roles(current_user)
 
@@ -105,6 +106,7 @@ def get_hr_settings() -> dict:
 		allow_geolocation_tracking=settings.allow_geolocation_tracking,
 		prevent_self_leave_approval=settings.prevent_self_leave_approval,
 		enable_multi_currency_expense_claim=settings.enable_multi_currency_expense_claim,
+		emp_created_by=settings.emp_created_by,
 	)
 
 
@@ -128,6 +130,17 @@ def mark_all_notifications_as_read() -> None:
 	)
 
 
+@frappe.whitelist(methods=["POST"])
+def mark_notification_as_read(name: int | str) -> None:
+	frappe.db.set_value(
+		"PWA Notification",
+		{"name": name, "to_user": frappe.session.user},
+		"read",
+		1,
+		update_modified=False,
+	)
+
+
 @frappe.whitelist()
 def are_push_notifications_enabled() -> bool:
 	try:
@@ -140,6 +153,9 @@ def are_push_notifications_enabled() -> bool:
 # Attendance
 @frappe.whitelist()
 def get_attendance_calendar_events(from_date: str, to_date: str) -> dict[str, str]:
+	from hrms.hr.utils import validate_date_range_length
+
+	validate_date_range_length(from_date, to_date)
 	employee = get_current_employee()
 	holidays = get_holidays_for_calendar(employee, from_date, to_date)
 	attendance = get_attendance_for_calendar(employee, from_date, to_date)
@@ -271,7 +287,14 @@ def get_filters(
 				"Leave Application": "leave_approver",
 				"Expense Claim": "expense_approver",
 			}
-			filters.status = "Open" if doctype == "Leave Application" else "Draft"
+			# an approved or rejected request stays a draft until the approver submits it
+			draft_statuses = {
+				"Shift Request": ["Draft", "Approved", "Rejected"],
+				"Leave Application": ["Open", "Approved", "Rejected"],
+				# its approval is tracked in approval_status, a draft's status is always Draft
+				"Expense Claim": ["Draft"],
+			}
+			filters.status = ("in", draft_statuses[doctype])
 			if approver_id:
 				filters[approver_field_map[doctype]] = approver_id
 	else:
@@ -293,7 +316,6 @@ def get_shift_request_approvers(employee: str) -> str | list[str]:
 
 	department_approvers = []
 	if department:
-		frappe.has_permission("Department", "read", department, throw=True)
 		department_approvers = get_department_approvers(department, "shift_request_approver")
 		if not shift_request_approver:
 			shift_request_approver = frappe.db.get_value(
@@ -302,13 +324,20 @@ def get_shift_request_approvers(employee: str) -> str | list[str]:
 				"approver",
 			)
 
-	shift_request_approver_name = frappe.db.get_value("User", shift_request_approver, "full_name", cache=True)
+	shift_request_approver_name, shift_request_approver_email = frappe.db.get_value(
+		"User", shift_request_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 
 	if shift_request_approver and shift_request_approver not in [
 		approver.name for approver in department_approvers
 	]:
 		department_approvers.insert(
-			0, {"name": shift_request_approver, "full_name": shift_request_approver_name}
+			0,
+			{
+				"name": shift_request_approver,
+				"full_name": shift_request_approver_name,
+				"email": shift_request_approver_email,
+			},
 		)
 
 	return department_approvers
@@ -356,6 +385,7 @@ def get_leave_applications(
 		"employee_name",
 		"leave_type",
 		"status",
+		"docstatus",
 		"from_date",
 		"to_date",
 		"half_day",
@@ -416,11 +446,11 @@ def get_leave_balance_map() -> dict[str, dict[str, float]]:
 
 @frappe.whitelist()
 def get_holidays_for_employee(employee: str) -> list[dict]:
+	frappe.has_permission("Employee", "read", employee, throw=True)
+
 	holiday_list = get_holiday_list_for_employee(employee, raise_exception=False)
 	if not holiday_list:
 		return []
-
-	frappe.has_permission("Holiday List", "read", holiday_list, throw=True)
 
 	Holiday = frappe.qb.DocType("Holiday")
 	holidays = (
@@ -446,18 +476,21 @@ def get_leave_approval_details(employee: str) -> dict:
 	)
 
 	if not leave_approver and department:
-		frappe.has_permission("Department", "read", department, throw=True)
 		leave_approver = frappe.db.get_value(
 			"Department Approver",
 			{"parent": department, "parentfield": "leave_approvers", "idx": 1},
 			"approver",
 		)
 
-	leave_approver_name = frappe.db.get_value("User", leave_approver, "full_name", cache=True)
+	leave_approver_name, leave_approver_email = frappe.db.get_value(
+		"User", leave_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "leave_approvers")
 
 	if leave_approver and leave_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": leave_approver, "full_name": leave_approver_name})
+		department_approvers.append(
+			{"name": leave_approver, "full_name": leave_approver_name, "email": leave_approver_email}
+		)
 
 	return dict(
 		leave_approver=leave_approver,
@@ -490,7 +523,7 @@ def get_department_approvers(department: str, parentfield: str) -> list[str]:
 		frappe.qb.from_(User)
 		.join(Approver)
 		.on(Approver.approver == User.name)
-		.select(User.name.as_("name"), User.full_name.as_("full_name"))
+		.select(User.name.as_("name"), User.full_name.as_("full_name"), User.email.as_("email"))
 		.where((Approver.parent.isin(departments)) & (Approver.parentfield == parentfield))
 	).run(as_dict=True)
 
@@ -559,60 +592,42 @@ def get_expense_claims(
 def get_expense_claim_summary() -> dict:
 	employee = get_current_employee()
 
-	from frappe.query_builder.functions import Sum
+	from frappe.query_builder.functions import IfNull, Sum
 
 	Claim = frappe.qb.DocType("Expense Claim")
+	company = frappe.db.get_value("Employee", employee, "company")
 
-	pending_claims_case = (
-		frappe.qb.terms.Case().when(Claim.approval_status == "Draft", Claim.total_claimed_amount).else_(0)
-	)
-	sum_pending_claims = Sum(pending_claims_case).as_("total_pending_amount")
-
-	approved_claims_case = (
-		frappe.qb.terms.Case()
-		.when(Claim.approval_status == "Approved", Claim.total_sanctioned_amount)
-		.else_(0)
-	)
-	sum_approved_claims = Sum(approved_claims_case).as_("total_approved_amount")
-
-	approved_total_claimed_case = (
-		frappe.qb.terms.Case().when(Claim.approval_status == "Approved", Claim.total_claimed_amount).else_(0)
-	)
-	sum_approved_total_claimed = Sum(approved_total_claimed_case).as_("total_claimed_in_approved")
-
-	rejected_claims_case = (
-		frappe.qb.terms.Case().when(Claim.approval_status == "Rejected", Claim.total_claimed_amount).else_(0)
-	)
-	sum_rejected_claims = Sum(rejected_claims_case).as_("total_rejected_amount")
+	def sum_for(approval_status, field):
+		return IfNull(
+			Sum(frappe.qb.terms.Case().when(Claim.approval_status == approval_status, field).else_(0)), 0
+		)
 
 	summary = (
 		frappe.qb.from_(Claim)
 		.select(
-			sum_pending_claims,
-			sum_approved_claims,
-			sum_rejected_claims,
-			sum_approved_total_claimed,
-			Claim.company,
+			sum_for("Draft", Claim.base_total_claimed_amount).as_("total_pending_amount"),
+			sum_for("Approved", Claim.base_total_sanctioned_amount).as_("total_approved_amount"),
+			sum_for("Rejected", Claim.base_total_claimed_amount).as_("total_rejected_amount"),
+			sum_for("Approved", Claim.base_total_claimed_amount).as_("total_claimed_in_approved"),
 		)
-		.where((Claim.docstatus != 2) & (Claim.employee == employee))
+		.where((Claim.docstatus != 2) & (Claim.employee == employee) & (Claim.company == company))
 	).run(as_dict=True)[0]
 
-	currency = frappe.db.get_value("Company", summary.company, "default_currency")
-	summary["currency"] = currency
+	summary["company"] = company
+	summary["currency"] = frappe.db.get_value("Company", company, "default_currency")
 
 	return summary
 
 
 @frappe.whitelist()
 def get_expense_type_description(expense_type: str) -> str:
+	frappe.has_permission("Expense Claim Type", "read", throw=True)
 	return frappe.db.get_value("Expense Claim Type", expense_type, "description")
 
 
 @frappe.whitelist()
 def get_expense_claim_types() -> list[dict]:
-	ClaimType = frappe.qb.DocType("Expense Claim Type")
-
-	return (frappe.qb.from_(ClaimType).select(ClaimType.name, ClaimType.description)).run(as_dict=True)
+	return frappe.get_list("Expense Claim Type", fields=["name", "description"])
 
 
 @frappe.whitelist()
@@ -625,18 +640,21 @@ def get_expense_approval_details(employee: str) -> dict:
 	)
 
 	if not expense_approver and department:
-		frappe.has_permission("Department", "read", department, throw=True)
 		expense_approver = frappe.db.get_value(
 			"Department Approver",
 			{"parent": department, "parentfield": "expense_approvers", "idx": 1},
 			"approver",
 		)
 
-	expense_approver_name = frappe.db.get_value("User", expense_approver, "full_name", cache=True)
+	expense_approver_name, expense_approver_email = frappe.db.get_value(
+		"User", expense_approver, ["full_name", "email"], cache=True
+	) or (None, None)
 	department_approvers = get_department_approvers(department, "expense_approvers")
 
 	if expense_approver and expense_approver not in [approver.name for approver in department_approvers]:
-		department_approvers.append({"name": expense_approver, "full_name": expense_approver_name})
+		department_approvers.append(
+			{"name": expense_approver, "full_name": expense_approver_name, "email": expense_approver_email}
+		)
 
 	return dict(
 		expense_approver=expense_approver,
@@ -712,7 +730,9 @@ def get_company_cost_center_and_expense_account(company: str) -> dict:
 # Form View APIs
 @frappe.whitelist()
 def get_doctype_fields(doctype: str) -> list[dict]:
-	fields = frappe.get_meta(doctype).fields
+	meta = frappe.get_meta(doctype)
+	frappe.has_permission(get_parent_dt(doctype) if meta.istable else doctype, "read", throw=True)
+	fields = meta.fields
 	return [
 		field
 		for field in fields
@@ -749,23 +769,23 @@ def upload_base64_file(
 
 	from frappe.handler import ALLOWED_MIMETYPES
 
+	frappe.has_permission(dt, "write", dn, throw=True)
+
 	decoded_content = base64.b64decode(content)
 	content_type = guess_type(filename)[0]
 	if content_type not in ALLOWED_MIMETYPES:
 		frappe.throw(_("You can only upload JPG, PNG, PDF, TXT or Microsoft documents."))
 
+	file_content = decoded_content
 	if content_type.startswith("image/jpeg"):
-		# transpose the image according to the orientation tag, and remove the orientation data
 		with Image.open(io.BytesIO(decoded_content)) as image:
-			transpose_img = ImageOps.exif_transpose(image)
-			# convert the image back to bytes
-			file_content = io.BytesIO()
-			transpose_img.save(file_content, format="JPEG")
-			file_content = file_content.getvalue()
-	else:
-		file_content = decoded_content
-
-	frappe.has_permission(dt, "write", dn, throw=True)
+			if image.width * image.height <= Image.MAX_IMAGE_PIXELS:
+				# transpose the image according to the orientation tag, and remove the orientation data
+				transpose_img = ImageOps.exif_transpose(image)
+				# convert the image back to bytes
+				file_content = io.BytesIO()
+				transpose_img.save(file_content, format="JPEG")
+				file_content = file_content.getvalue()
 
 	return frappe.get_doc(
 		{
@@ -813,6 +833,7 @@ def _download_pdf(doctype: str, docname: str) -> str:
 # Workflow
 @frappe.whitelist()
 def get_workflow(doctype: str) -> dict:
+	frappe.has_permission(doctype, "read", throw=True)
 	workflow = get_workflow_name(doctype)
 	if not workflow:
 		return frappe._dict()

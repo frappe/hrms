@@ -12,9 +12,6 @@ frappe.ui.form.on("Employee Advance", {
 		});
 
 		frm.set_query("advance_account", function () {
-			if (!frm.doc.employee) {
-				frappe.msgprint(__("Please select employee first"));
-			}
 			return {
 				filters: {
 					root_type: "Asset",
@@ -28,6 +25,15 @@ frappe.ui.form.on("Employee Advance", {
 	},
 
 	refresh: function (frm) {
+		// exclude amount already scheduled for return via Additional Salary but not yet processed
+		const unclaimed_amount = flt(
+			flt(frm.doc.paid_amount) -
+				flt(frm.doc.claimed_amount) -
+				flt(frm.doc.return_amount) -
+				flt(frm.doc.__onload?.pending_scheduled_return),
+			precision("paid_amount"),
+		);
+
 		if (
 			frm.doc.docstatus === 1 &&
 			flt(frm.doc.paid_amount) < flt(frm.doc.advance_amount) &&
@@ -45,7 +51,7 @@ frappe.ui.form.on("Employee Advance", {
 
 		if (
 			frm.doc.docstatus === 1 &&
-			flt(frm.doc.claimed_amount) < flt(frm.doc.paid_amount) - flt(frm.doc.return_amount) &&
+			unclaimed_amount > 0 &&
 			frappe.model.can_create("Expense Claim")
 		) {
 			frm.add_custom_button(
@@ -58,10 +64,7 @@ frappe.ui.form.on("Employee Advance", {
 		}
 		frm.trigger("update_fields_label");
 
-		if (
-			frm.doc.docstatus === 1 &&
-			flt(frm.doc.claimed_amount) < flt(frm.doc.paid_amount) - flt(frm.doc.return_amount)
-		) {
+		if (frm.doc.docstatus === 1 && unclaimed_amount > 0) {
 			if (
 				frm.doc.repay_unclaimed_amount_from_salary == 0 &&
 				frappe.model.can_create("Journal Entry")
@@ -167,7 +170,9 @@ frappe.ui.form.on("Employee Advance", {
 						employee: frm.doc.employee,
 						company: frm.doc.company,
 						employee_advance_name: frm.doc.name,
-						return_amount: flt(frm.doc.paid_amount - frm.doc.claimed_amount),
+						return_amount: flt(
+							frm.doc.paid_amount - frm.doc.claimed_amount - frm.doc.return_amount,
+						),
 						advance_account: frm.doc.advance_account,
 						mode_of_payment: frm.doc.mode_of_payment,
 						currency: frm.doc.currency,

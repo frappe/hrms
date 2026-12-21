@@ -62,10 +62,10 @@ frappe.ui.form.on("Interview", {
 			const button = frm.add_custom_button(__("Submit Feedback"), () => {
 				frm.trigger("submit_feedback");
 			});
-			button
-				.prop("disabled", true)
-				.attr("title", __("Only interviewers can submit feedback"))
-				.tooltip({ delay: { show: 600, hide: 100 }, trigger: "hover" });
+			button.prop("disabled", true).wrap("<span>");
+			frappe.ui.tooltip(button.parent(), {
+				text: __("Only interviewers can submit feedback"),
+			});
 		}
 	},
 
@@ -259,7 +259,10 @@ frappe.ui.form.on("Interview", {
 		frappe.require("interview.bundle.js", () => {
 			const wrapper = $(frm.fields_dict.feedback_html.wrapper);
 			const feedback_html = frappe.render_template("interview_feedback", {
-				feedbacks: frm.feedback,
+				feedbacks: frm.feedback.map((feedback) => ({
+					...feedback,
+					feedback: frappe.utils.escape_html(feedback.feedback),
+				})),
 				average_rating: flt(frm.doc.average_rating * 5, 2),
 				reviews_per_rating: frm.reviews_per_rating,
 				skills_average_rating: frm.skills_average_rating,
