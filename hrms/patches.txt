@@ -83,3 +83,4 @@ hrms.patches.v16_0.set_default_salary_slip_print_format
 hrms.patches.v16_0.restrict_employee_ctc
 hrms.patches.v16_0.set_appraisal_dates_from_cycle
 hrms.patches.v16_0.add_training_event_permission_for_ess
+hrms.patches.v16_0.set_ssa_component_amount_basis

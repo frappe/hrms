@@ -5,15 +5,27 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, date_diff, flt, get_first_day, get_last_day, get_link_to_form, getdate, nowdate
+from frappe.utils import (
+	cint,
+	date_diff,
+	flt,
+	fmt_money,
+	get_first_day,
+	get_last_day,
+	get_link_to_form,
+	getdate,
+	nowdate,
+)
 
 import hrms
 from hrms.payroll.doctype.payroll_period.payroll_period import get_payroll_period
 from hrms.payroll.doctype.salary_structure.salary_structure import validate_max_benefit_for_flexible_benefit
 from hrms.payroll.utils import (
 	COMPONENT_EVAL_GLOBALS,
+	CTC_SOLVER_TOLERANCE,
 	_safe_eval,
 	get_component_eval_context,
+	resolve_base_for_ctc,
 	sanitize_expression,
 	throw_error_message,
 )
@@ -64,6 +76,7 @@ class SalaryStructureAssignment(Document):
 		amended_from: DF.Link | None
 		annual_gross_earning: DF.Currency
 		base: DF.Currency
+		calculate_component_amount_from: DF.Literal["Base and Variable", "CTC"]
 		company: DF.Link
 		ctc: DF.Currency
 		currency: DF.Link
@@ -101,10 +114,26 @@ class SalaryStructureAssignment(Document):
 		self.validate_cost_centers()
 		self.validate_opening_entries()
 		self.warn_about_missing_opening_entries()
-		self.calculate_ctc_and_gross()
+		self.set_compensation()
+
+	def before_update_after_submit(self):
+		self.validate_ctc_unchanged()
 
 	def on_update_after_submit(self):
 		self.validate_cost_centers()
+
+	def validate_ctc_unchanged(self):
+		previous = self.get_doc_before_save()
+		if previous and flt(previous.ctc) != flt(self.ctc):
+			frappe.throw(
+				_(
+					"Total Cost To Company (CTC) cannot be changed from {0} to {1} after submission. Cancel and amend the assignment instead."
+				).format(
+					frappe.bold(fmt_money(previous.ctc, currency=self.currency)),
+					frappe.bold(fmt_money(self.ctc, currency=self.currency)),
+				),
+				title=_("CTC Cannot Be Changed"),
+			)
 
 	def validate_dates(self):
 		joining_date, relieving_date = frappe.db.get_value(
@@ -397,6 +426,34 @@ class SalaryStructureAssignment(Document):
 			hour_rate=flt(ss.hour_rate),
 			timesheet_component=ss.salary_component,
 		)
+
+	def set_compensation(self) -> None:
+		if self.calculate_component_amount_from == "CTC" and flt(self.ctc) <= 0:
+			frappe.throw(
+				_("Set the Total Cost To Company (CTC) to calculate component amounts from it"),
+				title=_("Missing CTC"),
+			)
+
+		ctc_adjusted = self.set_base_from_ctc()
+		self.calculate_ctc_and_gross()
+
+		if ctc_adjusted:
+			frappe.msgprint(
+				_("CTC set to {0}, the closest this salary structure can produce.").format(
+					fmt_money(self.ctc, currency=self.currency)
+				),
+				indicator="orange",
+				alert=True,
+			)
+
+	def set_base_from_ctc(self) -> bool:
+		if self.calculate_component_amount_from != "CTC" or not self.salary_structure or flt(self.ctc) <= 0:
+			return False
+
+		target_ctc = flt(self.ctc)
+		self.base, achieved_ctc = resolve_base_for_ctc(self, flt(self.base), target_ctc)
+
+		return abs(achieved_ctc - target_ctc) > CTC_SOLVER_TOLERANCE
 
 	def calculate_ctc_and_gross(self) -> None:
 		if not self.salary_structure:
@@ -709,3 +766,27 @@ def get_tax_component(salary_structure: str) -> str | None:
 		if cint(d.variable_based_on_taxable_salary) and not d.formula and not flt(d.amount):
 			return d.salary_component
 	return None
+
+
+@frappe.whitelist()
+def get_compensation(assignment: str | dict) -> dict:
+	frappe.has_permission("Salary Structure Assignment", "write", throw=True)
+
+	assignment = frappe.parse_json(assignment)
+	assignment["doctype"] = "Salary Structure Assignment"
+
+	if assignment.get("salary_structure"):
+		frappe.has_permission("Salary Structure", doc=assignment["salary_structure"], throw=True)
+
+	assignment = frappe.get_doc(assignment)
+	assignment.check_permission("write")
+
+	ctc_adjusted = assignment.set_base_from_ctc()
+	assignment.calculate_ctc_and_gross()
+
+	return {
+		"base": assignment.base,
+		"ctc": assignment.ctc,
+		"annual_gross_earning": assignment.annual_gross_earning,
+		"ctc_adjusted": ctc_adjusted,
+	}
