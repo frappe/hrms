@@ -65,7 +65,9 @@ def get_holidays_in_ranges(
 
 
 def get_holidays_in_ranges_map(
-	holiday_list_ranges_map: dict[str, list[dict]], skip_weekly_offs: bool = False
+	holiday_list_ranges_map: dict[str, list[dict]],
+	skip_weekly_offs: bool = False,
+	skip_half_days: bool = False,
 ) -> dict[str, list[frappe._dict]]:
 	"""
 	Fetches holidays for many keys (usually employees) in a single query, each restricted to its own
@@ -96,6 +98,8 @@ def get_holidays_in_ranges_map(
 	)
 	if skip_weekly_offs:
 		query = query.where(Holiday.weekly_off == 0)
+	if skip_half_days:
+		query = query.where(Holiday.is_half_day == 0)
 
 	holidays_by_list = {}
 	for holiday in query.run(as_dict=True):
@@ -167,6 +171,8 @@ def get_holiday_list_ranges_for_employees(
 		ranges = fill_uncovered_dates_with_assigned_holiday_list(
 			ranges, assignments.get(employee, []), assignments.get(company, []), start_date, end_date
 		)
+		if not ranges and (default_holiday_list := get_company_default_holiday_list(company)):
+			ranges = [frappe._dict(holiday_list=default_holiday_list, from_date=start_date, to_date=end_date)]
 
 		if ranges:
 			employee_holiday_list_ranges[employee] = ranges
@@ -268,6 +274,12 @@ def get_holiday_list_for_employee(
 	)
 
 	if not assignment:
+		if default_holiday_list := get_company_default_holiday_list(company):
+			return (
+				frappe._dict(holiday_list=default_holiday_list, from_date=None)
+				if as_dict
+				else default_holiday_list
+			)
 		if raise_exception:
 			throw_no_holiday_list_assigned(employee, company, as_on)
 		return None
@@ -276,6 +288,10 @@ def get_holiday_list_for_employee(
 		return frappe._dict(holiday_list=assignment.holiday_list, from_date=assignment.from_date)
 
 	return assignment.holiday_list
+
+
+def get_company_default_holiday_list(company: str | None) -> str | None:
+	return frappe.get_cached_value("Company", company, "default_holiday_list") if company else None
 
 
 def throw_no_holiday_list_assigned(employee: str, company: str, as_on: date):

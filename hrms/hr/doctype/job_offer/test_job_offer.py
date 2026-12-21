@@ -4,13 +4,13 @@
 import frappe
 from frappe.utils import add_days, get_weekday, getdate, nowdate
 
-from erpnext.setup.doctype.designation.test_designation import create_designation
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.job_applicant.job_applicant import get_applicant_to_hire_percentage
 from hrms.hr.doctype.job_offer.job_offer import (
 	compute_compensation,
 	copy_regional_config,
+	create_employee_onboarding,
 	get_holiday_summary,
 	get_leave_allocations,
 	get_offer_acceptance_rate,
@@ -26,7 +26,7 @@ from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignmen
 from hrms.payroll.doctype.salary_structure_assignment.test_salary_structure_assignment import (
 	_make_component,
 )
-from hrms.tests.test_utils import create_job_applicant
+from hrms.tests.test_utils import create_designation, create_job_applicant
 from hrms.tests.utils import HRMSTestSuite
 
 TAKE_HOME = "Take Home* (Income Tax applicable as per IT Act)"
@@ -70,6 +70,42 @@ class TestJobOffer(HRMSTestSuite):
 		job_applicant.reload()
 		self.assertEqual(job_applicant.status, "Rejected")
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 1)
+
+	def test_cancel_resets_offer_and_applicant_status(self):
+		job_applicant = create_job_applicant(email_id="test_job_offer_cancel@example.com")
+		job_offer = create_job_offer(job_applicant=job_applicant.name)
+		job_offer.submit()
+		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Accepted")
+
+		job_offer.cancel()
+
+		self.assertEqual(frappe.db.get_value("Job Offer", job_offer.name, "status"), "Cancelled")
+		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Open")
+
+	def test_rejected_job_offers_do_not_use_vacancies(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 1)
+		create_staffing_plan(
+			name="Test Rejected Offers",
+			staffing_details=[
+				{"designation": "UX Designer", "vacancies": 1, "estimated_cost_per_position": 5000}
+			],
+			company="_Test Company",
+		)
+		job_applicant = create_job_applicant(email_id="test_rejected_offer_vacancy@example.com")
+		create_job_offer(
+			job_applicant=job_applicant.name, designation="UX Designer", status="Rejected"
+		).submit()
+
+		another_applicant = create_job_applicant(email_id="test_offer_after_rejection@example.com")
+		job_offer = create_job_offer(job_applicant=another_applicant.name, designation="UX Designer")
+		job_offer.submit()
+		self.assertEqual(job_offer.docstatus, 1)
+
+		third_applicant = create_job_applicant(email_id="test_offer_without_vacancy@example.com")
+		self.assertRaises(
+			frappe.ValidationError,
+			create_job_offer(job_applicant=third_applicant.name, designation="UX Designer").insert,
+		)
 
 	def test_recruitment_metrics(self):
 		job_applicant1 = create_job_applicant(email_id="test_job_applicant1@example.com")
@@ -199,6 +235,44 @@ class TestJobOffer(HRMSTestSuite):
 
 		job_offer.run_method("onload")
 		self.assertEqual(job_offer.get_onload("employee"), employee.name)
+
+	def test_create_employee_onboarding_keeps_offer_joining_date(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		joining = add_days(nowdate(), 10)
+		job_offer = create_job_offer(
+			applicant_name="Onboarding Candidate",
+			applicant_email="onboarding_candidate@example.com",
+			status="Accepted",
+			date_of_joining=joining,
+		)
+		job_offer.submit()
+
+		name = create_employee_onboarding(
+			job_offer.name, boarding_begins_on=nowdate(), date_of_joining=add_days(nowdate(), 30)
+		)
+
+		onboarding = frappe.get_doc("Employee Onboarding", name)
+		self.assertEqual(onboarding.job_offer, job_offer.name)
+		self.assertEqual(onboarding.employee_name, "Onboarding Candidate")
+		self.assertEqual(getdate(onboarding.boarding_begins_on), getdate(nowdate()))
+		self.assertEqual(getdate(onboarding.date_of_joining), getdate(joining))
+
+	def test_create_employee_onboarding_fills_missing_joining_date(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_offer = create_job_offer(
+			applicant_name="Undated Candidate",
+			applicant_email="undated_candidate@example.com",
+			status="Accepted",
+		)
+		job_offer.submit()
+
+		joining = add_days(nowdate(), 5)
+		name = create_employee_onboarding(
+			job_offer.name, boarding_begins_on=nowdate(), date_of_joining=joining
+		)
+
+		onboarding = frappe.get_doc("Employee Onboarding", name)
+		self.assertEqual(getdate(onboarding.date_of_joining), getdate(joining))
 
 	def test_onload_employee_ignores_unrelated_offers(self):
 		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)

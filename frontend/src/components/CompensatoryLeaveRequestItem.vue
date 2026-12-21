@@ -11,9 +11,9 @@
 					{{ __(props.doc.leave_type, null, "Leave Type") }}
 				</div>
 				<div class="text-xs font-normal text-gray-500">
-					<span>{{ workDates }}</span>
+					<bdi>{{ workDates }}</bdi>
 					<span class="whitespace-pre"> &middot; </span>
-					<span class="whitespace-nowrap">{{ __("{0}d", [totalDays]) }}</span>
+					<bdi class="whitespace-nowrap">{{ __("{0}d", [totalDays]) }}</bdi>
 				</div>
 			</div>
 		</template>
@@ -29,6 +29,7 @@ import { computed, inject } from "vue"
 import { Badge, FeatherIcon } from "frappe-ui"
 import ListItem from "@/components/ListItem.vue"
 import LeaveIcon from "@/components/icons/LeaveIcon.vue"
+import { formatListDate } from "@/utils/dayjs"
 
 const props = defineProps({
 	doc: { type: Object, required: true },
@@ -38,10 +39,10 @@ const props = defineProps({
 const dayjs = inject("$dayjs")
 const __ = inject("$translate")
 const workDates = computed(() => {
-	const from = dayjs(props.doc.work_from_date).format("D MMM")
+	const from = formatListDate(props.doc.work_from_date)
 	return props.doc.work_from_date === props.doc.work_end_date
 		? from
-		: `${from} - ${dayjs(props.doc.work_end_date).format("D MMM")}`
+		: `${from} - ${formatListDate(props.doc.work_end_date)}`
 })
 const totalDays = computed(
 	() =>

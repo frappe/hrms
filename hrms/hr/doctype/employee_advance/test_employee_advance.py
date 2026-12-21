@@ -6,12 +6,12 @@ from frappe import _dict
 from frappe.utils import add_months, flt, get_last_day, nowdate
 
 import erpnext
-from erpnext.accounts.doctype.account.test_account import create_account
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.employee_advance.employee_advance import (
 	EmployeeAdvanceOverPayment,
 	create_return_through_additional_salary,
+	get_employee_advance_return,
 	get_same_currency_bank_cash_account,
 	make_return_entry,
 )
@@ -24,6 +24,7 @@ from hrms.payroll.doctype.payroll_entry.payroll_entry import get_start_end_dates
 from hrms.payroll.doctype.payroll_entry.test_payroll_entry import make_payroll_entry, setup_salary_structure
 from hrms.payroll.doctype.salary_component.test_salary_component import create_salary_component
 from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+from hrms.tests.test_utils import create_account
 from hrms.tests.utils import HRMSTestSuite, make_user
 
 
@@ -34,6 +35,7 @@ class TestEmployeeAdvance(HRMSTestSuite):
 		frappe.db.set_value("Account", "Employee Advances - _TC", "account_type", "Receivable")
 		frappe.db.set_value("Account", "_Test Employee Advance - _TC", "account_type", "Receivable")
 		frappe.db.set_value("Account", "Payroll Payable - _TC", "account_type", "Payable")
+		frappe.db.set_single_value("HR Settings", "expense_approver_mandatory_in_expense_claim", 0)
 
 	def test_paid_amount_and_status(self):
 		employee_name = make_employee("_T@employee.advance", "_Test Company")
@@ -628,6 +630,57 @@ class TestEmployeeAdvance(HRMSTestSuite):
 		advance.reload()
 		self.assertEqual(advance.status, "Cancelled")
 
+	def test_salary_deduction_excludes_amount_already_returned(self):
+		employee_name = make_employee("_T@employee.advance", "_Test Company")
+		advance = make_employee_advance(employee_name, {"repay_unclaimed_amount_from_salary": 1})
+		make_payment_entry(advance)
+		advance.reload()
+
+		entry = frappe.get_doc(
+			make_return_entry(
+				employee=advance.employee,
+				company=advance.company,
+				employee_advance_name=advance.name,
+				return_amount=400,
+				advance_account=advance.advance_account,
+				mode_of_payment=advance.mode_of_payment,
+				currency=advance.currency,
+			)
+		)
+		entry.insert()
+		entry.submit()
+		advance.reload()
+
+		create_salary_component("Advance Salary - Deduction", **{"type": "Deduction"})
+		make_salary_structure(
+			"Test Additional Salary for Advance Return",
+			"Monthly",
+			employee=employee_name,
+			company="_Test Company",
+		)
+		additional_salary = create_return_through_additional_salary(advance)
+		self.assertEqual(additional_salary.amount, 600)
+
+		additional_salary.salary_component = "Advance Salary - Deduction"
+		additional_salary.payroll_date = nowdate()
+		additional_salary.amount = 1000
+		self.assertRaises(frappe.ValidationError, additional_salary.insert)
+
+		additional_salary.amount = 600
+		additional_salary.insert()
+		additional_salary.submit()
+		self.assertEqual(get_employee_advance_return(advance.name)["total_return_scheduled"], 600)
+
+	def test_pending_amount_only_counts_same_company_and_currency(self):
+		employee_name = make_employee("_T@employee.advance", "_Test Company")
+		make_employee_advance(employee_name, {"advance_amount": 700})
+
+		advance_account = create_advance_account("Employee Advance (USD)", "USD")
+		usd_advance = make_employee_advance(
+			employee_name, {"currency": "USD", "advance_account": advance_account, "advance_amount": 50}
+		)
+		self.assertEqual(usd_advance.pending_amount, 0)
+
 	def test_return_entry_is_built_from_the_advance(self):
 		employee_name = make_employee("_T@employee.advance", "_Test Company")
 		advance = make_employee_advance(employee_name)
@@ -649,6 +702,38 @@ class TestEmployeeAdvance(HRMSTestSuite):
 		entry = make_return_entry(**args)
 		self.assertEqual(entry.company, "_Test Company")
 		self.assertEqual(entry.accounts[0].account, advance.advance_account)
+
+	def test_return_through_additional_salary_needs_read_access_to_the_advance(self):
+		employee_name = make_employee("_T@employee.advance", "_Test Company")
+		advance = make_employee_advance(employee_name)
+		make_payment_entry(advance)
+		doc = frappe.as_json({"name": advance.name, "paid_amount": 1000000})
+
+		with self.set_user(make_user("advance-desk-user@example.com", "Desk User")):
+			self.assertRaises(frappe.PermissionError, create_return_through_additional_salary, doc)
+
+		self.assertEqual(create_return_through_additional_salary(doc).ref_docname, advance.name)
+
+	def test_company_access_with_restricted_employee_advance_account(self):
+		"""Tests that account user permissions skip the company's default employee advance account"""
+		from frappe.core.doctype.user_permission.test_user_permission import create_user
+		from frappe.permissions import add_user_permission
+
+		user = create_user("test_advance_account_permission@example.com", "Accounts User").name
+		frappe.db.set_value(
+			"Company",
+			"_Test Company",
+			{
+				"default_employee_advance_account": "Employee Advances - _TC",
+				# erpnext account defaults that are also checked against account user permissions
+				"service_expense_account": None,
+				"default_inventory_account": None,
+			},
+		)
+		# the user is limited to an account other than the employee advance account
+		add_user_permission("Account", "Payroll Payable - _TC", user)
+
+		self.assertTrue(frappe.has_permission("Company", doc="_Test Company", user=user))
 
 
 def manual_journal_entry_for_advance(advance) -> dict:

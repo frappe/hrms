@@ -195,6 +195,8 @@ frappe.ui.form.on("Payroll Entry", {
 
 	add_bank_entry_button: function (frm) {
 		frm.call("has_bank_entries").then((r) => {
+			if (frm.is_dirty()) return;
+
 			if (!r.message.has_bank_entries) {
 				frm.add_custom_button(
 					__("Make Bank Entry"),
@@ -219,6 +221,12 @@ frappe.ui.form.on("Payroll Entry", {
 
 	setup: function (frm) {
 		frm.add_fetch("company", "cost_center", "cost_center");
+
+		// bank entries are made from the saved document, so hide the buttons until it is updated
+		$(frm.wrapper).on("dirty", () => {
+			frm.remove_custom_button(__("Make Bank Entry"));
+			frm.remove_custom_button(__("Release Withheld Salaries"));
+		});
 
 		frm.set_query("payment_account", function () {
 			var account_types = ["Bank", "Cash"];
@@ -464,28 +472,46 @@ const submit_salary_slip = function (frm) {
 };
 
 let make_bank_entry = function (frm, for_withheld_salaries = 0) {
-	const doc = frm.doc;
-	if (doc.payment_account) {
-		return frappe.call({
-			method: "run_doc_method",
-			args: {
-				method: "make_bank_entry",
-				dt: "Payroll Entry",
-				dn: frm.doc.name,
-				args: { for_withheld_salaries: for_withheld_salaries },
-			},
-			callback: function () {
-				frappe.set_route("List", "Journal Entry", {
-					"Journal Entry Account.reference_name": frm.doc.name,
-				});
-			},
-			freeze: true,
-			freeze_message: __("Creating Payment Entries......"),
-		});
-	} else {
-		frappe.msgprint(__("Payment Account is mandatory"));
-		frm.scroll_to_field("payment_account");
+	if (frm.doc.payment_account) {
+		return create_bank_entry(frm, for_withheld_salaries);
 	}
+
+	frappe.prompt(
+		{
+			label: __("Payment Account"),
+			fieldname: "payment_account",
+			fieldtype: "Link",
+			options: "Account",
+			reqd: 1,
+			get_query: frm.fields_dict.payment_account.get_query,
+		},
+		(values) => {
+			frm.set_value("payment_account", values.payment_account)
+				.then(() => frm.save("Update"))
+				.then(() => create_bank_entry(frm, for_withheld_salaries));
+		},
+		__("Select Payment Account"),
+		__("Make Bank Entry"),
+	);
+};
+
+let create_bank_entry = function (frm, for_withheld_salaries) {
+	return frappe.call({
+		method: "run_doc_method",
+		args: {
+			method: "make_bank_entry",
+			dt: "Payroll Entry",
+			dn: frm.doc.name,
+			args: { for_withheld_salaries: for_withheld_salaries },
+		},
+		callback: function () {
+			frappe.set_route("List", "Journal Entry", {
+				"Journal Entry Account.reference_name": frm.doc.name,
+			});
+		},
+		freeze: true,
+		freeze_message: __("Creating Payment Entries......"),
+	});
 };
 
 let render_employee_attendance = function (frm, data) {

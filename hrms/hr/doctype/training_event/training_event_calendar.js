@@ -10,5 +10,11 @@ frappe.views.calendar["Training Event"] = {
 		allDay: "allDay",
 	},
 	gantt: true,
+	gantt_statuses: {
+		field: "event_status",
+		done: ["Completed"],
+		stopped: ["Cancelled"],
+		never_late: true,
+	},
 	get_events_method: "frappe.desk.calendar.get_events",
 };
