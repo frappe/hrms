@@ -24,7 +24,7 @@ hrms.show_interviewer_names = async (control, ids) => {
 const TIME_FORMAT = "HH:mm:ss";
 const DEFAULT_DURATION_MINUTES = 30;
 
-/** "28 Oct · 3:00 PM": how an interview's date and start time read in the Hiring pipeline and its toasts. */
+/** "28 Oct · 3:00 PM": how an interview's date and start time read in the Hiring Pipeline and its toasts. */
 hrms.format_interview_time = (date, from_time) =>
 	[moment(date).format("D MMM"), from_time && moment(from_time, TIME_FORMAT).format("LT")]
 		.filter(Boolean)
@@ -203,7 +203,7 @@ function show_schedule_interview_dialog({ job_applicant, designation, on_schedul
 
 /**
  * Asks for a new date and time and moves the interview. Shared by the Interview form and the
- * Hiring pipeline. `interview` needs name, scheduled_on, from_time and to_time.
+ * Hiring Pipeline. `interview` needs name, scheduled_on, from_time and to_time.
  * @param {{interview: {name: string, scheduled_on: string, from_time: string, to_time: string}, on_rescheduled?: () => void}} opts
  */
 hrms.reschedule_interview = ({ interview, on_rescheduled }) => {
