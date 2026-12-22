@@ -8,6 +8,7 @@ from hrms.hr.doctype.attendance_request.test_attendance_request import get_emplo
 from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
 	create_holiday_list_assignment,
 )
+from hrms.hr.doctype.leave_allocation.leave_allocation import LessAllocationError
 from hrms.hr.doctype.leave_allocation.test_leave_allocation import create_leave_allocation
 from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
 from hrms.hr.doctype.leave_period.test_leave_period import create_leave_period
@@ -261,6 +262,41 @@ class TestCompensatoryLeaveRequest(HRMSTestSuite):
 		allocation.reload()
 		self.assertEqual(allocation.new_leaves_allocated, 10)
 		self.assertEqual(allocation.total_leaves_allocated, 15)
+
+	def test_cannot_cancel_request_after_leaves_are_used(self):
+		employee = get_employee()
+		work_date = add_days(today(), -1)
+		mark_attendance(employee, date=work_date)
+		request = get_compensatory_leave_request(employee.name, leave_date=work_date)
+		request.submit()
+
+		leave_application = frappe.get_doc(
+			doctype="Leave Application",
+			employee=employee.name,
+			leave_type=request.leave_type,
+			from_date=today(),
+			to_date=today(),
+			status="Approved",
+			company=employee.company,
+		).insert()
+		leave_application.submit()
+
+		# a failed request is rolled back as a whole, so do the same here
+		frappe.db.savepoint("cancel_request")
+		self.assertRaises(LessAllocationError, request.cancel)
+		frappe.db.rollback(save_point="cancel_request")
+
+		request.reload()
+		self.assertEqual(request.docstatus, 1)
+		self.assertEqual(get_leave_balance_on(employee.name, request.leave_type, today()), 0)
+		self.assertEqual(
+			frappe.db.get_value("Leave Allocation", request.leave_allocation, "new_leaves_allocated"), 1
+		)
+
+		# the request can be cancelled once the leave application is cancelled
+		leave_application.cancel()
+		request.cancel()
+		self.assertEqual(request.docstatus, 2)
 
 	def test_non_compensatory_leave_type(self):
 		employee = get_employee()
