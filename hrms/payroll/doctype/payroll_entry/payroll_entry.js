@@ -197,7 +197,7 @@ frappe.ui.form.on("Payroll Entry", {
 		frm.call("has_bank_entries").then((r) => {
 			if (frm.is_dirty()) return;
 
-			if (!r.message.has_bank_entries) {
+			if (!r.message.has_bank_entries && !r.message.all_salaries_withheld) {
 				frm.add_custom_button(
 					__("Make Bank Entry"),
 					function () {
