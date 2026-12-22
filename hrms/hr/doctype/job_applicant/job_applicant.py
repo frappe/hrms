@@ -139,11 +139,11 @@ class JobApplicant(Document):
 		if self.status in FOLLOWS_RECORDS_STATUSES:
 			frappe.throw(get_follows_records_messages()[self.status].format(name), title=_("Not Allowed"))
 
-		# leaving Rejected lands where the records put them
-		if previous_status != "Rejected":
-			frappe.throw(
-				get_stay_in_status_messages()[status_by_records].format(name), title=_("Not Allowed")
-			)
+		# leaving Rejected lands where the records put them; a status outside the options is left to
+		# the Select check
+		messages = get_stay_in_status_messages()
+		if previous_status != "Rejected" and status_by_records in messages:
+			frappe.throw(messages[status_by_records].format(name), title=_("Not Allowed"))
 
 	def reopen_interviews_when_moved_back(self):
 		"""Leaving Rejected, by any path, reopens the drafts a rejection closed."""
