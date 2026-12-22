@@ -492,12 +492,49 @@ def respond_to_offer(job_offer: str, key: str, answer: str) -> str:
 				"from_user": "Administrator",
 			},
 		)
+		email_offer_owner(offer, answer)
 	finally:
 		# nosemgrep: frappe-semgrep-rules.rules.security.frappe-setuser -- the share key checked above stands in for a login, restored in finally
 		frappe.set_user(previous_session.user)
 		frappe.local.session.update(previous_session)
 		frappe.local.form_dict = previous_form_dict
 	return answer
+
+
+def email_offer_owner(offer, answer):
+	"""Emails the person who made the offer: the candidate answered from the offer email, so the next
+	step is theirs, and the link opens the applicant on the Hiring Pipeline page."""
+	if offer.owner in ("Administrator", "Guest"):
+		return
+	recipient = frappe.db.get_value("User", {"name": offer.owner, "enabled": 1}, "email")
+	if not recipient:
+		return
+
+	name = escape_html(offer.applicant_name)
+	opening = frappe.db.get_value("Job Applicant", offer.job_applicant, "job_title")
+	status = "hired" if answer == "Accepted" else "rejected"
+	route = (
+		f"/desk/hiring/{opening}/{status}/{offer.job_applicant}"
+		if opening
+		else f"/desk/job-offer/{offer.name}"
+	)
+	if answer == "Accepted":
+		subject = _("{0} accepted the job offer").format(offer.applicant_name)
+		next_step = _("{0} is now hired. Start their onboarding when you are ready.").format(name)
+	else:
+		subject = _("{0} declined the job offer").format(offer.applicant_name)
+		next_step = _("{0} is now rejected with the reason Declined offer.").format(name)
+	answered = escape_html(_("{0} answered the offer from the offer email.").format(offer.applicant_name))
+	link = escape_html(get_url(route))
+	label = escape_html(_("Open in Hiring Pipeline"))
+	message = f"<p>{answered}</p><p>{next_step}</p><p><a href='{link}'>{label}</a></p>"
+	frappe.sendmail(
+		recipients=[recipient],
+		subject=subject,
+		message=message,
+		reference_doctype="Job Offer",
+		reference_name=offer.name,
+	)
 
 
 def update_job_applicant(status, job_applicant):

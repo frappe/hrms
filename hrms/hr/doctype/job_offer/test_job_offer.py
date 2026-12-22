@@ -1153,6 +1153,17 @@ class TestJobOfferResponseLink(HRMSTestSuite):
 			)
 		)
 
+	def test_offer_owner_is_emailed_the_answer(self):
+		offer = self.make_sent_offer("owner_email")
+		owner = make_user("offer_owner@example.com")
+		offer.db_set("owner", owner)
+		self.respond_as_guest(offer, self.get_key(offer), "Accepted")
+
+		email = frappe.get_last_doc(
+			"Email Queue", filters={"reference_doctype": "Job Offer", "reference_name": offer.name}
+		)
+		self.assertEqual([row.recipient for row in email.recipients], [owner])
+
 	def test_candidate_declines_from_the_link(self):
 		offer = self.make_sent_offer("decline")
 		self.respond_as_guest(offer, self.get_key(offer), "Rejected")
