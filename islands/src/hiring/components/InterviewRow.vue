@@ -209,15 +209,15 @@ const options = computed(() => {
 			</div>
 			<div class="mt-0.5 truncate text-xs text-ink-gray-5">{{ subtitle }}</div>
 		</button>
+		<Badge :label="badge.label" :theme="badge.theme" />
 		<Dropdown v-if="options" :options="options" align="end">
 			<Button
 				size="xs"
-				:label="badge.label"
-				icon-right="lucide-chevron-down"
+				variant="ghost"
+				icon="lucide-ellipsis"
 				:loading="busy"
-				:aria-label="__('{0} status: {1}', [interview.interview_type, badge.label])"
+				:aria-label="__('Change the {0} status', [interview.interview_type])"
 			/>
 		</Dropdown>
-		<Badge v-else :label="badge.label" :theme="badge.theme" />
 	</div>
 </template>

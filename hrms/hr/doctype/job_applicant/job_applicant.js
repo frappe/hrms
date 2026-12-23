@@ -226,7 +226,7 @@ frappe.ui.form.on("Job Applicant", {
 				if (data.fact) parts.push(frappe.utils.escape_html(data.fact));
 				const route = hrms.hiring.get_pipeline_route(
 					frm.doc.job_title,
-					data.stage,
+					data.status,
 					frm.doc.name,
 				);
 				const href = frappe.router.make_url(route);
