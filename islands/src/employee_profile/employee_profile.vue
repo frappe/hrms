@@ -510,7 +510,7 @@ function open_profile(id) {
 							@open_chart="frappe.set_route('organizational-chart')"
 						>
 							<template #leave>
-								<Badge theme="blue" :label="leave_label(profile.card.leave)">
+								<Badge theme="amber" :label="leave_label(profile.card.leave)">
 									<template #prefix>
 										<span class="lucide-tree-palm size-3" aria-hidden="true" />
 									</template>
