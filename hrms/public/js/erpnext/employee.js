@@ -29,8 +29,8 @@ frappe.ui.form.on("Employee", {
 		frm.set_df_property("holiday_list", "hidden", 1);
 
 		// hide naming series field based on hr settings
-		frappe.db.get_single_value("HR Settings", "emp_created_by").then((value) => {
-			frm.toggle_display("naming_series", value === "Naming Series");
+		frappe.xcall("hrms.api.get_hr_settings").then(({ emp_created_by }) => {
+			frm.toggle_display("naming_series", emp_created_by === "Naming Series");
 		});
 
 		frm.trigger("add_assignment_actions");

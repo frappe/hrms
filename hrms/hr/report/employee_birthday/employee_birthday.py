@@ -4,17 +4,16 @@
 
 import frappe
 from frappe import _
-from frappe.query_builder import Criterion
 from frappe.query_builder.functions import Extract
-
-from erpnext.accounts.utils import build_qb_match_conditions
 
 
 def execute(filters=None):
 	if not filters:
 		filters = {}
-	if not filters["company"]:
+	if not filters.get("company"):
 		frappe.throw(_("{0} is mandatory").format(_("Company")))
+	if not filters.get("month"):
+		frappe.throw(_("{0} is mandatory").format(_("Month")))
 	columns = get_columns()
 	data = get_employees(filters)
 
@@ -53,7 +52,18 @@ def get_employees(filters):
 		.where(employee.company == filters.get("company"))
 		.where(employee.status == "Active")
 		.where(Extract("month", employee.date_of_birth) == month)
-		.where(Criterion.all(build_qb_match_conditions("Employee")))
+		.where(
+			employee.name.isin(
+				frappe.qb.get_query(
+					"Employee",
+					fields=["name"],
+					filters={"status": "Active"},
+					ignore_permissions=False,
+				)
+			)
+		)
+		.orderby(Extract("day", employee.date_of_birth))
+		.orderby(employee.employee_name)
 	).run()
 
 	return employees

@@ -22,6 +22,7 @@ from frappe.utils import (
 
 import hrms
 from hrms.hr.doctype.appointment_letter.appointment_letter import get_working_hours
+from hrms.payroll.utils import get_breakup_rows
 
 
 class JobOffer(Document):
@@ -114,6 +115,7 @@ class JobOffer(Document):
 			and communication.communication_type == "Communication"
 			and communication.sent_or_received == "Sent"
 			and self.is_addressed_to_applicant(communication)
+			and self.has_permission("email")
 		):
 			self.db_set("status", "Awaiting Response")
 
@@ -227,6 +229,36 @@ class JobOffer(Document):
 	def on_change(self):
 		update_job_applicant(self.status, self.job_applicant)
 
+	def on_cancel(self):
+		status = self.status
+		self.db_set("status", "Cancelled")
+		self.reset_job_applicant_status(status)
+
+	def reset_job_applicant_status(self, status):
+		if not self.job_applicant or status not in ("Accepted", "Rejected"):
+			return
+		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") != status:
+			return
+
+		other_statuses = frappe.get_all(
+			"Job Offer",
+			filters={
+				"job_applicant": self.job_applicant,
+				"docstatus": 1,
+				"status": ("in", ["Accepted", "Rejected"]),
+				"name": ("!=", self.name),
+			},
+			pluck="status",
+		)
+		if "Accepted" in other_statuses:
+			new_status = "Accepted"
+		elif "Rejected" in other_statuses:
+			new_status = "Rejected"
+		else:
+			new_status = "Open"
+
+		frappe.set_value("Job Applicant", self.job_applicant, "status", new_status)
+
 	def get_job_offer(self, from_date, to_date):
 		"""Returns job offer created during a time period"""
 		return frappe.get_all(
@@ -236,6 +268,8 @@ class JobOffer(Document):
 				"designation": self.designation,
 				"company": self.company,
 				"docstatus": 1,
+				"status": ("not in", ["Rejected", "Cancelled"]),
+				"name": ("!=", self.name),
 			},
 			fields=["name"],
 		)
@@ -372,53 +406,8 @@ def get_components_left_out_of_offer() -> tuple[str, ...]:
 	return ()
 
 
-def get_breakup_rows(assignment, periods: int, total_ctc: float) -> list[dict]:
-	rows_by_type = assignment.get_evaluated_components()
-
-	def row(label, per_cycle: float, is_summary: int) -> dict:
-		return {
-			"fixed_components": label,
-			"per_cycle": flt(per_cycle),
-			"yearly": flt(per_cycle * periods),
-			"currency": assignment.currency,
-			"is_summary": is_summary,
-		}
-
-	def payable(component_type) -> list:
-		return [
-			r for r in rows_by_type[component_type] if not r.statistical_component and flt(r.default_amount)
-		]
-
-	earnings = payable("earnings")
-	left_out = set(get_components_left_out_of_offer())
-	employer_contributions = payable("employer_contributions")
-	shown_contributions = [r for r in employer_contributions if r.salary_component not in left_out]
-
-	if not earnings and not employer_contributions:
-		return []
-
-	gross = flt(assignment.annual_gross_earning) / periods
-	deductions = sum(flt(r.default_amount) for r in payable("deductions") if not r.do_not_include_in_total)
-
-	breakup = [row(r.salary_component, flt(r.default_amount), 0) for r in earnings]
-	breakup.append(row(_("Gross Pay"), gross, 1))
-	breakup += [row(r.salary_component, flt(r.default_amount), 0) for r in shown_contributions]
-	ctc_label = (
-		_("Total Cost to Company (CTC)* (Includes Statutory Contributions)")
-		if len(shown_contributions) < len(employer_contributions)
-		else _("Total Cost to Company (CTC)")
-	)
-	breakup.append(row(ctc_label, flt(total_ctc) / periods, 1))
-	breakup.append(row(_("Take Home* (Income Tax applicable as per IT Act)"), gross - deductions, 1))
-
-	return breakup
-
-
 def compute_compensation(offer) -> dict:
-	from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
-		PERIODS_PER_YEAR,
-	)
-	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE
+	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, get_periods_per_year, resolve_base_for_ctc
 
 	empty = {
 		"base": flt(offer.base),
@@ -439,7 +428,7 @@ def compute_compensation(offer) -> dict:
 		if target_ctc <= 0:
 			return empty
 
-		base, total_ctc = _resolve_base_for_target(assignment, flt(offer.base), target_ctc)
+		base, total_ctc = resolve_base_for_ctc(assignment, flt(offer.base), target_ctc)
 		ctc_adjusted = abs(total_ctc - target_ctc) > CTC_SOLVER_TOLERANCE
 	else:
 		base = flt(offer.base)
@@ -451,28 +440,17 @@ def compute_compensation(offer) -> dict:
 		total_ctc = flt(assignment.ctc)
 
 	assignment.base = base
-	frequency = frappe.get_cached_value("Salary Structure", offer.salary_structure, "payroll_frequency")
-	periods = PERIODS_PER_YEAR.get(frequency, 12)
+	periods = get_periods_per_year(offer.salary_structure)
 
 	return {
 		"base": base,
 		"ctc": total_ctc,
 		"gross": flt(assignment.annual_gross_earning) / periods,
-		"components": get_breakup_rows(assignment, periods, total_ctc),
+		"components": get_breakup_rows(
+			assignment, periods, total_ctc, left_out=get_components_left_out_of_offer()
+		),
 		"ctc_adjusted": ctc_adjusted,
 	}
-
-
-def _resolve_base_for_target(assignment, base: float, target_ctc: float) -> tuple[float, float]:
-	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, solve_base_for_ctc
-
-	if base:
-		assignment.base = base
-		assignment.calculate_ctc_and_gross()
-		if abs(flt(assignment.ctc) - target_ctc) <= CTC_SOLVER_TOLERANCE:
-			return base, flt(assignment.ctc)
-
-	return solve_base_for_ctc(assignment, target_ctc)
 
 
 @frappe.whitelist()
@@ -498,10 +476,10 @@ def get_offer_acceptance_rate(company: str | None = None, department: str | None
 	if department:
 		filters["department"] = department
 
-	total_offers = frappe.db.count("Job Offer", filters=filters)
+	total_offers = len(frappe.get_list("Job Offer", filters=filters, pluck="name"))
 
 	filters["status"] = "Accepted"
-	total_accepted = frappe.db.count("Job Offer", filters=filters)
+	total_accepted = len(frappe.get_list("Job Offer", filters=filters, pluck="name"))
 
 	return {
 		"value": flt(total_accepted) / flt(total_offers) * 100 if total_offers else 0,

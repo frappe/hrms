@@ -5,15 +5,27 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, date_diff, flt, get_first_day, get_last_day, get_link_to_form, getdate
+from frappe.utils import (
+	cint,
+	date_diff,
+	flt,
+	fmt_money,
+	get_first_day,
+	get_last_day,
+	get_link_to_form,
+	getdate,
+	nowdate,
+)
 
 import hrms
 from hrms.payroll.doctype.payroll_period.payroll_period import get_payroll_period
 from hrms.payroll.doctype.salary_structure.salary_structure import validate_max_benefit_for_flexible_benefit
 from hrms.payroll.utils import (
 	COMPONENT_EVAL_GLOBALS,
+	CTC_SOLVER_TOLERANCE,
 	_safe_eval,
 	get_component_eval_context,
+	resolve_base_for_ctc,
 	sanitize_expression,
 	throw_error_message,
 )
@@ -64,6 +76,7 @@ class SalaryStructureAssignment(Document):
 		amended_from: DF.Link | None
 		annual_gross_earning: DF.Currency
 		base: DF.Currency
+		calculate_component_amount_from: DF.Literal["Base and Variable", "CTC"]
 		company: DF.Link
 		ctc: DF.Currency
 		currency: DF.Link
@@ -72,6 +85,7 @@ class SalaryStructureAssignment(Document):
 		employee: DF.Link
 		employee_benefits: DF.Table[EmployeeBenefitDetail]
 		employee_name: DF.Data | None
+		employee_promotion: DF.Link | None
 		from_date: DF.Date
 		grade: DF.Link | None
 		income_tax_slab: DF.Link | None
@@ -87,20 +101,39 @@ class SalaryStructureAssignment(Document):
 
 	def validate(self):
 		self.validate_dates()
+		self.validate_employee_promotion()
 		self.validate_company()
 		self.validate_income_tax_slab()
 		self.set_payroll_payable_account()
+		self.validate_payroll_payable_account()
 		validate_max_benefit_for_flexible_benefit(self.employee_benefits, self.max_benefits)
 
 		if not self.get("payroll_cost_centers"):
 			self.set_payroll_cost_centers()
 
 		self.validate_cost_centers()
+		self.validate_opening_entries()
 		self.warn_about_missing_opening_entries()
-		self.calculate_ctc_and_gross()
+		self.set_compensation()
+
+	def before_update_after_submit(self):
+		self.validate_ctc_unchanged()
 
 	def on_update_after_submit(self):
 		self.validate_cost_centers()
+
+	def validate_ctc_unchanged(self):
+		previous = self.get_doc_before_save()
+		if previous and flt(previous.ctc) != flt(self.ctc):
+			frappe.throw(
+				_(
+					"Total Cost To Company (CTC) cannot be changed from {0} to {1} after submission. Cancel and amend the assignment instead."
+				).format(
+					frappe.bold(fmt_money(previous.ctc, currency=self.currency)),
+					frappe.bold(fmt_money(self.ctc, currency=self.currency)),
+				),
+				title=_("CTC Cannot Be Changed"),
+			)
 
 	def validate_dates(self):
 		joining_date, relieving_date = frappe.db.get_value(
@@ -131,14 +164,57 @@ class SalaryStructureAssignment(Document):
 					)
 				)
 
-	def validate_company(self):
-		salary_structure_company = frappe.db.get_value(
-			"Salary Structure", self.salary_structure, "company", cache=True
+	def validate_employee_promotion(self):
+		if not self.employee_promotion:
+			return
+
+		# a re-save of the same link cannot add a second assignment, so only a new link takes the locks
+		new_link = self.is_new() or self.has_value_changed("employee_promotion")
+
+		# the row lock stops two assignments being saved for one promotion at the same time
+		promotion = frappe.db.get_value(
+			"Employee Promotion",
+			self.employee_promotion,
+			["employee", "docstatus"],
+			as_dict=True,
+			for_update=new_link,
 		)
-		if self.company != salary_structure_company:
+		if not promotion or promotion.docstatus != 1 or promotion.employee != self.employee:
+			frappe.throw(
+				_("Employee Promotion {0} must be submitted and for employee {1}").format(
+					get_link_to_form("Employee Promotion", self.employee_promotion), self.employee
+				),
+				title=_("Invalid Employee Promotion"),
+			)
+
+		if not new_link:
+			return
+
+		# a locking read sees rows committed after this transaction's snapshot
+		if existing := get_promotion_assignments(self.employee_promotion, exclude=self.name, for_update=True):
+			frappe.throw(
+				_("Employee Promotion {0} already has Salary Structure Assignment {1}").format(
+					get_link_to_form("Employee Promotion", self.employee_promotion),
+					get_link_to_form("Salary Structure Assignment", existing[0].name),
+				),
+				title=_("Salary Structure Assignment Exists"),
+			)
+
+	def validate_company(self):
+		salary_structure = frappe.db.get_value(
+			"Salary Structure", self.salary_structure, ["company", "docstatus", "is_active"], as_dict=True
+		)
+		if self.company != salary_structure.company:
 			frappe.throw(
 				_("Salary Structure {0} does not belong to company {1}").format(
 					frappe.bold(self.salary_structure), frappe.bold(self.company)
+				)
+			)
+
+		if salary_structure.docstatus != 1 or salary_structure.is_active != "Yes":
+			frappe.throw(
+				_("Salary Structure {0} must be submitted and active").format(
+					get_link_to_form("Salary Structure", self.salary_structure)
 				)
 			)
 
@@ -158,11 +234,20 @@ class SalaryStructureAssignment(Document):
 		if not self.income_tax_slab:
 			return
 
-		income_tax_slab_currency = frappe.db.get_value("Income Tax Slab", self.income_tax_slab, "currency")
-		if self.currency != income_tax_slab_currency:
+		income_tax_slab = frappe.db.get_value(
+			"Income Tax Slab", self.income_tax_slab, ["currency", "docstatus", "disabled"], as_dict=True
+		)
+		if income_tax_slab.docstatus != 1 or income_tax_slab.disabled:
+			frappe.throw(
+				_("Income Tax Slab {0} must be submitted and enabled").format(
+					get_link_to_form("Income Tax Slab", self.income_tax_slab)
+				)
+			)
+
+		if self.currency != income_tax_slab.currency:
 			frappe.throw(
 				_("Currency of selected Income Tax Slab should be {0} instead of {1}").format(
-					self.currency, income_tax_slab_currency
+					self.currency, income_tax_slab.currency
 				)
 			)
 
@@ -182,6 +267,35 @@ class SalaryStructureAssignment(Document):
 					},
 				)
 			self.payroll_payable_account = payroll_payable_account
+
+	def validate_payroll_payable_account(self):
+		if not self.payroll_payable_account:
+			return
+
+		account = frappe.db.get_value(
+			"Account",
+			self.payroll_payable_account,
+			["company", "is_group", "root_type", "account_currency"],
+			as_dict=True,
+		)
+		currencies = {self.currency, frappe.get_cached_value("Company", self.company, "default_currency")}
+		if (
+			not account
+			or account.company != self.company
+			or account.is_group
+			or account.root_type != "Liability"
+			or account.account_currency not in currencies
+		):
+			frappe.throw(
+				_(
+					"Payroll Payable Account {0} must be a non-group Liability account of company {1} in {2}"
+				).format(
+					frappe.bold(self.payroll_payable_account),
+					frappe.bold(self.company),
+					" / ".join(sorted(c for c in currencies if c)),
+				),
+				title=_("Invalid Payroll Payable Account"),
+			)
 
 	@frappe.whitelist()
 	def set_payroll_cost_centers(self) -> None:
@@ -216,8 +330,45 @@ class SalaryStructureAssignment(Document):
 
 			total_percentage += flt(entry.percentage)
 
-		if total_percentage != 100:
+		if flt(total_percentage, 2) != 100:
 			frappe.throw(_("Total percentage against cost centers should be 100"))
+
+	def validate_opening_entries(self):
+		if not (flt(self.taxable_earnings_till_date) or flt(self.tax_deducted_till_date)):
+			return
+
+		payroll_period = get_payroll_period(self.from_date, self.from_date, self.company)
+		if not payroll_period:
+			return
+
+		SSA = frappe.qb.DocType("Salary Structure Assignment")
+		earlier_assignment = (
+			frappe.qb.from_(SSA)
+			.select(SSA.name)
+			.where(
+				(SSA.employee == self.employee)
+				& (SSA.company == self.company)
+				& (SSA.docstatus == 1)
+				& (SSA.name != (self.name or ""))
+				& (SSA.from_date >= payroll_period.start_date)
+				& (SSA.from_date < self.from_date)
+				& ((SSA.taxable_earnings_till_date != 0) | (SSA.tax_deducted_till_date != 0))
+			)
+			.orderby(SSA.from_date)
+			.limit(1)
+		).run()
+		if earlier_assignment:
+			frappe.throw(
+				_(
+					"Opening entries for Payroll Period {0} are already set in {1}. Leave {2} and {3} empty on later assignments."
+				).format(
+					frappe.bold(payroll_period.name),
+					get_link_to_form("Salary Structure Assignment", earlier_assignment[0][0]),
+					frappe.bold(_("Taxable Earnings Till Date")),
+					frappe.bold(_("Tax Deducted Till Date")),
+				),
+				title=_("Duplicate Opening Entries"),
+			)
 
 	def warn_about_missing_opening_entries(self):
 		if (
@@ -226,7 +377,7 @@ class SalaryStructureAssignment(Document):
 			and not self.tax_deducted_till_date
 		):
 			msg = _(
-				"Please specify {0} and {1} (if any), for the correct tax calculation in future salary slips."
+				"Please specify {0} and {1} from the previous employer (if any), for the correct tax calculation in future salary slips."
 			).format(
 				frappe.bold(_("Taxable Earnings Till Date")),
 				frappe.bold(_("Tax Deducted Till Date")),
@@ -276,8 +427,36 @@ class SalaryStructureAssignment(Document):
 			timesheet_component=ss.salary_component,
 		)
 
+	def set_compensation(self) -> None:
+		if self.calculate_component_amount_from == "CTC" and flt(self.ctc) <= 0:
+			frappe.throw(
+				_("Set the Total Cost To Company (CTC) to calculate component amounts from it"),
+				title=_("Missing CTC"),
+			)
+
+		ctc_adjusted = self.set_base_from_ctc()
+		self.calculate_ctc_and_gross()
+
+		if ctc_adjusted:
+			frappe.msgprint(
+				_("CTC set to {0}, the closest this salary structure can produce.").format(
+					fmt_money(self.ctc, currency=self.currency)
+				),
+				indicator="orange",
+				alert=True,
+			)
+
+	def set_base_from_ctc(self) -> bool:
+		if self.calculate_component_amount_from != "CTC" or not self.salary_structure or flt(self.ctc) <= 0:
+			return False
+
+		target_ctc = flt(self.ctc)
+		self.base, achieved_ctc = resolve_base_for_ctc(self, flt(self.base), target_ctc)
+
+		return abs(achieved_ctc - target_ctc) > CTC_SOLVER_TOLERANCE
+
 	def calculate_ctc_and_gross(self) -> None:
-		if not self.base or not self.salary_structure:
+		if not self.salary_structure:
 			self.annual_gross_earning = 0
 			self.ctc = 0
 			return
@@ -510,7 +689,16 @@ class SalaryStructureAssignment(Document):
 		if payroll_period and getdate(self.from_date) <= getdate(payroll_period.start_date):
 			return False
 
-		return True
+		return not frappe.db.exists(
+			"Salary Structure Assignment",
+			{
+				"employee": self.employee,
+				"company": self.company,
+				"docstatus": 1,
+				"from_date": ("<", self.from_date),
+				"name": ("!=", self.name or ""),
+			},
+		)
 
 
 def get_assigned_salary_structure(employee, on_date):
@@ -533,14 +721,35 @@ def get_assigned_salary_structure(employee, on_date):
 	return result[0][0] if result else None
 
 
+def get_promotion_assignments(
+	promotion: str, exclude: str | None = None, for_update: bool = False
+) -> list[frappe._dict]:
+	filters = {"employee_promotion": promotion, "docstatus": ("<", 2)}
+	if exclude:
+		filters["name"] = ("!=", exclude)
+
+	return frappe.db.get_values(
+		"Salary Structure Assignment",
+		filters,
+		["name", "docstatus"],
+		as_dict=True,
+		for_update=for_update,
+	)
+
+
 @frappe.whitelist()
 def get_employee_currency(employee: str) -> str:
 	frappe.has_permission("Employee", "read", employee, throw=True)
 	employee_currency = frappe.db.get_value(
 		"Salary Structure Assignment",
-		{"employee": employee, "docstatus": 1},
+		{"employee": employee, "docstatus": 1, "from_date": ("<=", nowdate())},
 		"currency",
 		order_by="from_date desc",
+	) or frappe.db.get_value(
+		"Salary Structure Assignment",
+		{"employee": employee, "docstatus": 1},
+		"currency",
+		order_by="from_date asc",
 	)
 	if not employee_currency:
 		frappe.throw(
@@ -557,3 +766,27 @@ def get_tax_component(salary_structure: str) -> str | None:
 		if cint(d.variable_based_on_taxable_salary) and not d.formula and not flt(d.amount):
 			return d.salary_component
 	return None
+
+
+@frappe.whitelist()
+def get_compensation(assignment: str | dict) -> dict:
+	frappe.has_permission("Salary Structure Assignment", "write", throw=True)
+
+	assignment = frappe.parse_json(assignment)
+	assignment["doctype"] = "Salary Structure Assignment"
+
+	if assignment.get("salary_structure"):
+		frappe.has_permission("Salary Structure", doc=assignment["salary_structure"], throw=True)
+
+	assignment = frappe.get_doc(assignment)
+	assignment.check_permission("write")
+
+	ctc_adjusted = assignment.set_base_from_ctc()
+	assignment.calculate_ctc_and_gross()
+
+	return {
+		"base": assignment.base,
+		"ctc": assignment.ctc,
+		"annual_gross_earning": assignment.annual_gross_earning,
+		"ctc_adjusted": ctc_adjusted,
+	}

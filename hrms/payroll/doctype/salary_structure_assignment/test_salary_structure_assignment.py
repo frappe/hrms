@@ -6,8 +6,16 @@ from frappe.utils import add_months, get_first_day, get_last_day, nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
+from hrms.payroll.doctype.employee_tax_exemption_declaration.test_employee_tax_exemption_declaration import (
+	create_payroll_period,
+)
 from hrms.payroll.doctype.salary_structure.salary_structure import make_salary_slip
-from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+from hrms.payroll.doctype.salary_structure.test_salary_structure import (
+	create_salary_structure_assignment,
+	get_payable_account,
+	make_salary_structure,
+)
+from hrms.setup import CTC_ROLE_PERMISSIONS, restrict_employee_ctc
 from hrms.tests.utils import HRMSTestSuite
 
 
@@ -77,6 +85,95 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 		self.assertEqual(ssa.annual_gross_earning, 50000 * 12)
 		self.assertEqual(ssa.ctc, (50000 + 6000) * 12)
 
+	def _make_ctc_basis_assignment(self, email):
+		emp = make_employee(email, company="_Test Company")
+		_make_component("SSA CTC Basic", "SSACB", "Earning", amount_based_on_formula=1, formula="base")
+		_make_component("SSA CTC HRA", "SSACH", "Earning", amount_based_on_formula=1, formula="base * 0.4")
+		_make_component("SSA CTC Employer PF", "SSACEPF", "Employer Contribution")
+
+		make_salary_structure(
+			"SSA CTC Basis Structure",
+			"Monthly",
+			employee=emp,
+			company="_Test Company",
+			base=10000,
+			earnings=[
+				{
+					"salary_component": "SSA CTC Basic",
+					"abbr": "SSACB",
+					"amount_based_on_formula": 1,
+					"formula": "base",
+				},
+				{
+					"salary_component": "SSA CTC HRA",
+					"abbr": "SSACH",
+					"amount_based_on_formula": 1,
+					"formula": "base * 0.4",
+				},
+			],
+			deductions=[],
+			other_details={
+				"employer_contributions": [
+					{"salary_component": "SSA CTC Employer PF", "abbr": "SSACEPF", "amount": 6000}
+				]
+			},
+		)
+		existing = frappe.get_last_doc("Salary Structure Assignment", filters={"employee": emp})
+		self.assertEqual(existing.calculate_component_amount_from, "Base and Variable")
+		existing.cancel()
+
+		assignment = frappe.copy_doc(existing)
+		assignment.docstatus = 0
+		assignment.calculate_component_amount_from = "CTC"
+		return assignment
+
+	def test_base_is_solved_from_ctc(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_basis@test.com")
+		assignment.ctc = (50000 * 1.4 + 6000) * 12
+		assignment.insert()
+
+		self.assertEqual(assignment.base, 50000)
+		self.assertEqual(assignment.ctc, 912000)
+		self.assertEqual(assignment.annual_gross_earning, 50000 * 1.4 * 12)
+
+		assignment.submit()
+		self.assertEqual(assignment.base, 50000)
+		self.assertEqual(assignment.ctc, 912000)
+
+		assignment.ctc = 1000000
+		self.assertRaises(frappe.ValidationError, assignment.save)
+
+	def test_unreachable_ctc_is_set_to_closest(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_unreachable@test.com")
+		assignment.ctc = 50000
+		assignment.insert()
+
+		self.assertAlmostEqual(assignment.base, 0, delta=0.01)
+		self.assertAlmostEqual(assignment.ctc, 6000 * 12, delta=1)
+
+	def test_ctc_is_required_for_ctc_basis(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_missing@test.com")
+		assignment.ctc = 0
+		self.assertRaises(frappe.ValidationError, assignment.insert)
+
+	def test_compensation_preview(self):
+		from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
+			get_compensation,
+		)
+
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_preview@test.com")
+		assignment.ctc = 912000
+		preview = get_compensation(assignment.as_dict())
+		self.assertEqual(preview["base"], 50000)
+		self.assertEqual(preview["annual_gross_earning"], 840000)
+		self.assertFalse(preview["ctc_adjusted"])
+
+		assignment.calculate_component_amount_from = "Base and Variable"
+		assignment.base = 20000
+		preview = get_compensation(assignment.as_dict())
+		self.assertEqual(preview["base"], 20000)
+		self.assertEqual(preview["ctc"], (20000 * 1.4 + 6000) * 12)
+
 	def test_regional_ctc_hook_reaches_ctc_but_not_gross(self):
 		emp = make_employee("ssa_regional_ctc@test.com", company="_Test Company")
 
@@ -118,9 +215,16 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 		self.assertEqual(ssa.annual_gross_earning, 50000 * 12)
 		self.assertEqual(ssa.ctc, (50000 + 2700) * 12)
 
-	def test_ctc_reset_when_base_missing(self):
+	def test_ctc_for_fixed_amount_structure_without_base(self):
 		emp = make_employee("ssa_ctc_nobase@test.com", company="_Test Company")
-		make_salary_structure("SSA Test No Base Structure", "Monthly", company="_Test Company")
+		_make_component("SSA Test Fixed Basic", "SSATFB", "Earning")
+		make_salary_structure(
+			"SSA Test No Base Structure",
+			"Monthly",
+			company="_Test Company",
+			earnings=[{"salary_component": "SSA Test Fixed Basic", "abbr": "SSATFB", "amount": 30000}],
+			deductions=[],
+		)
 		ssa = frappe.new_doc("Salary Structure Assignment")
 		ssa.employee = emp
 		ssa.salary_structure = "SSA Test No Base Structure"
@@ -128,8 +232,12 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 		ssa.from_date = get_first_day(nowdate())
 		ssa.base = 0
 		ssa.calculate_ctc_and_gross()
+		self.assertEqual(ssa.ctc, 30000 * 12)
+		self.assertEqual(ssa.annual_gross_earning, 30000 * 12)
+
+		ssa.salary_structure = None
+		ssa.calculate_ctc_and_gross()
 		self.assertEqual(ssa.ctc, 0)
-		self.assertEqual(ssa.annual_gross_earning, 0)
 
 	def test_get_evaluated_components_does_not_mutate_cached_structure(self):
 		emp = make_employee("ssa_cache@test.com", company="_Test Company")
@@ -494,6 +602,139 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 				slip = make_salary_slip(structure.name, employee=emp)
 				self.assertIn("SSA Test Cycle Days", [r.salary_component for r in slip.earnings])
 
+	def _new_assignment(self, emp, structure, **kwargs):
+		ssa = frappe.new_doc("Salary Structure Assignment")
+		ssa.update(
+			{
+				"employee": emp,
+				"salary_structure": structure,
+				"company": "_Test Company",
+				"currency": "INR",
+				"from_date": get_first_day(nowdate()),
+				"base": 50000,
+				"payroll_payable_account": get_payable_account("_Test Company"),
+			}
+		)
+		ssa.update(kwargs)
+		return ssa
+
+	def _fixed_structure(self, name, **kwargs):
+		_make_component("SSA Test Fixed Basic", "SSATFB", "Earning")
+		return make_salary_structure(
+			name,
+			"Monthly",
+			company="_Test Company",
+			earnings=[{"salary_component": "SSA Test Fixed Basic", "abbr": "SSATFB", "amount": 30000}],
+			deductions=[],
+			**kwargs,
+		)
+
+	def test_opening_entries_only_for_first_assignment_in_period(self):
+		payroll_period = create_payroll_period(company="_Test Company")
+		structure = make_salary_structure(
+			"SSA Test Opening Structure", "Monthly", company="_Test Company", test_tax=True
+		)
+		first_from = add_months(payroll_period.start_date, 2)
+		emp = make_employee(
+			"ssa_opening_revision@test.com", company="_Test Company", date_of_joining=first_from
+		)
+
+		first = self._new_assignment(emp, structure.name, from_date=first_from)
+		self.assertTrue(first.are_opening_entries_required())
+
+		create_salary_structure_assignment(
+			emp, structure.name, from_date=first_from, payroll_period=payroll_period
+		)
+		revision = self._new_assignment(
+			emp, structure.name, from_date=add_months(payroll_period.start_date, 6)
+		)
+		self.assertFalse(revision.are_opening_entries_required())
+
+	def test_opening_entries_rejected_when_already_set_in_period(self):
+		payroll_period = create_payroll_period(company="_Test Company")
+		structure = make_salary_structure(
+			"SSA Test Opening Structure", "Monthly", company="_Test Company", test_tax=True
+		)
+		first_from = add_months(payroll_period.start_date, 2)
+		emp = make_employee(
+			"ssa_opening_duplicate@test.com", company="_Test Company", date_of_joining=first_from
+		)
+		create_salary_structure_assignment(
+			emp, structure.name, from_date=first_from, payroll_period=payroll_period
+		)
+		first = frappe.get_last_doc("Salary Structure Assignment", {"employee": emp})
+		first.db_set({"taxable_earnings_till_date": 300000, "tax_deducted_till_date": 10000})
+
+		revision_from = add_months(payroll_period.start_date, 6)
+		income_tax_slab = first.income_tax_slab
+		for opening in ({"taxable_earnings_till_date": 300000}, {"tax_deducted_till_date": 5000}):
+			revision = self._new_assignment(
+				emp, structure.name, from_date=revision_from, income_tax_slab=income_tax_slab, **opening
+			)
+			self.assertRaises(frappe.ValidationError, revision.insert)
+
+		self._new_assignment(
+			emp, structure.name, from_date=revision_from, income_tax_slab=income_tax_slab
+		).insert()
+
+	def test_structure_and_tax_slab_must_be_submitted(self):
+		emp = make_employee("ssa_draft_links@test.com", company="_Test Company")
+		draft_structure = self._fixed_structure("SSA Test Draft Structure", dont_submit=True)
+		self.assertRaises(frappe.ValidationError, self._new_assignment(emp, draft_structure.name).insert)
+
+		structure = self._fixed_structure("SSA Test Submitted Structure")
+		if frappe.db.exists("Income Tax Slab", "_Test SSA Draft Slab"):
+			frappe.delete_doc("Income Tax Slab", "_Test SSA Draft Slab", force=True)
+		draft_slab = frappe.get_doc(
+			{
+				"doctype": "Income Tax Slab",
+				"name": "_Test SSA Draft Slab",
+				"effective_from": get_first_day(nowdate()),
+				"currency": "INR",
+				"slabs": [{"from_amount": 0, "to_amount": 0, "percent_deduction": 10}],
+			}
+		).insert()
+		self.assertRaises(
+			frappe.ValidationError,
+			self._new_assignment(emp, structure.name, income_tax_slab=draft_slab.name).insert,
+		)
+
+	def test_cost_center_percentages_summing_to_100(self):
+		emp = make_employee("ssa_cost_centers@test.com", company="_Test Company")
+		structure = self._fixed_structure("SSA Test Cost Center Structure")
+		parent = frappe.db.get_value("Cost Center", {"company": "_Test Company", "is_group": 1})
+		cost_centers = []
+		for i in range(3):
+			name = frappe.db.get_value("Cost Center", {"cost_center_name": f"_Test SSA CC {i}"})
+			if not name:
+				name = (
+					frappe.get_doc(
+						{
+							"doctype": "Cost Center",
+							"cost_center_name": f"_Test SSA CC {i}",
+							"company": "_Test Company",
+							"parent_cost_center": parent,
+						}
+					)
+					.insert()
+					.name
+				)
+			cost_centers.append(name)
+
+		ssa = self._new_assignment(emp, structure.name)
+		for cost_center, percentage in zip(cost_centers, (28.57, 44.44, 26.99), strict=True):
+			ssa.append("payroll_cost_centers", {"cost_center": cost_center, "percentage": percentage})
+		ssa.validate_cost_centers()
+
+	def test_payroll_payable_account_of_other_company_rejected(self):
+		emp = make_employee("ssa_payable_account@test.com", company="_Test Company")
+		structure = self._fixed_structure("SSA Test Payable Structure")
+		other_account = frappe.db.get_value(
+			"Account", {"company": "_Test Company 1", "root_type": "Liability", "is_group": 0}
+		)
+		ssa = self._new_assignment(emp, structure.name, payroll_payable_account=other_account)
+		self.assertRaises(frappe.ValidationError, ssa.validate_payroll_payable_account)
+
 	def test_employee_currency_ignores_draft_and_cancelled_assignments(self):
 		from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
 			get_employee_currency,
@@ -531,3 +772,20 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 
 		usd_assignment.cancel()
 		self.assertEqual(get_employee_currency(emp), "INR")
+
+
+class TestEmployeeCTC(HRMSTestSuite):
+	def test_ctc_is_on_permission_level_1(self):
+		restrict_employee_ctc()
+		frappe.clear_cache(doctype="Employee")
+
+		self.assertEqual(frappe.get_meta("Employee").get_field("ctc").permlevel, 1)
+		for role, ptypes in CTC_ROLE_PERMISSIONS.items():
+			perm = frappe.db.get_value(
+				"Custom DocPerm",
+				{"parent": "Employee", "role": role, "permlevel": 1},
+				["read", "write"],
+				as_dict=True,
+			)
+			self.assertEqual(perm.read, 1)
+			self.assertEqual(perm.write, ptypes.get("write", 0))

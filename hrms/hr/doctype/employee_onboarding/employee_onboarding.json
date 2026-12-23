@@ -33,6 +33,8 @@
   "roles_set_on",
   "appointment_letter_section",
   "appointment_letter_sent_on",
+  "nda_section",
+  "nda_sent_on",
   "table_for_activity",
   "activities",
   "notify_users_by_email",
@@ -223,6 +225,19 @@
    "read_only": 1
   },
   {
+   "fieldname": "nda_section",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "hide_border": 1,
+   "label": "Non-Disclosure Agreement"
+  },
+  {
+   "fieldname": "nda_sent_on",
+   "fieldtype": "Datetime",
+   "label": "NDA Sent On",
+   "read_only": 1
+  },
+  {
    "fieldname": "checklist_section",
    "fieldtype": "Section Break",
    "hide_border": 1
@@ -241,7 +256,7 @@
  "icon": "user-plus",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-17 15:35:40.294957",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Onboarding",

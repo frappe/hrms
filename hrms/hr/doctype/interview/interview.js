@@ -84,31 +84,31 @@ frappe.ui.form.on("Interview", {
 
 	show_reschedule_dialog: function (frm) {
 		let d = new frappe.ui.Dialog({
-			title: "Reschedule Interview",
+			title: __("Reschedule Interview"),
 			fields: [
 				{
-					label: "Schedule On",
+					label: __("Schedule On"),
 					fieldname: "scheduled_on",
 					fieldtype: "Date",
 					reqd: 1,
 					default: frm.doc.scheduled_on,
 				},
 				{
-					label: "From Time",
+					label: __("From Time"),
 					fieldname: "from_time",
 					fieldtype: "Time",
 					reqd: 1,
 					default: frm.doc.from_time,
 				},
 				{
-					label: "To Time",
+					label: __("To Time"),
 					fieldname: "to_time",
 					fieldtype: "Time",
 					reqd: 1,
 					default: frm.doc.to_time,
 				},
 			],
-			primary_action_label: "Reschedule",
+			primary_action_label: __("Reschedule"),
 			primary_action(values) {
 				frm.call({
 					method: "reschedule_interview",
@@ -259,7 +259,10 @@ frappe.ui.form.on("Interview", {
 		frappe.require("interview.bundle.js", () => {
 			const wrapper = $(frm.fields_dict.feedback_html.wrapper);
 			const feedback_html = frappe.render_template("interview_feedback", {
-				feedbacks: frm.feedback,
+				feedbacks: frm.feedback.map((feedback) => ({
+					...feedback,
+					feedback: frappe.utils.escape_html(feedback.feedback),
+				})),
 				average_rating: flt(frm.doc.average_rating * 5, 2),
 				reviews_per_rating: frm.reviews_per_rating,
 				skills_average_rating: frm.skills_average_rating,

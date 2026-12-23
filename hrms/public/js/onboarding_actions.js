@@ -30,6 +30,18 @@ const ACTION_HANDLERS = {
 			return [{ label, onclick: () => open_letter_dialog(list) }];
 		},
 	},
+	NDA: {
+		get_value: (list) => {
+			const sent_on = list.frm.doc.nda_sent_on;
+			if (sent_on)
+				return __("Sent on {0}", [frappe.datetime.str_to_user(sent_on, false, true)]);
+			return list.frm.doc.__onload?.nda_print_format;
+		},
+		get_actions: (list, row, state) => {
+			if (!is_open(state) || !list.can_work_on(row)) return [];
+			return [{ label: __("Send"), onclick: () => open_nda_dialog(list) }];
+		},
+	},
 	"Create Employee": {
 		get_value: (list, row) => row.reference_name,
 		get_badge: (list, row, state) => {
@@ -221,6 +233,82 @@ async function open_letter_dialog(list) {
 		on_save: () => list.frm.reload_doc(),
 		on_sent: () => list.frm.reload_doc(),
 	}).show();
+}
+
+function open_nda_dialog(list) {
+	const doc = list.frm.doc;
+	const dialog = new frappe.ui.Dialog({
+		title: __("Send NDA"),
+		size: "large",
+		fields: [
+			{
+				fieldname: "print_format",
+				label: __("Print Format"),
+				fieldtype: "Link",
+				options: "Print Format",
+				reqd: 1,
+				default: doc.__onload?.nda_print_format,
+				get_query: () => ({ filters: { doc_type: doc.doctype, disabled: 0 } }),
+				onchange: () => render_preview(),
+			},
+			{
+				fieldname: "recipient",
+				label: __("To"),
+				fieldtype: "Data",
+				options: "Email",
+				reqd: 1,
+				default: doc.company_email || doc.personal_email,
+			},
+			{
+				fieldname: "subject",
+				label: __("Subject"),
+				fieldtype: "Data",
+				reqd: 1,
+				default: __("Non-Disclosure Agreement - {0}", [doc.employee_name]),
+			},
+			{
+				fieldname: "message",
+				label: __("Message"),
+				fieldtype: "Text Editor",
+				reqd: 1,
+				default: get_nda_message(doc),
+			},
+			{ fieldtype: "Section Break", label: __("Preview") },
+			{ fieldname: "preview", fieldtype: "HTML" },
+		],
+		primary_action_label: __("Send"),
+		primary_action: async (values) => {
+			await list.call("send_nda", values);
+			dialog.hide();
+			frappe.show_alert({
+				message: __("NDA sent to {0}", [frappe.utils.escape_html(values.recipient)]),
+				indicator: "green",
+			});
+		},
+	});
+
+	function render_preview() {
+		hrms.print_utils.render_print_html(
+			dialog.fields_dict.preview.$wrapper,
+			doc,
+			dialog.get_value("print_format"),
+		);
+	}
+
+	dialog.show();
+	render_preview();
+}
+
+function get_nda_message(doc) {
+	const escape = frappe.utils.escape_html;
+	return [
+		__("Dear {0},", [escape(doc.employee_name)]),
+		__("Please find attached the non-disclosure agreement with {0}.", [escape(doc.company)]),
+		__("Please sign and return a copy of it."),
+		__("Regards,"),
+	]
+		.map((line) => `<p>${line}</p>`)
+		.join("<p><br></p>");
 }
 
 async function create_employee(list) {
