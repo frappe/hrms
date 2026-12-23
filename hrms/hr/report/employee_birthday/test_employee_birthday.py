@@ -3,15 +3,20 @@ from frappe.utils import getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
-from hrms.hr.doctype.staffing_plan.test_staffing_plan import make_company
 from hrms.hr.report.employee_birthday.employee_birthday import execute
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestEmployeeBirthday(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company(
+			"_New Test Company", abbr="_NTC", parent_company="_Test Company 3", country="Pakistan"
+		)
+
 	def setUp(self):
-		make_company(name="_New Test Company", abbr="_NTC")
-		self.company = "_New Test Company"
 		self.birthdate = getdate().replace(year=1990)
 
 	def test_employee_birth_day_report(self):

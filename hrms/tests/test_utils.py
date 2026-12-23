@@ -105,6 +105,7 @@ def create_company(
 	is_group: 0 | 1 = 0,
 	parent_company: str | None = None,
 	abbr: str | None = None,
+	country: str = "India",
 ):
 	if frappe.db.exists("Company", name):
 		return frappe.get_doc("Company", name)
@@ -115,11 +116,19 @@ def create_company(
 			"company_name": name,
 			"abbr": abbr,
 			"default_currency": "INR",
-			"country": "India",
+			"country": country,
 			"is_group": is_group,
 			"parent_company": parent_company,
 		}
 	).insert()
+
+
+def create_shared_company(name: str = "_Test Company", **kwargs) -> str:
+	"""Create a company that outlives the per-test rollback, since building its chart of accounts takes seconds."""
+	if not frappe.db.exists("Company", name):
+		create_company(name, **kwargs)
+		frappe.db.commit()  # nosemgrep
+	return name
 
 
 def create_department(name: str, company: str = "_Test Company") -> str:
