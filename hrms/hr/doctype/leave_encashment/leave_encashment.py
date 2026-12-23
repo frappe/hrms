@@ -167,7 +167,7 @@ class LeaveEncashment(AccountsController):
 			self.actual_encashable_days = min(self.actual_encashable_days, remaining_limit)
 			frappe.msgprint(
 				_("Maximum encashable leaves for {0} are {1} ({2} already encashed)").format(
-					leave_form_link, bold(encashment_settings.max_encashable_leaves), already_encashed
+					leave_form_link, bold(encashment_settings.max_encashable_leaves), f"{already_encashed:g}"
 				),
 				title=_("Encashment Limit Applied"),
 			)
