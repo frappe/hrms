@@ -290,7 +290,7 @@ class TestAdditionalSalary(HRMSTestSuite):
 			"Test Salary Structure Additional Salary",
 			"Monthly",
 			employee=emp_id,
-			from_date=add_days(nowdate(), -50),
+			from_date=add_months(get_first_day(nowdate()), -2),
 			company="_Test Company",
 		)
 		create_salary_component("Recurring Salary Component")
@@ -321,7 +321,7 @@ class TestAdditionalSalary(HRMSTestSuite):
 			"Test Salary Structure Additional Salary",
 			"Monthly",
 			employee=emp_id,
-			from_date=add_days(nowdate(), -50),
+			from_date=add_months(get_first_day(nowdate()), -2),
 			company="_Test Company",
 		)
 		month_start = get_first_day(nowdate())
