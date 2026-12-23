@@ -159,12 +159,15 @@ class LeaveEncashment(AccountsController):
 			)
 
 		if encashment_settings.max_encashable_leaves:
-			self.actual_encashable_days = min(
-				self.actual_encashable_days, encashment_settings.max_encashable_leaves
+			# the limit applies to the whole allocation, so reduce it by leaves already encashed
+			already_encashed = (
+				frappe.db.get_value("Leave Allocation", self.leave_allocation, "total_leaves_encashed") or 0
 			)
+			remaining_limit = max(encashment_settings.max_encashable_leaves - already_encashed, 0)
+			self.actual_encashable_days = min(self.actual_encashable_days, remaining_limit)
 			frappe.msgprint(
-				_("Maximum encashable leaves for {0} are {1}").format(
-					leave_form_link, bold(encashment_settings.max_encashable_leaves)
+				_("Maximum encashable leaves for {0} are {1} ({2} already encashed)").format(
+					leave_form_link, bold(encashment_settings.max_encashable_leaves), f"{already_encashed:g}"
 				),
 				title=_("Encashment Limit Applied"),
 			)

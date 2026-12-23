@@ -148,6 +148,26 @@ class TestLeaveEncashment(HRMSTestSuite):
 		self.assertEqual(additional_salary_amount, leave_encashment.encashment_amount)
 
 	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
+	def test_max_encashable_leaves_applies_to_whole_allocation(self):
+		frappe.db.set_value(
+			"Leave Type",
+			self.leave_type,
+			{
+				"max_encashable_leaves": 3,
+				"non_encashable_leaves": 0,
+			},
+		)
+
+		first_encashment = self.create_test_leave_encashment()
+		self.assertEqual(first_encashment.actual_encashable_days, 3)
+		first_encashment.submit()
+
+		# 7 leaves are left, but all 3 leaves allowed by the limit are already encashed
+		second_encashment = self.create_test_leave_encashment()
+		self.assertEqual(second_encashment.leave_balance, 7)
+		self.assertEqual(second_encashment.actual_encashable_days, 0)
+
+	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
 	def test_max_encashable_leaves_and_non_encashable_leaves_setting(self):
 		frappe.db.set_value(
 			"Leave Type",
