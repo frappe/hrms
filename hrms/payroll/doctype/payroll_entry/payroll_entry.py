@@ -1102,6 +1102,9 @@ class PayrollEntry(Document):
 			"has_bank_entries_for_withheld_salaries": not any(
 				employee.is_salary_withheld for employee in self.employees
 			),
+			# a bank entry for salaries skips withheld ones, so it is never made when all are withheld
+			"all_salaries_withheld": bool(self.employees)
+			and all(employee.is_salary_withheld for employee in self.employees),
 		}
 
 	@frappe.whitelist(methods=["POST"])
