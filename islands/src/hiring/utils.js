@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@vueuse/core";
 import { __ } from "../translate.js";
 
 export const API = "hrms.hr.page.hiring.hiring";
@@ -49,9 +50,17 @@ export function keep_view(view) {
 	else delete options.view;
 }
 
-export const get_view_options = () => [
-	{ value: "list", label: __("List"), iconLeft: "lucide-list" },
-	{ value: "board", label: __("Board"), iconLeft: "lucide-square-kanban" },
+/** Below 768px, where desk calls a screen mobile and the page shows the list or the applicant, not both. */
+export const is_phone = useMediaQuery("(max-width: 767px)");
+
+/** List / Board; icons only when `compact`, with the label kept for screen readers. */
+export const get_view_options = (compact = false) => [
+	{ value: "list", label: __("List"), [compact ? "icon" : "iconLeft"]: "lucide-list" },
+	{
+		value: "board",
+		label: __("Board"),
+		[compact ? "icon" : "iconLeft"]: "lucide-square-kanban",
+	},
 ];
 
 export function ago(datetime) {

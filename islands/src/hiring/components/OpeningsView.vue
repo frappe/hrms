@@ -10,6 +10,7 @@ import {
 	call,
 	frappe,
 	get_view_options,
+	is_phone,
 	go_to,
 	hiring,
 	keep_view,
@@ -35,7 +36,7 @@ const sort = ref("attention");
 const show_closed = ref(false);
 
 const view = ref(props.view === "board" ? "board" : "list");
-const view_options = get_view_options();
+const view_options = computed(() => get_view_options(is_phone.value));
 const board_search = ref("");
 const board_source = ref(null);
 const board_group = ref("job_title");
@@ -130,22 +131,20 @@ function clear_filters() {
 <template>
 	<div class="flex h-full flex-col">
 		<template v-if="view === 'board'">
-			<div class="flex items-center gap-2 px-5 pb-3 pt-4">
-				<h2 class="text-base font-semibold text-ink-gray-9">{{ __("Openings") }}</h2>
-				<div class="ml-auto flex items-center gap-2">
-					<TabButtons
-						:model-value="view"
-						:options="view_options"
-						@update:model-value="switch_view"
+			<div class="flex items-center gap-2 border-b border-outline-gray-1 px-3 py-3 sm:px-5">
+				<div class="min-w-0 flex-1">
+					<BoardFilters
+						v-model:search="board_search"
+						v-model:source="board_source"
+						v-model:group="board_group"
+						:group_options="group_options"
 					/>
 				</div>
-			</div>
-			<div class="flex items-center border-b border-outline-gray-1 px-5 pb-3">
-				<BoardFilters
-					v-model:search="board_search"
-					v-model:source="board_source"
-					v-model:group="board_group"
-					:group_options="group_options"
+				<TabButtons
+					class="shrink-0"
+					:model-value="view"
+					:options="view_options"
+					@update:model-value="switch_view"
 				/>
 			</div>
 			<BoardEmbed
@@ -157,7 +156,7 @@ function clear_filters() {
 		</template>
 
 		<div v-else class="min-h-0 flex-1 overflow-y-auto">
-			<div class="mx-auto w-full max-w-3xl px-6 pb-12 pt-8">
+			<div class="mx-auto w-full max-w-3xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8">
 				<div class="flex items-start gap-3">
 					<div class="min-w-0">
 						<div class="flex items-center gap-2">
@@ -179,10 +178,10 @@ function clear_filters() {
 					</div>
 				</div>
 
-				<div class="mt-4 flex items-center gap-2">
+				<div class="mt-4 flex flex-wrap items-center gap-2">
 					<TextInput
 						v-model="search"
-						class="min-w-0 flex-1"
+						class="w-full sm:w-auto sm:min-w-0 sm:flex-1"
 						:placeholder="__('Search openings')"
 						:debounce="200"
 					/>
@@ -225,9 +224,25 @@ function clear_filters() {
 											<span class="mt-1 truncate text-xs text-ink-gray-5">
 												{{ subtitle(item) }}
 											</span>
+											<div
+												v-if="closing_label(item) || item.needs_you"
+												class="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden"
+											>
+												<Badge
+													v-if="closing_label(item)"
+													:label="closing_label(item)"
+													theme="amber"
+												/>
+												<span
+													v-if="item.needs_you"
+													class="text-xs text-ink-amber-7"
+												>
+													{{ item.needs_you.label }}
+												</span>
+											</div>
 										</div>
 									</ListCell>
-									<ListCell class="gap-3">
+									<ListCell class="hidden gap-3 sm:flex">
 										<Badge
 											v-if="closing_label(item)"
 											:label="closing_label(item)"

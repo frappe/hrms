@@ -52,6 +52,8 @@ const tabs = computed(() => [
 	{ label: __("Comments"), value: "comments", count: comments.value.length },
 ]);
 const show_activity = ref(false);
+// the timeline pads its rows on narrow screens for a full-width page; the panel has its own padding
+const TIMELINE_FIT = "[&_.activity>.grid]:px-0";
 
 // --- the thread ---
 
@@ -239,7 +241,7 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 
 				<button
 					v-else-if="!is_open(item.email)"
-					class="flex w-full items-center gap-3 rounded-5 border border-outline-gray-2 px-4 py-3.5 text-left hover:bg-surface-gray-1"
+					class="flex w-full items-center gap-3 rounded-5 border border-outline-gray-2 px-3 py-3 text-left hover:bg-surface-gray-1 sm:px-4 sm:py-3.5"
 					@click="toggle(item.email)"
 				>
 					<Avatar
@@ -247,18 +249,27 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 						:image="item.email.author?.image"
 						size="md"
 					/>
-					<span class="w-32 shrink-0 truncate text-sm font-medium text-ink-gray-8">
-						{{ sender_name(item.email) }}
-					</span>
-					<span class="min-w-0 flex-1 truncate text-sm text-ink-gray-5">
-						{{ snippet(item.email) }}
-					</span>
-					<span class="shrink-0 text-xs text-ink-gray-5">
+					<div class="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+						<span
+							class="block truncate text-sm font-medium text-ink-gray-8 sm:w-32 sm:shrink-0"
+						>
+							{{ sender_name(item.email) }}
+						</span>
+						<span
+							class="mt-0.5 block truncate text-sm text-ink-gray-5 sm:mt-0 sm:flex-1"
+						>
+							{{ snippet(item.email) }}
+						</span>
+					</div>
+					<span class="shrink-0 self-start text-xs text-ink-gray-5 sm:self-center">
 						{{ mail_time(item.email.timestamp, true) }}
 					</span>
 				</button>
 
-				<div v-else class="rounded-5 border border-outline-gray-2 px-4 py-4">
+				<div
+					v-else
+					class="rounded-5 border border-outline-gray-2 px-3 py-3 sm:px-4 sm:py-4"
+				>
 					<div class="flex items-start gap-3">
 						<Avatar
 							:label="sender_name(item.email)"
@@ -274,7 +285,7 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 								<span class="shrink-0 text-sm font-medium text-ink-gray-8">
 									{{ sender_name(item.email) }}
 								</span>
-								<span class="truncate text-xs text-ink-gray-5">
+								<span class="hidden truncate text-xs text-ink-gray-5 sm:inline">
 									&lt;{{ parse_address(item.email.data.sender).address }}&gt;
 								</span>
 							</div>
@@ -289,7 +300,12 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 							class="shrink-0 pt-0.5 text-xs text-ink-gray-5"
 							:title="frappe().datetime.str_to_user(item.email.timestamp)"
 						>
-							{{ mail_time(item.email.timestamp) }}
+							<span class="sm:hidden">{{
+								mail_time(item.email.timestamp, true)
+							}}</span>
+							<span class="hidden sm:inline">{{
+								mail_time(item.email.timestamp)
+							}}</span>
 						</span>
 						<Dropdown :options="reply_options(item.email)" align="end">
 							<Button
@@ -300,7 +316,7 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 							/>
 						</Dropdown>
 					</div>
-					<div class="pl-10">
+					<div class="sm:pl-10">
 						<p
 							v-if="new_subject(item.email, item.previous)"
 							class="mt-2 text-sm font-medium text-ink-gray-8"
@@ -333,8 +349,10 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 			<p v-if="!comments.length" class="py-4 text-sm text-ink-gray-5">
 				{{ __("No comments yet") }}
 			</p>
-			<ActivityTimeline v-else :activities="comments" />
-			<slot name="comment-composer" />
+			<ActivityTimeline v-else :class="TIMELINE_FIT" :activities="comments" />
+			<div class="rounded-5 border border-outline-gray-2 px-3 py-2">
+				<slot name="comment-composer" />
+			</div>
 		</template>
 
 		<section v-if="others.length" class="mt-4">
@@ -352,7 +370,12 @@ defineExpose({ reload: () => feeds.forEach(({ feed }) => feed.reload()) });
 					]"
 				/>
 			</button>
-			<ActivityTimeline v-if="show_activity" class="mt-2" :activities="others" />
+			<ActivityTimeline
+				v-if="show_activity"
+				class="mt-2"
+				:class="TIMELINE_FIT"
+				:activities="others"
+			/>
 		</section>
 	</div>
 </template>

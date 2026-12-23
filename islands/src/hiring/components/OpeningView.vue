@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
 	Avatar,
 	Badge,
@@ -23,6 +23,7 @@ import {
 	call,
 	frappe,
 	get_view_options,
+	is_phone,
 	go_to,
 	go_to_openings,
 	keep_view,
@@ -183,7 +184,8 @@ function email_line(row) {
 
 // opening an applicant reads their replies
 watch(
-	() => selected.value,
+	// on a phone the list shows until an applicant is opened, so nothing is read before that
+	() => (is_phone.value && !props.applicant ? null : selected.value),
 	async (name) => {
 		const row = rows.value.find((r) => r.name === name);
 		if (!row?.unread) return;
@@ -242,7 +244,23 @@ const status_tabs = computed(() => {
 	return STATUSES.map((status) => ({ value: status, label: __(status) }));
 });
 
-const view_options = get_view_options();
+const view_options = computed(() => get_view_options(is_phone.value));
+
+// on a phone the applicant replaces the list, so the back arrow returns to the list first
+const back_to_list = computed(() => is_phone.value && Boolean(props.applicant));
+
+// a phone shows only a few tabs, so the open one scrolls into view
+const tab_strip = ref(null);
+watch(
+	[tab_strip, current_status],
+	() =>
+		nextTick(() =>
+			tab_strip.value
+				?.querySelector('[data-state="active"]')
+				?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+		),
+	{ immediate: true },
+);
 const view = ref(props.view === "board" ? "board" : "list");
 const board_search = ref("");
 const board_source = ref(null);
@@ -370,16 +388,19 @@ onUnmounted(() => {
 
 	<div v-else-if="data" class="flex min-h-0 flex-1 flex-col">
 		<!-- the row's border is the tabs' rail; a long row scrolls instead of widening the page -->
-		<div class="flex h-11 items-center gap-1 border-b border-outline-gray-1 pl-2 pr-5">
+		<div class="flex h-11 items-center gap-1 border-b border-outline-gray-1 pl-2 pr-3 sm:pr-5">
 			<Button
 				class="shrink-0"
 				variant="ghost"
 				icon="lucide-arrow-left"
-				:tooltip="__('All openings')"
-				@click="go_to_openings()"
+				:tooltip="
+					back_to_list ? __('Back to {0}', [__(current_status)]) : __('All openings')
+				"
+				@click="back_to_list ? go_to(opening, current_status) : go_to_openings()"
 			/>
 			<div
 				v-if="view === 'list'"
+				ref="tab_strip"
 				class="-mb-px min-w-0 flex-1 self-stretch overflow-x-auto [scrollbar-width:none]"
 			>
 				<TabButtons
@@ -404,7 +425,7 @@ onUnmounted(() => {
 			<div v-else class="min-w-0 flex-1">
 				<BoardFilters v-model:search="board_search" v-model:source="board_source" />
 			</div>
-			<div class="flex shrink-0 items-center gap-2 pl-3">
+			<div class="flex shrink-0 items-center gap-2 pl-2 sm:pl-3">
 				<Badge v-if="!is_open" :label="__('Closed')" theme="gray" />
 				<TabButtons
 					:model-value="view"
@@ -454,7 +475,11 @@ onUnmounted(() => {
 								: get_empty_descriptions()[current_status]
 						}}
 					</p>
-					<List :active="selected" class="list-row-px-2" @update:active="() => {}">
+					<List
+						:active="is_phone && !applicant ? null : selected"
+						class="list-row-px-2"
+						@update:active="() => {}"
+					>
 						<ListGroup
 							v-for="section in sections"
 							:key="section.key"
