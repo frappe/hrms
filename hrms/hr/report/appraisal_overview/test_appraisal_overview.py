@@ -11,14 +11,17 @@ from hrms.hr.doctype.employee_performance_feedback.test_employee_performance_fee
 	create_performance_feedback,
 )
 from hrms.hr.report.appraisal_overview.appraisal_overview import execute, get_data
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite, make_company_restricted_user
 
 
 class TestAppraisalOverview(HRMSTestSuite):
-	def setUp(self):
-		self.company = create_company("_Test Appraisal").name
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company("_Test Appraisal")
 
+	def setUp(self):
 		engineer = create_designation(designation_name="Engineer")
 		engineer.appraisal_template = create_appraisal_template().name
 		engineer.save()

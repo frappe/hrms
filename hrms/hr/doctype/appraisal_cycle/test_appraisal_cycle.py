@@ -7,13 +7,17 @@ from erpnext.setup.doctype.designation.test_designation import create_designatio
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.appraisal_template.test_appraisal_template import create_appraisal_template
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestAppraisalCycle(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company("_Test Appraisal")
+
 	def setUp(self):
-		company = create_company("_Test Appraisal").name
 		self.template = create_appraisal_template()
 
 		engineer = create_designation(designation_name="Engineer")
@@ -22,8 +26,10 @@ class TestAppraisalCycle(HRMSTestSuite):
 
 		create_designation(designation_name="Consultant")
 
-		self.employee1 = make_employee("employee1@example.com", company=company, designation="Engineer")
-		self.employee2 = make_employee("employee2@example.com", company=company, designation="Consultant")
+		self.employee1 = make_employee("employee1@example.com", company=self.company, designation="Engineer")
+		self.employee2 = make_employee(
+			"employee2@example.com", company=self.company, designation="Consultant"
+		)
 
 	def test_set_employees(self):
 		cycle = create_appraisal_cycle(designation="Engineer")

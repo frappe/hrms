@@ -23,13 +23,18 @@ from hrms.hr.page.organizational_chart.organizational_chart import (
 	search_employees,
 )
 from hrms.payroll.doctype.salary_slip.test_salary_slip import make_leave_application
-from hrms.tests.test_utils import create_company
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
 class TestOrganizationalChart(HRMSTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.company = create_shared_company("Test Org Chart")
+		cls.other_company = create_shared_company("Test Org Chart Other")
+
 	def setUp(self):
-		self.company = create_company("Test Org Chart").name
 		frappe.db.delete("Employee", {"company": self.company})
 
 	def test_get_children(self):
@@ -76,8 +81,7 @@ class TestOrganizationalChart(HRMSTestSuite):
 
 	@HRMSTestSuite.change_settings("HR Settings", {"show_org_chart_to_all_employees": 1})
 	def test_manager_in_unseen_company_shows_only_who(self):
-		other_company = create_company("Test Org Chart Other").name
-		manager = make_employee("orgchart_unseen_manager@mail.com", company=other_company)
+		manager = make_employee("orgchart_unseen_manager@mail.com", company=self.other_company)
 		employee = make_employee("orgchart_unseen_report@mail.com", company=self.company, reports_to=manager)
 
 		# the employee's user permission gives them their own company only
@@ -88,11 +92,10 @@ class TestOrganizationalChart(HRMSTestSuite):
 			frappe.set_user("Administrator")
 
 		self.assertEqual(set(roots[employee].manager), {"id", "name", "image", "company"})
-		self.assertEqual(roots[employee].manager.company, other_company)
+		self.assertEqual(roots[employee].manager.company, self.other_company)
 
 	@HRMSTestSuite.change_settings("HR Settings", {"show_org_chart_to_all_employees": 1})
 	def test_chart_access(self):
-		other_company = create_company("Test Org Chart Other").name
 		make_employee("orgchart_access@mail.com", company=self.company)
 		# limited to their own record, without the Company user permission employees usually get
 		limited = make_employee(
@@ -103,8 +106,8 @@ class TestOrganizationalChart(HRMSTestSuite):
 
 		# an employee sees only their company, and a user without the page's roles none
 		for user, company in (
-			("orgchart_access@mail.com", other_company),
-			("orgchart_no_company_permission@mail.com", other_company),
+			("orgchart_access@mail.com", self.other_company),
+			("orgchart_no_company_permission@mail.com", self.other_company),
 			("orgchart_outsider@mail.com", self.company),
 		):
 			frappe.set_user(user)
@@ -184,8 +187,7 @@ class TestOrganizationalChart(HRMSTestSuite):
 		self.assertEqual(context["employee"], employee)
 
 	def test_employee_with_manager_outside_chart_is_a_root(self):
-		other_company = create_company("Test Org Chart Other").name
-		other_company_manager = make_employee("orgchart_other_manager@mail.com", company=other_company)
+		other_company_manager = make_employee("orgchart_other_manager@mail.com", company=self.other_company)
 		left_manager = make_employee("orgchart_left_manager@mail.com", company=self.company)
 		frappe.db.set_value("Employee", left_manager, "status", "Left")
 
@@ -198,16 +200,15 @@ class TestOrganizationalChart(HRMSTestSuite):
 
 		roots = {root.id: root for root in get_children(self.company)}
 		self.assertEqual(set(roots), {reports_to_other_company, reports_to_left_manager})
-		self.assertEqual(roots[reports_to_other_company].manager["company"], other_company)
+		self.assertEqual(roots[reports_to_other_company].manager["company"], self.other_company)
 		# a manager who has left shows who they were, not their email or department
 		self.assertEqual(set(roots[reports_to_left_manager].manager), {"id", "name", "image", "company"})
 		# each chart shows one company, so the manager's chart does not show the report
-		self.assertEqual(get_children(other_company, parent=other_company_manager), [])
+		self.assertEqual(get_children(self.other_company, parent=other_company_manager), [])
 
 	@HRMSTestSuite.change_settings("HR Settings", {"show_org_chart_to_all_employees": 1})
 	def test_get_directory(self):
-		other_company = create_company("Test Org Chart Other").name
-		make_employee("orgchart_directory_other@mail.com", company=other_company)
+		make_employee("orgchart_directory_other@mail.com", company=self.other_company)
 		with freeze_time(f"{getdate().year}-06-10"):
 			today = getdate()
 			manager = make_employee(
@@ -225,7 +226,7 @@ class TestOrganizationalChart(HRMSTestSuite):
 			frappe.set_user("orgchart_directory_joiner@mail.com")
 			try:
 				people = {person.id: person for person in get_directory(self.company)}
-				self.assertRaises(frappe.PermissionError, get_directory, other_company)
+				self.assertRaises(frappe.PermissionError, get_directory, self.other_company)
 			finally:
 				frappe.set_user("Administrator")
 
@@ -279,9 +280,8 @@ class TestOrganizationalChart(HRMSTestSuite):
 		self.assertEqual(get_path(self.company, emp3), [emp1, emp2, emp3])
 
 	def test_search_employees(self):
-		other_company = create_company("Test Org Chart Other").name
 		employee = make_employee("orgchart_search@mail.com", company=self.company)
-		make_employee("orgchart_search_other@mail.com", company=other_company)
+		make_employee("orgchart_search_other@mail.com", company=self.other_company)
 		left = make_employee("orgchart_search_left@mail.com", company=self.company)
 		frappe.db.set_value("Employee", left, "status", "Left")
 
