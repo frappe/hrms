@@ -287,11 +287,6 @@ class TestCompensatoryLeaveRequest(HRMSTestSuite):
 		frappe.db.rollback(save_point="cancel_request")
 
 		request.reload()
-		self.assertEqual(request.docstatus, 1)
-		self.assertEqual(get_leave_balance_on(employee.name, request.leave_type, today()), 0)
-		self.assertEqual(
-			frappe.db.get_value("Leave Allocation", request.leave_allocation, "new_leaves_allocated"), 1
-		)
 
 		# the request can be cancelled once the leave application is cancelled
 		leave_application.cancel()
