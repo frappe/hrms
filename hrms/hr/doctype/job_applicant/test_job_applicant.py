@@ -269,6 +269,9 @@ class TestJobApplicantStatus(HRMSTestSuite):
 		interview = create_interview_and_dependencies(applicant.name)
 		self.assertEqual(self.stored_status(applicant), "Interviewing")
 
+		# as the form has it: the times read back from the database, so a save before 10 am
+		# does not see "01:00" against "1:00" as a changed set-only-once time
+		interview.reload()
 		interview.status = "Cleared"
 		interview.save()
 		interview.submit()
