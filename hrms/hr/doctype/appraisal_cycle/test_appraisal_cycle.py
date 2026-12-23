@@ -7,11 +7,7 @@ from erpnext.setup.doctype.designation.test_designation import create_designatio
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.appraisal_template.test_appraisal_template import create_appraisal_template
-<<<<<<< HEAD
-from hrms.tests.test_utils import create_company
-=======
-from hrms.tests.test_utils import create_designation, create_shared_company
->>>>>>> 19b16f3 (test: create test companies once per class instead of per test)
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 

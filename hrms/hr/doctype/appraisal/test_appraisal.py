@@ -13,11 +13,7 @@ from hrms.hr.doctype.employee_performance_feedback.test_employee_performance_fee
 	create_performance_feedback,
 )
 from hrms.hr.doctype.goal.test_goal import create_goal
-<<<<<<< HEAD
-from hrms.tests.test_utils import create_company
-=======
-from hrms.tests.test_utils import create_designation, create_shared_company
->>>>>>> 19b16f3 (test: create test companies once per class instead of per test)
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 

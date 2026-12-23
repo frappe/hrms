@@ -23,11 +23,7 @@ from hrms.hr.page.organizational_chart.organizational_chart import (
 	search_employees,
 )
 from hrms.payroll.doctype.salary_slip.test_salary_slip import make_leave_application
-<<<<<<< HEAD
-from hrms.tests.test_utils import create_company
-=======
-from hrms.tests.test_utils import create_shared_company, create_user
->>>>>>> 19b16f3 (test: create test companies once per class instead of per test)
+from hrms.tests.test_utils import create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
