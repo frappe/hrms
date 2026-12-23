@@ -11,7 +11,7 @@
 						<Autocomplete
 							:options="employeeSearchOptions"
 							v-model="employeeSearch"
-							placeholder="Search Employee"
+							:placeholder="__('Search Employee')"
 							:multiple="true"
 						/>
 					</th>
@@ -108,7 +108,7 @@
 								<div
 									v-html="
 										events.data[employee.name][day.date].holiday.weekly_off
-											? '<strong>WO</strong>'
+											? `<strong>${__('WO')}</strong>`
 											: events.data[employee.name][day.date].holiday
 													.description
 									"
@@ -266,6 +266,7 @@ import { Avatar, Autocomplete, FeatherIcon, createResource } from "frappe-ui";
 import { Dayjs } from "dayjs";
 
 import { dayjs, raiseToast } from "../utils";
+import { __ } from "../plugins/translation";
 import { EmployeeFilters, ShiftFilters } from "../views/MonthView.vue";
 import ShiftAssignmentDialog from "./ShiftAssignmentDialog.vue";
 
@@ -425,7 +426,12 @@ const swapShift = createResource({
 		};
 	},
 	onSuccess: () => {
-		raiseToast("success", `Shift ${dropCell.value.shift ? "swapped" : "moved"} successfully!`);
+		raiseToast(
+			"success",
+			dropCell.value.shift
+				? __("Shift swapped successfully!")
+				: __("Shift moved successfully!"),
+		);
 		events.fetch();
 	},
 	onError(error: { messages: string[] }) {

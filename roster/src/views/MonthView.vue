@@ -2,13 +2,13 @@
 	<div class="px-12 py-8 space-y-8">
 		<div class="flex items-center">
 			<FeatherIcon name="calendar" class="h-7 w-7 text-gray-500 mr-2.5" />
-			<span class="font-semibold text-2xl text-gray-500 mr-2">Roster:</span>
-			<span class="font-semibold text-2xl">Month View</span>
+			<span class="font-semibold text-2xl text-gray-500 mr-2">{{ __("Roster") }}:</span>
+			<span class="font-semibold text-2xl">{{ __("Month View") }}</span>
 			<div class="ml-auto space-x-2.5">
 				<Dropdown
 					:options="VIEW_OPTIONS"
 					:button="{
-						label: 'View',
+						label: __('View'),
 						iconRight: 'chevron-down',
 						size: 'md',
 					}"
@@ -17,14 +17,14 @@
 				<Dropdown
 					:options="[
 						{
-							label: 'Shift Assignment',
+							label: __('Shift Assignment'),
 							onClick: () => {
 								showShiftAssignmentDialog = true;
 							},
 						},
 					]"
 					:button="{
-						label: 'Create',
+						label: __('Create'),
 						variant: 'solid',
 						iconRight: 'chevron-down',
 						size: 'md',
@@ -45,7 +45,7 @@
 			:employeeFilters="employeeFilters"
 			:shiftFilters="shiftFilters"
 		/>
-		<div v-else class="py-40 text-center">Please select a company.</div>
+		<div v-else class="py-40 text-center">{{ __("Please select a company.") }}</div>
 	</div>
 	<ShiftAssignmentDialog
 		v-model="showShiftAssignmentDialog"
@@ -63,6 +63,7 @@ import { ref, reactive } from "vue";
 import { Dropdown, FeatherIcon, createListResource } from "frappe-ui";
 
 import { dayjs, goTo, raiseToast } from "../utils";
+import { __ } from "../plugins/translation";
 import MonthViewTable from "../components/MonthViewTable.vue";
 import MonthViewHeader from "../components/MonthViewHeader.vue";
 import ShiftAssignmentDialog from "../components/ShiftAssignmentDialog.vue";
@@ -90,7 +91,7 @@ const VIEW_OPTIONS = [
 	"Shift Schedule",
 	"Shift Schedule Assignment",
 ].map((label) => ({
-	label,
+	label: __(label),
 	onClick: () => goTo(`/app/${label.toLowerCase().split(" ").join("-")}`),
 }));
 

@@ -14,7 +14,7 @@
 			<div v-for="[key, value] of visibleFilters" :key="key" class="w-40">
 				<FormControl
 					type="autocomplete"
-					:placeholder="toTitleCase(key)"
+					:placeholder="__(toTitleCase(key))"
 					:options="value.options"
 					v-model="value.model"
 					:disabled="!value.options.length"
