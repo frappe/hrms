@@ -124,33 +124,25 @@ frappe.ui.form.on("Job Applicant", {
 	},
 
 	show_resume: function (frm) {
-		frm.toggle_display("resume_preview_html", false);
-		frm.toggle_display("open_resume_button", false);
-		if (frm.doc.resume_link) {
-			const src_url = frappe.utils.escape_html(frm.doc.resume_link);
-			if (src_url.endsWith(".pdf")) {
-				frm.toggle_display("resume_preview_html", true);
-				frm.events.show_pdf_preview(frm, src_url);
-			} else {
-				frm.toggle_display("open_resume_button", true);
-			}
-		}
-	},
-	show_pdf_preview: function (frm, src_url) {
-		let $preview = $(`<div class="img_preview" style="padding-bottom:12px;">
-			<object style="background:#323639;" width="100%">
-				<embed
-				style="background:#323639;"
-				width="100%"
-				height="1000px"
-				src="${src_url}" type="application/pdf"
-				>
-			</object>
-			</div>`);
-		frm.get_field("resume_preview_html").$wrapper.html($preview);
+		const resume = hrms.hiring.get_resume(frm.doc);
+		// phone browsers cannot show a PDF inside the page, so there it opens on its own
+		const can_preview = Boolean(resume?.is_image || (resume?.is_pdf && !frappe.is_mobile()));
+		frm.toggle_display("resume_preview_html", can_preview);
+		frm.toggle_display("open_resume_button", Boolean(resume) && !can_preview);
+		if (!can_preview) return;
+
+		const $preview = resume.is_image
+			? $("<img>").attr({ src: resume.url, alt: __("Resume") })
+			: $("<iframe>").attr({
+					src: hrms.hiring.get_pdf_viewer_url(resume.url),
+					title: __("Resume"),
+			  });
+		frm.get_field("resume_preview_html").$wrapper.html(
+			$(`<div class="resume-preview"></div>`).append($preview),
+		);
 	},
 	open_resume_button: function (frm) {
-		window.open(frm.doc.resume_link, "_blank", "noopener");
+		window.open(hrms.hiring.get_resume(frm.doc).url, "_blank", "noopener");
 	},
 	create_custom_buttons: function (frm) {
 		if (frm.doc.__islocal) return;

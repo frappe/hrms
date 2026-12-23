@@ -5,6 +5,7 @@ import { CommentComposer, compactToolbar } from "@framework/ui";
 import { __ } from "../../translate.js";
 import ApplicantActivity from "./ApplicantActivity.vue";
 import InterviewRow from "./InterviewRow.vue";
+import ResumePreview from "./ResumePreview.vue";
 import {
 	APPLICANT_API,
 	ago,
@@ -12,6 +13,7 @@ import {
 	frappe,
 	go_to,
 	hiring,
+	is_phone,
 	toast,
 	toast_with_undo,
 } from "../utils.js";
@@ -57,6 +59,11 @@ onMounted(load);
 async function changed() {
 	await load();
 	emit("changed");
+}
+
+/** A server call runs busy (see `run`); an action that opens a dialog runs at once. */
+function act(action) {
+	return action.loads ? run(action.id, action.onClick) : action.onClick();
 }
 
 /** Runs an action with its button busy, so a second click can't run it twice. */
@@ -429,13 +436,7 @@ const offer_fact = computed(() => {
 		: "";
 });
 
-const resume_url = computed(() => {
-	const d = data.value;
-	if (d?.resume_attachment) return d.resume_attachment;
-	if (!d?.resume_link) return null;
-	return /^https?:\/\//i.test(d.resume_link) ? d.resume_link : `https://${d.resume_link}`;
-});
-const is_pdf = computed(() => /\.pdf($|\?)/i.test(data.value?.resume_attachment || ""));
+const resume = computed(() => data.value && hiring().get_resume(data.value));
 const resume_uploaded = computed(() => {
 	const on = data.value?.resume_attachment && data.value.resume_uploaded_on;
 	return on ? __("Uploaded {0}", [window.moment(on).format("D MMM YYYY")]) : "";
@@ -444,7 +445,7 @@ const resume_label = computed(() => {
 	const d = data.value;
 	if (d.resume_attachment) return d.resume_file_name || __("Resume");
 	try {
-		return new URL(resume_url.value).hostname;
+		return new URL(resume.value.url).hostname;
 	} catch {
 		return d.resume_link;
 	}
@@ -459,18 +460,17 @@ const resume_label = computed(() => {
 	<div v-else class="flex h-full flex-col">
 		<div class="min-h-0 flex-1 overflow-y-auto">
 			<header
-				class="sticky top-0 z-10 border-b border-outline-gray-1 bg-surface-base px-8 py-2.5"
+				class="sticky top-0 z-10 border-b border-outline-gray-1 bg-surface-base px-4 py-2.5 sm:px-8"
 			>
-				<div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2">
+				<div class="mx-auto flex max-w-4xl items-center gap-3">
 					<Avatar :label="data.applicant_name" size="xl" class="size-9" />
-					<div class="min-w-40 flex-1">
+					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-1.5">
 							<h2 class="truncate text-base font-semibold text-ink-gray-9">
 								{{ data.applicant_name }}
 							</h2>
 							<Badge
 								size="sm"
-								class="!text-2xs"
 								:label="status_badge.label"
 								:theme="status_badge.theme"
 							/>
@@ -485,22 +485,22 @@ const resume_label = computed(() => {
 							{{ since }}
 						</p>
 					</div>
-					<div class="ml-auto flex shrink-0 items-center gap-2">
-						<Button
-							v-for="action in actions"
-							:key="action.id"
-							:label="action.label"
-							:variant="action.variant || 'subtle'"
-							:theme="action.theme || 'gray'"
-							size="xs"
-							:loading="action.loads && busy === action.id"
-							@click="
-								action.loads ? run(action.id, action.onClick) : action.onClick()
-							"
-						/>
+					<div class="flex shrink-0 items-center gap-2">
+						<template v-if="!is_phone">
+							<Button
+								v-for="action in actions"
+								:key="action.id"
+								:label="action.label"
+								:variant="action.variant || 'subtle'"
+								:theme="action.theme || 'gray'"
+								size="xs"
+								:loading="action.loads && busy === action.id"
+								@click="act(action)"
+							/>
+						</template>
 						<Dropdown :options="more_options" align="end">
 							<Button
-								size="xs"
+								:size="is_phone ? 'sm' : 'xs'"
 								icon="lucide-ellipsis"
 								:aria-label="__('More actions')"
 							/>
@@ -509,7 +509,9 @@ const resume_label = computed(() => {
 				</div>
 			</header>
 
-			<div class="mx-auto box-content flex max-w-4xl flex-col gap-7 px-8 py-6">
+			<div
+				class="mx-auto box-content flex max-w-4xl flex-col gap-7 px-4 py-5 sm:px-8 sm:py-6"
+			>
 				<dl
 					class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-x-8 gap-y-3.5 text-sm"
 				>
@@ -518,7 +520,7 @@ const resume_label = computed(() => {
 						:key="fact.label"
 						class="flex min-w-0 items-center gap-2"
 					>
-						<dt class="flex w-36 shrink-0 items-center gap-2 text-ink-gray-5">
+						<dt class="flex w-28 shrink-0 sm:w-36 items-center gap-2 text-ink-gray-5">
 							<span :class="[fact.icon, 'size-4']" />
 							{{ fact.label }}
 						</dt>
@@ -600,7 +602,7 @@ const resume_label = computed(() => {
 					<h3 class="mb-2 text-sm font-semibold text-ink-gray-8">
 						{{ __("Resume") }}
 					</h3>
-					<p v-if="!resume_url" class="text-sm text-ink-gray-5">
+					<p v-if="!resume" class="text-sm text-ink-gray-5">
 						{{
 							data.resume_missing
 								? __("The attached file is missing")
@@ -627,7 +629,7 @@ const resume_label = computed(() => {
 								v-if="data.resume_attachment"
 								variant="ghost"
 								icon="lucide-download"
-								:href="resume_url"
+								:href="resume.url"
 								:download="resume_label"
 								:aria-label="__('Download resume')"
 							/>
@@ -635,14 +637,14 @@ const resume_label = computed(() => {
 								variant="ghost"
 								icon-right="lucide-arrow-up-right"
 								:label="__('Open')"
-								:href="resume_url"
+								:href="resume.url"
 							/>
 						</div>
-						<iframe
-							v-if="is_pdf"
-							:src="`${resume_url}#toolbar=0&navpanes=0&view=FitH`"
-							:title="__('Resume of {0}', [data.applicant_name])"
-							class="h-[36rem] w-full border-t border-outline-gray-1"
+						<ResumePreview
+							v-if="resume.is_pdf || resume.is_image"
+							:key="resume.url"
+							:resume="resume"
+							:name="data.applicant_name"
 						/>
 					</div>
 				</section>
@@ -676,6 +678,23 @@ const resume_label = computed(() => {
 					</template>
 				</ApplicantActivity>
 			</div>
+		</div>
+		<!-- on a phone the next steps sit at the bottom, in reach of a thumb -->
+		<div
+			v-if="is_phone && actions.length"
+			class="flex shrink-0 gap-2 border-t border-outline-gray-1 bg-surface-base px-4 py-3"
+		>
+			<Button
+				v-for="action in actions"
+				:key="action.id"
+				class="flex-1"
+				:label="action.label"
+				:variant="action.variant || 'subtle'"
+				:theme="action.theme || 'gray'"
+				size="md"
+				:loading="action.loads && busy === action.id"
+				@click="act(action)"
+			/>
 		</div>
 	</div>
 </template>
