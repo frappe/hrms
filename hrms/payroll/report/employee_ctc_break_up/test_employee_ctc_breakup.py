@@ -327,6 +327,49 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 		self.assertEqual(nps_row.get("annual"), 86400)
 		self.assertEqual(nps_row.get("percent_of_ctc"), flt(86400 * 100 / 1274400, 2))
 
+	def test_employer_contribution_is_rounded(self):
+		employee = make_employee("test_ctc_rounding@example.com", company="_Test Company")
+		component = "Test CTC Rounded Retention"
+		if not frappe.db.exists("Salary Component", component):
+			frappe.get_doc(
+				{
+					"doctype": "Salary Component",
+					"salary_component": component,
+					"salary_component_abbr": "TCRR",
+					"type": "Employer Contribution",
+					"depends_on_payment_days": 0,
+					"round_to_the_nearest_integer": 1,
+				}
+			).insert()
+
+		salary_structure = make_salary_structure(
+			"Test CTC Breakup with Rounded Contribution",
+			payroll_frequency="Monthly",
+			currency="INR",
+			other_details={
+				"employer_contributions": [
+					{
+						"salary_component": component,
+						"abbr": "TCRR",
+						"amount_based_on_formula": 1,
+						"formula": "base * 0.0833",
+					},
+				]
+			},
+		)
+		assignment = create_salary_structure_assignment(
+			employee, salary_structure.name, base=19667, currency="INR", from_date=get_year_start(getdate())
+		)
+
+		frappe.flags.posting_date = get_year_start(getdate())
+		ctc_breakup = SalaryBreakupReport(employee, assignment.name)
+		ctc_breakup.get_data()
+
+		totals_row, retention_row = ctc_breakup.employer_contribution_components
+		self.assertEqual(retention_row.get("per_cycle"), 1638)
+		self.assertEqual(retention_row.get("annual"), 1638 * 12)
+		self.assertEqual(totals_row.get("per_cycle"), 1638)
+
 	def test_ctc_validation(self):
 		employee = make_employee("test_ctc@example.com", company="_Test Company")
 		salary_structure = make_salary_structure(
