@@ -47,85 +47,145 @@ jobs:
           MARIADB_ROOT_PASSWORD: 'root'
         ports:
           - 3306:3306
-        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+        options: --tmpfs /var/lib/mysql:rw,size=2g --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
 
     steps:
       - name: Clone
         uses: actions/checkout@v6
 
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
+      - parallel:
+          - name: Setup Python
+            uses: actions/setup-python@v6
+            with:
+              python-version: '3.14'
 
-      - name: Check for valid Python & Merge Conflicts
-        run: |
-          python -m compileall -f "${GITHUB_WORKSPACE}"
-          if grep -lr --exclude-dir=node_modules "^<<<<<<< " "${GITHUB_WORKSPACE}"
-              then echo "Found merge conflicts"
-              exit 1
-          fi
+          - name: Setup Node
+            uses: actions/setup-node@v6
+            with:
+              node-version: 24
+              check-latest: true
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          check-latest: true
+          - name: Check for valid Python & Merge Conflicts
+            run: |
+              python -m compileall -q -f "${GITHUB_WORKSPACE}"
+              if grep -lr --exclude-dir=node_modules "^<<<<<<< " "${GITHUB_WORKSPACE}"
+                  then echo "Found merge conflicts"
+                  exit 1
+              fi
 
-      - name: Add to Hosts
-        run: echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
+          - name: Add to Hosts
+            run: echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
 
-      - name: Cache pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('**/*requirements.txt', '**/pyproject.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-            ${{ runner.os }}-
-
-      - name: Cache node modules
-        uses: actions/cache@v4
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
-
-      - name: Get yarn cache directory path
-        id: yarn-cache-dir-path
-        run: echo "::set-output name=dir::$(yarn cache dir)"
-
-      - uses: actions/cache@v4
-        id: yarn-cache
-        with:
-          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
-      - name: Install
-        run: |
-          bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
+      - name: Compute cache keys
+        id: cache-keys
         env:
           FRAPPE_USER: ${{ github.event.inputs.user }}
           FRAPPE_BRANCH: ${{ github.event.inputs.branch }}
+        run: |
+          githubbranch=${GITHUB_BASE_REF:-${GITHUB_REF##*/}}
+          frappeuser=${FRAPPE_USER:-"frappe"}
+          resolve_sha() {
+            local repo="$1" candidate="$2" sha=""
+            if [ -n "$candidate" ]; then
+              sha=$(git ls-remote "https://github.com/${frappeuser}/${repo}" "refs/heads/$candidate" 2>/dev/null | awk '{print substr($1,1,12)}')
+            fi
+            if [ -z "$sha" ]; then
+              sha=$(git ls-remote "https://github.com/${frappeuser}/${repo}" "refs/heads/develop" 2>/dev/null | awk '{print substr($1,1,12)}')
+            fi
+            echo "${sha:-develop}"
+          }
+          f_sha=$(resolve_sha frappe "${FRAPPE_BRANCH:-$githubbranch}")
+          e_sha=$(resolve_sha erpnext "$githubbranch")
+          p_sha=$(resolve_sha payments "${githubbranch%"-hotfix"}")
+          l_sha=$(resolve_sha lending develop)
+          deps_hash=$(sha256sum pyproject.toml | awk '{print substr($1,1,16)}')
+          schema_hash=$(git ls-files -s -- 'hrms/**/doctype/**/*.json' 'hrms/patches.txt' 'hrms/hooks.py' 'hrms/install.py' 'hrms/setup.py' 'hrms/patches/post_install' 'hrms/hr/doctype/appointment_letter_template/appointment_letter_template.py' | sha256sum | awk '{print substr($1,1,16)}')
+          py_ver=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}")')
+          echo "bench_key=hrms-bench-v5-${{ runner.os }}-py${py_ver}-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${deps_hash}" >> "$GITHUB_OUTPUT"
+          echo "site_key=hrms-site-v2-${{ runner.os }}-${f_sha}-${e_sha}-${p_sha}-${l_sha}-${schema_hash}" >> "$GITHUB_OUTPUT"
+
+      - parallel:
+          - name: Restore Pilot bench cache
+            id: bench-cache
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                /home/runner/pilot
+                ~/.local/share/uv/python
+                ~/.local/bin/uv
+              key: ${{ steps.cache-keys.outputs.bench_key }}
+
+          - name: Cache uv and pip
+            uses: actions/cache@v4
+            with:
+              path: |
+                ~/.cache/pip
+                ~/.cache/uv
+              key: ${{ runner.os }}-uv-pip-${{ hashFiles('**/*requirements.txt', '**/pyproject.toml') }}
+              restore-keys: |
+                ${{ runner.os }}-uv-pip-
+
+          - name: Restore test timings
+            uses: actions/cache/restore@v4
+            with:
+              path: ${{ runner.temp }}/test-timings.json
+              key: hrms-test-timings-${{ github.run_id }}
+              restore-keys: hrms-test-timings-
+
+      - name: Prepare Pilot bench
+        run: bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
+        env:
+          INSTALL_STAGE: bench
+          FRAPPE_USER: ${{ github.event.inputs.user }}
+          FRAPPE_BRANCH: ${{ github.event.inputs.branch }}
+          BENCH_HIT: ${{ steps.bench-cache.outputs.cache-hit }}
+
+      - name: Save Pilot bench cache
+        if: matrix.container == 1 && steps.bench-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /home/runner/pilot
+            ~/.local/share/uv/python
+            ~/.local/bin/uv
+          key: ${{ steps.cache-keys.outputs.bench_key }}
+
+      - name: Install app and create site
+        run: bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
+        env:
+          INSTALL_STAGE: site
 
       - name: Run Tests
-        run: pilot -b frappe-bench frappe --site test_site run-parallel-tests --app hrms --total-builds ${{ strategy.job-total }} --build-number ${{ matrix.container }} --lightmode
+        working-directory: /home/runner/pilot/benches/frappe-bench
+        run: |
+          coverage_flag=""
+          if [ "$WITH_COVERAGE" = "true" ]; then coverage_flag="--coverage"; fi
+          pilot -b frappe-bench frappe --site test_site run-tests \
+            --app hrms \
+            --lightmode \
+            --workers 3 \
+            --shard "${{ matrix.container }}/${{ strategy.job-total }}" \
+            --retries 1 \
+            --timings-path "$RUNNER_TEMP/test-timings.json" \
+            --write-timings "$RUNNER_TEMP/test-timings-${{ matrix.container }}.json" \
+            $coverage_flag
         env:
           TYPE: server
-          CAPTURE_COVERAGE: ${{ github.event_name != 'pull_request' }}
 
       - name: Show Pilot logs on failure
         if: ${{ failure() }}
         run: |
           cat "$RUNNER_TEMP/pilot.log" || true
           cat ~/pilot/benches/frappe-bench/logs/*.log || true
+
+      - name: Upload test timings
+        uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: timings-${{ matrix.container }}
+          path: ${{ runner.temp }}/test-timings-${{ matrix.container }}.json
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v4
@@ -149,6 +209,25 @@ jobs:
 
       - name: Download artifacts
         uses: actions/download-artifact@v4
+
+      - name: Merge test timings
+        run: |
+          python3 -c '
+          import glob, json, os
+          merged = {}
+          for p in sorted(glob.glob("timings-*/test-timings-*.json")):
+              merged.update(json.load(open(p)))
+          if merged:
+              out = os.path.join(os.environ["RUNNER_TEMP"], "test-timings.json")
+              json.dump(dict(sorted(merged.items())), open(out, "w"), indent=2)
+          '
+
+      - name: Save test timings cache
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/test-timings.json
+          key: hrms-test-timings-${{ github.run_id }}
 
       - name: Upload coverage data
         uses: codecov/codecov-action@v4
