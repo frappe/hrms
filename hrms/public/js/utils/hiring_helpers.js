@@ -166,3 +166,24 @@ hrms.hiring.get_closing_label = (days) => {
 /** The Hiring page route of an opening, at a status and an applicant when given; the URL spells the status lowercase. */
 hrms.hiring.get_pipeline_route = (opening, status, applicant) =>
 	["hiring", opening, status?.toLowerCase(), applicant].filter(Boolean);
+
+/**
+ * An applicant's resume: the attached file, else the link, with https:// added when it was typed
+ * without one. `is_pdf` and `is_image` say whether it can be previewed. Null without a resume.
+ */
+hrms.hiring.get_resume = (doc) => {
+	const link = doc.resume_link?.trim();
+	// an attachment is a file URL: a site path or http(s), never a script URL
+	const file = /^(\/|https?:\/\/)/i.test(doc.resume_attachment || "") && doc.resume_attachment;
+	const url = file || (link && (/^https?:\/\//i.test(link) ? link : `https://${link}`));
+	if (!url) return null;
+	const path = url.split(/[?#]/)[0].toLowerCase();
+	return {
+		url,
+		is_pdf: path.endsWith(".pdf"),
+		is_image: /\.(png|jpe?g|webp|gif)$/.test(path),
+	};
+};
+
+/** The browser's PDF viewer for `url`, fitted to the width, without its toolbar and thumbnails. */
+hrms.hiring.get_pdf_viewer_url = (url) => `${url}#toolbar=0&navpanes=0&view=FitH`;

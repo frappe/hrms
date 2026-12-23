@@ -227,7 +227,7 @@
    "fieldname": "open_resume_button",
    "fieldtype": "Button",
    "hidden": 1,
-   "label": "Open Resume in New Tab"
+   "label": "Open resume"
   },
   {
    "fieldname": "interview_summary_section",
@@ -261,7 +261,7 @@
  "idx": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-14 15:00:00.000000",
+ "modified": "2026-12-23 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Job Applicant",

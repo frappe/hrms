@@ -114,3 +114,30 @@
 	font-size: var(--text-p-sm);
 	color: var(--ink-gray-5);
 }
+
+// the resume on the applicant form: the browser's PDF viewer, or the image on a gray backdrop
+.resume-preview {
+	overflow: hidden;
+	border: 1px solid var(--outline-gray-2);
+	border-radius: var(--radius-lg);
+
+	iframe {
+		display: block;
+		width: 100%;
+		height: 80vh;
+		border: 0;
+	}
+
+	img {
+		display: block;
+		max-width: 48rem;
+		width: 100%;
+		margin: 0 auto;
+		box-shadow: var(--shadow-sm);
+	}
+
+	&:has(img) {
+		padding: calc(var(--spacing) * 6);
+		background: var(--surface-gray-2);
+	}
+}
