@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_months, flt, get_first_day, get_last_day, nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -85,6 +85,69 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 		self.assertEqual(ssa.annual_gross_earning, 50000 * 12)
 		self.assertEqual(ssa.ctc, (50000 + 6000) * 12)
 
+	def test_rounded_components_match_salary_slip(self):
+		emp = make_employee("ssa_rounding@test.com", company="_Test Company")
+		formula = "SSARB * 0.0833"  # 19667 * 0.0833 = 1638.26
+		rounding = {"round_to_the_nearest_integer": 1, "depends_on_payment_days": 0}
+
+		_make_component("SSA Round Basic", "SSARB", depends_on_payment_days=0)
+		_make_component("SSA Round Allowance", "SSARA", **rounding)
+		_make_component("SSA Round Statistical", "SSARS", statistical_component=1, **rounding)
+		_make_component("SSA Round Fund", "SSARF", "Deduction", **rounding)
+		_make_component("SSA Round Retention", "SSARR", "Employer Contribution", **rounding)
+		_make_component(
+			"SSA Unrounded Retention", "SSAUR", "Employer Contribution", depends_on_payment_days=0
+		)
+
+		def row(component, abbr, formula, **flags):
+			return {
+				"salary_component": component,
+				"abbr": abbr,
+				"amount_based_on_formula": 1,
+				"formula": formula,
+				**flags,
+			}
+
+		structure = make_salary_structure(
+			"SSA Test Rounding Structure",
+			"Monthly",
+			employee=emp,
+			company="_Test Company",
+			base=19667,
+			earnings=[
+				row("SSA Round Basic", "SSARB", "base"),
+				row("SSA Round Allowance", "SSARA", formula),
+				row("SSA Round Statistical", "SSARS", formula, statistical_component=1),
+			],
+			deductions=[row("SSA Round Fund", "SSARF", formula)],
+			other_details={
+				"employer_contributions": [
+					row("SSA Round Retention", "SSARR", formula),
+					row("SSA Unrounded Retention", "SSAUR", formula),
+				]
+			},
+		)
+		ssa = frappe.get_last_doc("Salary Structure Assignment", filters={"employee": emp})
+
+		amounts = {
+			r.salary_component: r.default_amount
+			for rows in ssa.get_evaluated_components().values()
+			for r in rows
+		}
+		self.assertEqual(amounts["SSA Round Allowance"], 1638)
+		self.assertEqual(amounts["SSA Round Fund"], 1638)
+		self.assertEqual(amounts["SSA Round Retention"], 1638)
+		self.assertEqual(amounts["SSA Unrounded Retention"], 1638.26)
+		self.assertEqual(amounts["SSA Round Statistical"], 1638.26)
+
+		self.assertEqual(ssa.annual_gross_earning, (19667 + 1638) * 12)
+		self.assertEqual(ssa.ctc, flt((19667 + 1638 + 1638 + 1638.26) * 12, 2))
+
+		slip = make_salary_slip(structure.name, employee=emp, posting_date=ssa.from_date)
+		for slip_row in slip.earnings + slip.deductions + slip.employer_contributions:
+			if slip_row.salary_component in amounts:
+				self.assertEqual(slip_row.amount, amounts[slip_row.salary_component])
+
 	def _make_ctc_basis_assignment(self, email):
 		emp = make_employee(email, company="_Test Company")
 		_make_component("SSA CTC Basic", "SSACB", "Earning", amount_based_on_formula=1, formula="base")
@@ -142,6 +205,20 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 
 		assignment.ctc = 1000000
 		self.assertRaises(frappe.ValidationError, assignment.save)
+
+	def test_base_is_solved_from_ctc_with_rounded_component(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_rounded@test.com")
+		frappe.get_doc("Salary Component", "SSA CTC HRA").update({"round_to_the_nearest_integer": 1}).save()
+		assignment.ctc = 1000000
+		assignment.insert()
+
+		# a rounded monthly amount moves the annual CTC in steps of 12
+		self.assertAlmostEqual(assignment.ctc, 1000000, delta=12)
+		self.assertEqual(assignment.get_evaluated_components().earnings[1].default_amount % 1, 0)
+
+		base, ctc = assignment.base, assignment.ctc
+		assignment.save()
+		self.assertEqual((assignment.base, assignment.ctc), (base, ctc))
 
 	def test_unreachable_ctc_is_set_to_closest(self):
 		assignment = self._make_ctc_basis_assignment("ssa_ctc_unreachable@test.com")

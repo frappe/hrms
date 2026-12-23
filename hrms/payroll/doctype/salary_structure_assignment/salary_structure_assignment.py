@@ -15,6 +15,7 @@ from frappe.utils import (
 	get_link_to_form,
 	getdate,
 	nowdate,
+	rounded,
 )
 
 import hrms
@@ -663,6 +664,9 @@ class SalaryStructureAssignment(Document):
 				)
 				raise
 
+			if should_round_component(struct_row):
+				default_amount = rounded(default_amount)
+
 			if condition_met:
 				data[struct_row.abbr] = default_amount
 
@@ -699,6 +703,16 @@ class SalaryStructureAssignment(Document):
 				"name": ("!=", self.name or ""),
 			},
 		)
+
+
+def should_round_component(row) -> bool:
+	# the salary slip does not round statistical and accrual components either
+	if row.statistical_component or row.accrual_component:
+		return False
+
+	return bool(
+		frappe.get_cached_value("Salary Component", row.salary_component, "round_to_the_nearest_integer")
+	)
 
 
 def get_assigned_salary_structure(employee, on_date):
