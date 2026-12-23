@@ -1,0 +1,92 @@
+// Salary revision in the Salary Slip form.
+// Sizes, colors and spacing follow the desk table field (.form-grid) so both look the same.
+.salary-revision {
+	padding-bottom: var(--padding-md);
+
+	// same as the label above a table field
+	.salary-revision-label {
+		margin-bottom: 6px;
+		font-size: var(--text-base);
+		line-height: 1.5;
+		color: var(--text-muted);
+
+		&:not(:first-child) {
+			margin-top: var(--margin-lg);
+		}
+	}
+
+	.salary-revision-table {
+		overflow-x: auto;
+		border: 1px solid var(--table-border-color);
+		border-radius: var(--radius-md);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 0;
+		white-space: nowrap;
+		font-size: var(--text-sm);
+		line-height: 1.5;
+		letter-spacing: 0.02em;
+		color: var(--text-muted);
+	}
+
+	th,
+	td {
+		vertical-align: middle;
+	}
+
+	th {
+		height: 32px;
+		padding: 6px 8px;
+		background-color: var(--subtle-fg);
+		font-weight: var(--font-weight-regular);
+		text-align: left;
+	}
+
+	td {
+		height: 43px;
+		padding: 10px 8px;
+		border-top: 1px solid var(--table-border-color);
+	}
+
+	th + th,
+	td + td {
+		border-left: 1px solid var(--table-border-color);
+	}
+
+	td:first-child {
+		font-weight: var(--font-weight-semibold);
+	}
+
+	// links read like the link column of the table field
+	a {
+		color: var(--text-color);
+	}
+
+	.amount {
+		text-align: right;
+	}
+
+	// long text such as the salary structure name wraps instead of widening the table
+	.wrap {
+		white-space: normal;
+	}
+
+	.period-detail {
+		font-size: var(--text-xs);
+		color: var(--text-light);
+	}
+
+	.group-label td {
+		font-weight: var(--font-weight-regular);
+		color: var(--text-light);
+	}
+
+	.salary-revision-note {
+		margin-top: 6px;
+		font-size: var(--text-sm);
+		color: var(--text-light);
+	}
+}
