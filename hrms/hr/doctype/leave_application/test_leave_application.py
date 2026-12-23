@@ -734,6 +734,53 @@ class TestLeaveApplication(HRMSTestSuite):
 		# 11 consecutive leaves
 		self.assertRaises(frappe.ValidationError, leave_application.insert)
 
+	@assign_holiday_list("_Test Holiday List", "_Test Company")
+	def test_max_consecutive_leaves_across_holiday(self):
+		# 26th Jan 2013 is a holiday in the test holiday list
+		employee = get_employee()
+
+		def make_application(leave_type, from_date, to_date):
+			return frappe.get_doc(
+				doctype="Leave Application",
+				employee=employee.name,
+				leave_type=leave_type.name,
+				from_date=from_date,
+				to_date=to_date,
+				company="_Test Company",
+				status="Approved",
+			)
+
+		for include_holiday in (0, 1):
+			frappe.db.savepoint("consecutive_leaves")
+			leave_type = frappe.get_doc(
+				leave_type_name=f"Test Holiday Consecutive Leave Type {include_holiday}",
+				doctype="Leave Type",
+				max_continuous_days_allowed=3,
+				include_holiday=include_holiday,
+			).insert()
+			make_allocation_record(
+				employee=employee.name,
+				leave_type=leave_type.name,
+				from_date="2013-01-01",
+				to_date="2013-12-31",
+			)
+
+			# 2 leaves before the holiday
+			make_application(leave_type, "2013-01-24", "2013-01-25").insert()
+
+			# 2 leaves after the holiday
+			after_holiday = make_application(leave_type, "2013-01-27", "2013-01-28")
+
+			if include_holiday:
+				# holidays are leave days for this leave type and no application covers the
+				# holiday, so the applications are not consecutive
+				after_holiday.insert()
+			else:
+				# the holiday is not a leave, so these are 4 leaves in a row
+				self.assertRaises(frappe.ValidationError, after_holiday.insert)
+
+			frappe.db.rollback(save_point="consecutive_leaves")
+
 	def test_leave_balance_near_allocaton_expiry(self):
 		employee = get_employee()
 		leave_type = create_leave_type(
