@@ -284,7 +284,7 @@ function toggle_chip(value) {
 							<span class="flex shrink-0 justify-end sm:w-36">
 								<Badge
 									v-if="person.leave"
-									theme="blue"
+									theme="amber"
 									:label="leave_label(person.leave)"
 								>
 									<template #prefix>
