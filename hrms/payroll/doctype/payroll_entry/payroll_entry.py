@@ -917,7 +917,7 @@ class PayrollEntry(Document):
 		}
 
 	@frappe.whitelist(methods=["POST"])
-	def make_bank_entry(self, for_withheld_salaries=False):
+	def make_bank_entry(self, for_withheld_salaries: bool = False):
 		self.check_permission("write")
 		if not self.payment_account:
 			frappe.throw(
