@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { Button, Dropdown, TextInput } from "frappe-ui";
 import { __ } from "../../translate.js";
-import { frappe } from "../utils.js";
+import { frappe, is_phone } from "../utils.js";
 
 const props = defineProps({
 	group_options: { type: Array, default: () => [] },
@@ -39,10 +39,10 @@ const group_label = computed(
 </script>
 
 <template>
-	<div class="flex items-center gap-2">
+	<div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
 		<TextInput
 			v-model="search"
-			class="w-64"
+			class="min-w-0 flex-1 sm:w-64 sm:flex-none"
 			:placeholder="__('Search applicants')"
 			:debounce="300"
 		>
@@ -50,6 +50,13 @@ const group_label = computed(
 		</TextInput>
 		<Dropdown :options="source_options">
 			<Button
+				v-if="is_phone"
+				icon="lucide-link"
+				:variant="source ? 'subtle' : 'ghost'"
+				:aria-label="source ? __(source) : __('Source')"
+			/>
+			<Button
+				v-else
 				icon-left="lucide-link"
 				icon-right="lucide-chevron-down"
 				:label="source ? __(source) : __('Source')"
@@ -57,6 +64,13 @@ const group_label = computed(
 		</Dropdown>
 		<Dropdown v-if="group_options.length" :options="group_menu">
 			<Button
+				v-if="is_phone"
+				icon="lucide-layers"
+				variant="ghost"
+				:aria-label="group_label"
+			/>
+			<Button
+				v-else
 				icon-left="lucide-layers"
 				icon-right="lucide-chevron-down"
 				:label="group_label"
