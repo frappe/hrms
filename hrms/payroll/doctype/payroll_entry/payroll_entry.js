@@ -181,7 +181,7 @@ frappe.ui.form.on("Payroll Entry", {
 				null,
 				"primary",
 			);
-		} else if (!frm.doc.salary_slips_created && frm.doc.status === "Failed") {
+		} else if (!frm.doc.salary_slips_created && frm.doc.status !== "Queued") {
 			frm.add_custom_button(
 				__("Create Salary Slips"),
 				function () {
