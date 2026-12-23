@@ -67,3 +67,4 @@ hrms.patches.v16_0.add_employee_profile_fields #2026-11-18
 hrms.patches.v16_0.rename_employee_profile_island
 hrms.patches.v16_0.remove_shift_request_submit_from_ess
 hrms.patches.v16_0.restrict_employee_ctc
+hrms.patches.v16_0.set_ssa_component_amount_basis

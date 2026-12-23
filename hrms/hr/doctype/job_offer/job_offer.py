@@ -290,7 +290,7 @@ def get_components_left_out_of_offer() -> tuple[str, ...]:
 
 
 def compute_compensation(offer) -> dict:
-	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, get_periods_per_year
+	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, get_periods_per_year, resolve_base_for_ctc
 
 	empty = {
 		"base": flt(offer.base),
@@ -311,7 +311,7 @@ def compute_compensation(offer) -> dict:
 		if target_ctc <= 0:
 			return empty
 
-		base, total_ctc = _resolve_base_for_target(assignment, flt(offer.base), target_ctc)
+		base, total_ctc = resolve_base_for_ctc(assignment, flt(offer.base), target_ctc)
 		ctc_adjusted = abs(total_ctc - target_ctc) > CTC_SOLVER_TOLERANCE
 	else:
 		base = flt(offer.base)
@@ -334,18 +334,6 @@ def compute_compensation(offer) -> dict:
 		),
 		"ctc_adjusted": ctc_adjusted,
 	}
-
-
-def _resolve_base_for_target(assignment, base: float, target_ctc: float) -> tuple[float, float]:
-	from hrms.payroll.utils import CTC_SOLVER_TOLERANCE, solve_base_for_ctc
-
-	if base:
-		assignment.base = base
-		assignment.calculate_ctc_and_gross()
-		if abs(flt(assignment.ctc) - target_ctc) <= CTC_SOLVER_TOLERANCE:
-			return base, flt(assignment.ctc)
-
-	return solve_base_for_ctc(assignment, target_ctc)
 
 
 @frappe.whitelist()

@@ -78,6 +78,95 @@ class TestSalaryStructureAssignment(HRMSTestSuite):
 		self.assertEqual(ssa.annual_gross_earning, 50000 * 12)
 		self.assertEqual(ssa.ctc, (50000 + 6000) * 12)
 
+	def _make_ctc_basis_assignment(self, email):
+		emp = make_employee(email, company="_Test Company")
+		_make_component("SSA CTC Basic", "SSACB", "Earning", amount_based_on_formula=1, formula="base")
+		_make_component("SSA CTC HRA", "SSACH", "Earning", amount_based_on_formula=1, formula="base * 0.4")
+		_make_component("SSA CTC Employer PF", "SSACEPF", "Employer Contribution")
+
+		make_salary_structure(
+			"SSA CTC Basis Structure",
+			"Monthly",
+			employee=emp,
+			company="_Test Company",
+			base=10000,
+			earnings=[
+				{
+					"salary_component": "SSA CTC Basic",
+					"abbr": "SSACB",
+					"amount_based_on_formula": 1,
+					"formula": "base",
+				},
+				{
+					"salary_component": "SSA CTC HRA",
+					"abbr": "SSACH",
+					"amount_based_on_formula": 1,
+					"formula": "base * 0.4",
+				},
+			],
+			deductions=[],
+			other_details={
+				"employer_contributions": [
+					{"salary_component": "SSA CTC Employer PF", "abbr": "SSACEPF", "amount": 6000}
+				]
+			},
+		)
+		existing = frappe.get_last_doc("Salary Structure Assignment", filters={"employee": emp})
+		self.assertEqual(existing.calculate_component_amount_from, "Base and Variable")
+		existing.cancel()
+
+		assignment = frappe.copy_doc(existing)
+		assignment.docstatus = 0
+		assignment.calculate_component_amount_from = "CTC"
+		return assignment
+
+	def test_base_is_solved_from_ctc(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_basis@test.com")
+		assignment.ctc = (50000 * 1.4 + 6000) * 12
+		assignment.insert()
+
+		self.assertEqual(assignment.base, 50000)
+		self.assertEqual(assignment.ctc, 912000)
+		self.assertEqual(assignment.annual_gross_earning, 50000 * 1.4 * 12)
+
+		assignment.submit()
+		self.assertEqual(assignment.base, 50000)
+		self.assertEqual(assignment.ctc, 912000)
+
+		assignment.ctc = 1000000
+		self.assertRaises(frappe.ValidationError, assignment.save)
+
+	def test_unreachable_ctc_is_set_to_closest(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_unreachable@test.com")
+		assignment.ctc = 50000
+		assignment.insert()
+
+		self.assertAlmostEqual(assignment.base, 0, delta=0.01)
+		self.assertAlmostEqual(assignment.ctc, 6000 * 12, delta=1)
+
+	def test_ctc_is_required_for_ctc_basis(self):
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_missing@test.com")
+		assignment.ctc = 0
+		self.assertRaises(frappe.ValidationError, assignment.insert)
+
+	def test_compensation_preview(self):
+		from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
+			get_compensation,
+		)
+
+		assignment = self._make_ctc_basis_assignment("ssa_ctc_preview@test.com")
+		assignment.ctc = 912000
+		preview = get_compensation(assignment.as_dict())
+		self.assertEqual(preview["base"], 50000)
+		self.assertEqual(preview["annual_gross_earning"], 840000)
+		self.assertFalse(preview["ctc_adjusted"])
+
+		assignment.calculate_component_amount_from = "Base and Variable"
+		assignment.base = 20000
+		preview = get_compensation(assignment.as_dict())
+		self.assertEqual(preview["base"], 20000)
+		self.assertEqual(preview["ctc"], (20000 * 1.4 + 6000) * 12)
+
 	def test_regional_ctc_hook_reaches_ctc_but_not_gross(self):
 		emp = make_employee("ssa_regional_ctc@test.com", company="_Test Company")
 
