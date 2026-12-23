@@ -1,0 +1,54 @@
+{#- Shared by the promotion letters. Two or fewer property changes are named in the
+	opening sentence; more than two are all listed instead, in the order of the rows. -#}
+{%- set changes = doc.promotion_details|selectattr('new')|list -%}
+{%- set listed = changes|length > 2 -%}
+
+{%- macro show(row) -%}
+	{%- if row.fieldname == 'reports_to' -%}{{ frappe.db.get_value('Employee', row.new, 'employee_name') or row.new }}
+	{%- elif row.fieldname.endswith('_approver') -%}{{ frappe.get_fullname(row.new) }}
+	{%- elif row.fieldname == 'department' -%}{{ frappe.db.get_value('Department', row.new, 'department_name') or row.new }}
+	{%- else -%}{{ row.new }}
+	{%- endif -%}
+{%- endmacro -%}
+
+{%- macro intro() -%}
+	{%- set ns = namespace(designation=None, grade=None, department=None, others=[]) -%}
+	{%- for row in ([] if listed else changes) -%}
+		{%- if row.fieldname == 'designation' -%}{%- set ns.designation = row -%}
+		{%- elif row.fieldname == 'grade' -%}{%- set ns.grade = row -%}
+		{%- elif row.fieldname == 'department' -%}{%- set ns.department = row -%}
+		{%- else -%}{%- set ns.others = ns.others + [row] -%}
+		{%- endif -%}
+	{%- endfor -%}
+	We are pleased to inform you that you have been promoted
+	{%- if ns.designation %} to <b>{{ show(ns.designation) }}</b>{% if ns.grade %}, grade <b>{{ show(ns.grade) }}</b>{% endif %}
+	{%- elif ns.grade %} to <b>{{ show(ns.grade) }}</b>
+	{%- endif %}, with effect from {{ frappe.utils.global_date_format(doc.promotion_date, format='medium') }}.
+	{%- if not listed -%}
+		{%- set team = show(ns.department) if ns.department else (frappe.db.get_value('Department', doc.department, 'department_name') if doc.department else None) -%}
+		{%- set role = None if (ns.designation or ns.grade) else frappe.db.get_value('Employee', doc.employee, 'designation') -%}
+		{%- if role %} Your role will be <b>{{ role }}</b>{% if team %} in the <b>{{ team }}</b> team{% endif %}.
+		{%- elif team %} You will {{ 'move to' if ns.department else 'be part of' }} the <b>{{ team }}</b> team.
+		{%- endif -%}
+		{%- for row in ns.others -%}
+			{%- if row.fieldname == 'reports_to' %} You will report to <b>{{ show(row) }}</b>.
+			{%- else %} Your {{ row.property|lower }} will be <b>{{ show(row) }}</b>.
+			{%- endif -%}
+		{%- endfor -%}
+	{%- endif -%}
+{%- endmacro -%}
+
+{%- macro role_list() -%}
+	{%- if listed -%}
+		<p>Your new role details are as follows.</p>
+		<ul>{%- for row in changes %}<li>{{ row.property }}: <b>{{ show(row) }}</b></li>{%- endfor %}</ul>
+	{%- endif -%}
+{%- endmacro -%}
+
+{%- macro role_table() -%}
+	{%- if listed -%}
+		<div class="child-table child-table--striped" style="margin-bottom:10px;"><table class="table"><thead><tr class="table-row"><th class="column-header" width="50%">Property</th><th class="column-header" width="50%">New</th></tr></thead><tbody>
+		{%- for row in changes %}<tr class="table-row {{ loop.cycle('odd', 'even') }}"><td class="column-value" width="50%">{{ row.property }}</td><td class="column-value" width="50%">{{ show(row) }}</td></tr>{%- endfor -%}
+		</tbody></table></div>
+	{%- endif -%}
+{%- endmacro -%}
