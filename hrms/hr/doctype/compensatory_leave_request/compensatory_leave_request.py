@@ -140,6 +140,8 @@ class CompensatoryLeaveRequest(Document):
 				if leave_allocation.new_leaves_allocated < 0:
 					leave_allocation.new_leaves_allocated = 0
 				leave_allocation.validate()
+				# do not take back leaves that the employee has already used
+				leave_allocation.validate_against_leave_applications()
 				leave_allocation.db_set("new_leaves_allocated", leave_allocation.new_leaves_allocated)
 				leave_allocation.db_set("total_leaves_allocated", leave_allocation.total_leaves_allocated)
 
