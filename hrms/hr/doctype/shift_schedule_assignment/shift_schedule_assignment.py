@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, format_date, get_link_to_form, get_weekday, getdate, nowdate
+from frappe.utils import add_days, format_date, get_link_to_form, getdate, nowdate
 
 from hrms.hr.doctype.shift_assignment_tool.shift_assignment_tool import create_shift_assignment
 
@@ -88,36 +88,10 @@ class ShiftScheduleAssignment(Document):
 				)
 			)
 
-		weeks_in_cycle = {
-			"Every Week": 1,
-			"Every 2 Weeks": 2,
-			"Every 3 Weeks": 3,
-			"Every 4 Weeks": 4,
-		}[shift_schedule.frequency]
-
-		date = getdate(start_date)
-		end_date = getdate(end_date) if end_date else add_days(date, 90)
-		cycle_start = self.get_first_shift_date() or date
-		individual_assignment_start = None
-		repeat_on_days = [day.day for day in shift_schedule.repeat_on_days]
-
-		while date <= end_date:
-			is_on_week = ((date - cycle_start).days // 7) % weeks_in_cycle == 0
-			if is_on_week and get_weekday(date) in repeat_on_days:
-				if not individual_assignment_start:
-					individual_assignment_start = date
-			elif individual_assignment_start:
-				self.create_individual_assignment(
-					shift_schedule.shift_type, individual_assignment_start, add_days(date, -1)
-				)
-				individual_assignment_start = None
-
-			date = add_days(date, 1)
-
-		if individual_assignment_start:
-			self.create_individual_assignment(
-				shift_schedule.shift_type, individual_assignment_start, end_date
-			)
+		for start, end in shift_schedule.get_shift_assignment_dates(
+			start_date, end_date, cycle_start=self.get_first_shift_date()
+		):
+			self.create_individual_assignment(shift_schedule.shift_type, start, end)
 
 	def get_first_shift_date(self):
 		first_shift_date = frappe.db.get_value(
