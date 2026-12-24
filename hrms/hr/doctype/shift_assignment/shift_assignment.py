@@ -8,7 +8,16 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import Criterion
-from frappe.utils import add_days, cint, cstr, get_link_to_form, get_time, getdate, now_datetime
+from frappe.utils import (
+	add_days,
+	cint,
+	cstr,
+	format_date,
+	get_link_to_form,
+	get_time,
+	getdate,
+	now_datetime,
+)
 
 from hrms.hr.utils import validate_active_employee
 from hrms.utils import generate_date_range
@@ -50,17 +59,46 @@ class ShiftAssignment(Document):
 		validate_active_employee(self.employee)
 		if self.end_date:
 			self.validate_from_to_dates("start_date", "end_date")
+		self.validate_joining_date()
+		self.validate_relieving_date()
 		self.validate_overlapping_shifts()
 
 	def on_update_after_submit(self):
 		if self.end_date:
 			self.validate_from_to_dates("start_date", "end_date")
+		if self.has_value_changed("end_date"):
+			self.validate_relieving_date()
 		self.validate_overlapping_shifts()
 
 	def on_cancel(self):
 		self.validate_employee_checkin()
 		self.validate_attendance()
 		self.db_set("status", "Inactive", update_modified=False)
+
+	def validate_joining_date(self):
+		joining_date = frappe.db.get_value("Employee", self.employee, "date_of_joining")
+		if joining_date and getdate(self.start_date) < joining_date:
+			frappe.throw(
+				_("Start Date {0} cannot be before employee {1}'s Date of Joining: {2}").format(
+					frappe.bold(format_date(self.start_date)),
+					frappe.bold(self.employee),
+					frappe.bold(format_date(joining_date)),
+				),
+				title=_("Invalid Dates"),
+			)
+
+	def validate_relieving_date(self):
+		relieving_date = frappe.db.get_value("Employee", self.employee, "relieving_date")
+		last_date = self.end_date or self.start_date
+		if relieving_date and getdate(last_date) > relieving_date:
+			frappe.throw(
+				_("Shift Assignment until {0} cannot go past employee {1}'s Relieving Date: {2}").format(
+					frappe.bold(format_date(last_date)),
+					frappe.bold(self.employee),
+					frappe.bold(format_date(relieving_date)),
+				),
+				title=_("Invalid Dates"),
+			)
 
 	def validate_employee_checkin(self):
 		checkins = frappe.get_all(

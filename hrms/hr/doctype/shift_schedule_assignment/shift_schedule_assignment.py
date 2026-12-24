@@ -96,7 +96,7 @@ class ShiftScheduleAssignment(Document):
 		}[shift_schedule.frequency]
 
 		date = getdate(start_date)
-		end_date = getdate(end_date) if end_date else add_days(date, 90)
+		end_date = getdate(end_date) if end_date else self.get_default_end_date(date)
 		cycle_start = self.get_first_shift_date() or date
 		individual_assignment_start = None
 		repeat_on_days = [day.day for day in shift_schedule.repeat_on_days]
@@ -118,6 +118,11 @@ class ShiftScheduleAssignment(Document):
 			self.create_individual_assignment(
 				shift_schedule.shift_type, individual_assignment_start, end_date
 			)
+
+	def get_default_end_date(self, start_date):
+		end_date = add_days(start_date, 90)
+		relieving_date = frappe.db.get_value("Employee", self.employee, "relieving_date")
+		return min(end_date, relieving_date) if relieving_date else end_date
 
 	def get_first_shift_date(self):
 		first_shift_date = frappe.db.get_value(
@@ -159,6 +164,8 @@ def process_auto_shift_creation():
 			start_date = doc.create_shifts_after
 
 			doc.create_shifts(add_days(doc.create_shifts_after, 1))
+			if doc.create_shifts_after == start_date:
+				continue
 
 			text = _(
 				"Shift Assignments created for the schedule between {0} and {1} via background job"
