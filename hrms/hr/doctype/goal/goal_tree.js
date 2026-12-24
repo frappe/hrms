@@ -132,11 +132,16 @@ frappe.treeview_settings["Goal"] = {
 			options: "KRA",
 			mandatory_depends_on: "eval:doc.appraisal_cycle && !doc.parent_goal",
 			get_query() {
+				// the default is validated before the dialog opens, so fall back to the parent goal
+				const parent = goal_treeview?.tree?.get_selected_node()?.data;
+
 				return {
 					query: "hrms.hr.doctype.appraisal.appraisal.get_kras_for_employee",
 					filters: {
-						employee: cur_dialog.get_value("employee"),
-						appraisal_cycle: cur_dialog.get_value("appraisal_cycle"),
+						employee: cur_dialog ? cur_dialog.get_value("employee") : parent?.employee,
+						appraisal_cycle: cur_dialog
+							? cur_dialog.get_value("appraisal_cycle")
+							: parent?.appraisal_cycle,
 					},
 				};
 			},
