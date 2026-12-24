@@ -1,12 +1,19 @@
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 from hrms.hr.doctype.interview.interview import INTERVIEW_ACTIVE
-from hrms.hr.doctype.job_applicant.status_info import APPLICANT_FIELDS, ApplicantRecords, get_rows
-from hrms.hr.page.hiring.hiring import get_department_names, get_page_status_info
+from hrms.hr.doctype.job_applicant.status_info import (
+	APPLICANT_FIELDS,
+	ApplicantRecords,
+	get_rows,
+	group_by,
+	short_date,
+)
+from hrms.hr.page.hiring.hiring import get_department_names, get_page_status_info, get_user_names
 
 OFFER_REPLY_DAYS = 7
 ATTENTION_STATUSES = {
@@ -195,8 +202,8 @@ def count_record_attention(attention, open_openings):
 			if kind:
 				attention[applicant.job_title][kind] += 1
 	openings = {applicant.name: applicant.job_title for applicant in applicants}
-	for applicant, kind in iter_offer_attention(list(openings)):
-		attention[openings[applicant]][kind] += 1
+	for offer, kind in iter_offer_attention(list(openings)):
+		attention[openings[offer.job_applicant]][kind] += 1
 
 
 def get_interview_kind(interview):
@@ -210,7 +217,7 @@ def get_interview_kind(interview):
 
 
 def iter_offer_attention(applicants):
-	"""Yield (applicant, kind) for offers of these applicants that wait too long or need onboarding."""
+	"""Yield (offer, kind) for offers of these applicants that wait too long or need onboarding."""
 	if not applicants:
 		return
 	offers = get_rows(
@@ -220,14 +227,14 @@ def iter_offer_attention(applicants):
 			"status": ["in", ["Awaiting Response", "Accepted"]],
 			"job_applicant": ["in", applicants],
 		},
-		["name", "job_applicant", "status", "offer_date", "creation"],
+		["name", "job_applicant", "status", "offer_date", "accepted_on", "creation"],
 	)
 	handled = get_onboarded_offers(offers)
 	for offer in offers:
 		if offer.status == "Awaiting Response" and is_unanswered(offer):
-			yield offer.job_applicant, "no_reply"
+			yield offer, "no_reply"
 		elif offer.status == "Accepted" and offer.name not in handled:
-			yield offer.job_applicant, "onboard"
+			yield offer, "onboard"
 
 
 def is_unanswered(offer):
@@ -252,3 +259,324 @@ def get_onboarded_offers(offers):
 	employed = {row.job_applicant for row in employees}
 	handled = {row.job_offer for row in onboarding}
 	return handled | {o.name for o in accepted if o.job_applicant in employed}
+
+
+# the Number Cards on the Recruitment home that HRMS islands draw, by card name
+HOME_ISLANDS = {
+	"Needs You": "hrms.needs_you",
+	"Upcoming Interviews": "hrms.upcoming_interviews",
+}
+# the Needs You tab each kind of work falls under
+NEEDS_YOU_GROUPS = {
+	"review": "applicants",
+	"schedule": "applicants",
+	"feedback": "interviews",
+	"decide": "interviews",
+	"offer": "offers",
+	"no_reply": "offers",
+	"onboard": "offers",
+}
+UPCOMING_DAYS = 7
+
+
+def claim_home_cards(doc, method=None):
+	"""Has desk draw the Recruitment home's Needs You and Upcoming Interviews cards with HRMS islands.
+	Desk keeps the card's frame: its label and its menu. Both cards count Interviews, so desk shows them to
+	interviewers too, and each island asks for only what the user may see."""
+	if island := HOME_ISLANDS.get(doc.name):
+		doc.set_onload("island", {"name": island, "props": {}})
+
+
+@frappe.whitelist(methods=["GET"])
+def get_needs_you_items() -> dict:
+	"""What waits on the signed-in user, overdue first and then oldest first, for the Recruitment home.
+
+	Whoever can read applicants gets the work of every open opening, by the rules the Hiring page counts
+	with. Anyone else who can read interviews, like an interviewer, gets the interviews they sit on."""
+	if frappe.has_permission("Job Applicant"):
+		scope, items = "hiring", get_hiring_items()
+	else:
+		frappe.has_permission("Interview", throw=True)
+		scope, items = "panel", get_panel_items(frappe.session.user)
+	items.sort(key=lambda item: (not item["overdue"], str(item["since"] or "")))
+	return {"scope": scope, "items": items}
+
+
+def get_hiring_items() -> list[dict]:
+	openings = dict(get_rows("Job Opening", {"status": "Open"}, ["name", "job_title"], as_list=True))
+	if not openings:
+		return []
+	applicants = get_rows(
+		"Job Applicant",
+		{"job_title": ["in", list(openings)], "status": ["in", ["Applied", "Shortlisted", *RECORD_STATUSES]]},
+		[*APPLICANT_FIELDS, "on_hold"],
+	)
+
+	def item(kind, applicant, since, detail, interview=None):
+		return {
+			"kind": kind,
+			"group": NEEDS_YOU_GROUPS[kind],
+			"overdue": kind in OVERDUE_KINDS,
+			"since": since,
+			"detail": detail,
+			"applicant": applicant.name,
+			"applicant_name": applicant.applicant_name,
+			"job_opening": applicant.job_title,
+			"opening_title": openings[applicant.job_title],
+			# the pipeline tab that shows this work
+			"status": ATTENTION_STATUSES[kind],
+			"interview": interview,
+		}
+
+	items = []
+	for applicant in applicants:
+		if applicant.status == "Applied":
+			items.append(item("review", applicant, applicant.creation, applicant.source or ""))
+		elif applicant.status == "Shortlisted" and not applicant.on_hold:
+			items.append(item("schedule", applicant, applicant.modified, _("Shortlisted")))
+
+	live = [applicant for applicant in applicants if applicant.status in ("Interviewing", "Offered", "Hired")]
+	records = ApplicantRecords(live)
+	names = get_user_names(
+		{
+			user
+			for interviews in records.interviews.values()
+			for interview in interviews
+			for user in interview.panel
+		}
+	)
+	for applicant in live:
+		info = get_page_status_info(records, applicant)
+		if info["can_make_offer"]:
+			cleared = info["interview"]
+			detail = (
+				_("{0} cleared").format(cleared.interview_type) if cleared.interview_type else _("Cleared")
+			)
+			items.append(item("offer", applicant, cleared.scheduled_on, detail, cleared.name))
+		for interview in records.interviews.get(applicant.name, []):
+			if kind := get_interview_kind(interview):
+				detail = describe_interview_work(kind, interview, names)
+				items.append(item(kind, applicant, interview.scheduled_on, detail, interview.name))
+
+	by_name = {applicant.name: applicant for applicant in applicants}
+	for offer, kind in iter_offer_attention(list(by_name)):
+		if kind == "no_reply":
+			detail, since = _("Offer sent {0}").format(short_date(offer.offer_date)), offer.offer_date
+		else:
+			since = offer.accepted_on or offer.offer_date
+			detail = _("Offer accepted {0}").format(short_date(since)) if since else _("Offer accepted")
+		items.append(item(kind, by_name[offer.job_applicant], since, detail))
+	return items
+
+
+def describe_interview_work(kind, interview, names) -> str:
+	parts = [interview.interview_type, short_date(interview.scheduled_on)]
+	if kind == "feedback":
+		waiting = [user for user in interview.panel if user not in interview.feedback_from]
+		if len(waiting) == 1:
+			parts.append(_("Waiting on {0}").format(names.get(waiting[0]) or waiting[0]))
+		else:
+			parts.append(_("{0} of {1} submitted").format(len(interview.feedback_from), len(interview.panel)))
+	else:
+		results = Counter(result for result in interview.feedback_results if result)
+		parts.append(", ".join(_("{0} {1}").format(count, _(result)) for result, count in results.items()))
+	return " · ".join(part for part in parts if part)
+
+
+def get_panel_items(user) -> list[dict]:
+	"""The feedback the user owes and the interviews they sit on in the coming days."""
+	interviews = get_panel_interviews(user)
+	if not interviews:
+		return []
+	submitted = set(
+		get_rows(
+			"Interview Feedback",
+			{"interview": ["in", [row.name for row in interviews]], "interviewer": user, "docstatus": 1},
+			["interview"],
+			pluck="interview",
+		)
+	)
+	titles = get_opening_titles(interviews)
+	today, now = getdate(), now_datetime()
+	last_day = add_days(today, UPCOMING_DAYS - 1)
+	items = []
+	for interview in interviews:
+		scheduled_on = getdate(interview.scheduled_on)
+		if scheduled_on < today and interview.name not in submitted:
+			kind, group = "feedback", "feedback"
+		elif today <= scheduled_on <= last_day and get_interview_end(interview) > now:
+			kind, group = "interview", "mine"
+		else:
+			continue
+		items.append(
+			{
+				"kind": kind,
+				"group": group,
+				"overdue": kind == "feedback",
+				"since": interview.scheduled_on,
+				"detail": " · ".join(
+					filter(None, [interview.interview_type, short_date(interview.scheduled_on)])
+				),
+				"applicant": interview.job_applicant,
+				"applicant_name": interview.applicant_name,
+				"job_opening": None,
+				"opening_title": titles.get(interview.job_opening),
+				"status": None,
+				"interview": interview.name,
+				"from_time": str(interview.from_time or ""),
+			}
+		)
+	return items
+
+
+def get_panel_interviews(user, filters=None):
+	"""The user's live interviews: not cancelled, and not yet decided."""
+	names = get_rows(
+		"Interview Detail", {"interviewer": user}, ["parent"], parent_doctype="Interview", pluck="parent"
+	)
+	if not names:
+		return []
+	return get_rows(
+		"Interview",
+		{
+			"name": ["in", list(set(names))],
+			"docstatus": 0,
+			"status": ["in", INTERVIEW_ACTIVE],
+			**(filters or {}),
+		},
+		INTERVIEW_FIELDS,
+		"scheduled_on asc, from_time asc, creation asc",
+	)
+
+
+def get_opening_titles(interviews) -> dict:
+	"""Titles of the interviews' openings. Read without the user's permissions: an interviewer may not read
+	Job Opening, and an opening's title is public on the careers page."""
+	openings = list({row.job_opening for row in interviews if row.job_opening})
+	if not openings:
+		return {}
+	return dict(
+		frappe.get_all(
+			"Job Opening", filters={"name": ["in", openings]}, fields=["name", "job_title"], as_list=True
+		)
+	)
+
+
+INTERVIEW_FIELDS = [
+	"name",
+	"interview_type",
+	"scheduled_on",
+	"from_time",
+	"to_time",
+	"job_applicant",
+	"applicant_name",
+	"job_opening",
+	"creation",
+]
+
+
+@frappe.whitelist(methods=["GET"])
+def get_upcoming_interviews(days: int = UPCOMING_DAYS, limit: int = 5) -> dict:
+	"""Live interviews scheduled from today for `days` days, soonest first, for the Recruitment home.
+	`count` covers every upcoming interview; `interviews` holds the first `limit`. Someone who can't read
+	applicants, like an interviewer, gets only the interviews they sit on."""
+	can_read_applicants = bool(frappe.has_permission("Job Applicant"))
+	today = getdate()
+	window = {"scheduled_on": ["between", [today, add_days(today, int(days) - 1)]]}
+	if can_read_applicants:
+		rows = get_rows(
+			"Interview",
+			{"docstatus": ["<", 2], "status": ["!=", "Cancelled"], **window},
+			INTERVIEW_FIELDS,
+			"scheduled_on asc, from_time asc, creation asc",
+		)
+	else:
+		frappe.has_permission("Interview", throw=True)
+		rows = get_panel_interviews(frappe.session.user, window)
+	now = now_datetime()
+	upcoming = [row for row in rows if get_interview_end(row) > now]
+	shown = upcoming[: int(limit)]
+	return {
+		"count": len(upcoming),
+		"interviews": describe_upcoming(shown) if can_read_applicants else describe_panel_upcoming(shown),
+		"can_read_applicants": can_read_applicants,
+	}
+
+
+def get_interview_end(interview):
+	"""When the interview ends; one without a time lasts until the end of its day."""
+	end = interview.to_time or interview.from_time or timedelta(hours=23, minutes=59, seconds=59)
+	return datetime.combine(getdate(interview.scheduled_on), (datetime.min + end).time())
+
+
+def describe_upcoming(interviews):
+	if not interviews:
+		return []
+	applicants = get_rows(
+		"Job Applicant", {"name": ["in", [row.job_applicant for row in interviews]]}, APPLICANT_FIELDS
+	)
+	by_applicant = {applicant.name: applicant for applicant in applicants}
+	opening_names = list({applicant.job_title for applicant in applicants if applicant.job_title})
+	openings = dict(
+		get_rows("Job Opening", {"name": ["in", opening_names]}, ["name", "job_title"], as_list=True)
+	)
+	panels, names = get_panels(interviews)
+	# an interview whose applicant the user cannot read is left out
+	return [
+		get_upcoming_row(interview, by_applicant[interview.job_applicant], openings, panels, names)
+		for interview in interviews
+		if interview.job_applicant in by_applicant
+	]
+
+
+def describe_panel_upcoming(interviews):
+	"""Rows for someone who can't read applicants: what the interview itself says, opened on its form."""
+	titles = get_opening_titles(interviews)
+	panels, names = get_panels(interviews)
+	return [
+		{
+			"name": interview.name,
+			"interview_type": interview.interview_type,
+			"scheduled_on": interview.scheduled_on,
+			"from_time": str(interview.from_time or ""),
+			"job_applicant": interview.job_applicant,
+			"applicant_name": interview.applicant_name,
+			"job_opening": None,
+			"opening_title": titles.get(interview.job_opening),
+			"status": None,
+			"panel": get_panel(interview, panels, names),
+		}
+		for interview in interviews
+	]
+
+
+def get_panels(interviews):
+	panel_rows = get_rows(
+		"Interview Detail",
+		{"parent": ["in", [row.name for row in interviews]]},
+		["parent", "interviewer"],
+		parent_doctype="Interview",
+	)
+	return group_by(panel_rows, "parent"), get_user_names({row.interviewer for row in panel_rows})
+
+
+def get_panel(interview, panels, names):
+	return [
+		{"user": row.interviewer, "full_name": names.get(row.interviewer) or row.interviewer}
+		for row in panels.get(interview.name, [])
+	]
+
+
+def get_upcoming_row(interview, applicant, openings, panels, names):
+	return {
+		"name": interview.name,
+		"interview_type": interview.interview_type,
+		"scheduled_on": interview.scheduled_on,
+		"from_time": str(interview.from_time or ""),
+		"job_applicant": applicant.name,
+		"applicant_name": applicant.applicant_name,
+		"job_opening": applicant.job_title,
+		"opening_title": openings.get(applicant.job_title) or applicant.job_title,
+		"status": applicant.status,
+		"panel": get_panel(interview, panels, names),
+	}
