@@ -365,3 +365,48 @@ class TestShiftAssignment(HRMSTestSuite):
 		shift = get_employee_shift(employee, get_datetime(f"{add_days(today, -5)} 10:00:00"))
 		self.assertEqual(shift.shift_type.name, shift_type.name)
 		self.assertFalse(get_employee_shift(employee, get_datetime(f"{add_days(today, -1)} 10:00:00")))
+
+	def test_dates_outside_employment_period(self):
+		shift = setup_shift_type(shift_type="Employment Period Shift").name
+		employee = make_employee(
+			"test_shift_employment_period@example.com",
+			company="_Test Company",
+			date_of_joining="2024-01-01",
+			relieving_date="2024-12-31",
+		)
+
+		for start_date, end_date in (
+			("2023-06-01", "2023-06-30"),
+			("2023-12-31", "2024-01-31"),
+			("2023-06-01", None),
+			("2024-12-01", "2025-01-01"),
+			("2025-01-01", None),
+		):
+			with self.subTest(start_date=start_date, end_date=end_date):
+				assignment = make_shift_assignment(shift, employee, start_date, end_date, do_not_submit=True)
+				self.assertRaisesRegex(
+					frappe.ValidationError, "Date of Joining|Relieving Date", assignment.save
+				)
+
+		assignment = make_shift_assignment(shift, employee, "2024-01-01", "2024-12-31")
+		self.assertEqual(assignment.docstatus, 1)
+
+	def test_end_date_past_relieving_date_after_submit(self):
+		shift = setup_shift_type(shift_type="Employment Period Shift").name
+		employee = make_employee(
+			"test_shift_employment_period@example.com",
+			company="_Test Company",
+			date_of_joining="2024-01-01",
+			relieving_date="2024-12-31",
+		)
+		assignment = make_shift_assignment(shift, employee, "2024-12-01", "2024-12-15")
+
+		assignment.end_date = "2025-01-31"
+		self.assertRaisesRegex(frappe.ValidationError, "Relieving Date", assignment.save)
+
+		# assignments submitted before the employee's relieving date was set can still be made inactive
+		assignment.reload()
+		frappe.db.set_value("Employee", employee, "relieving_date", "2024-12-10")
+		assignment.status = "Inactive"
+		assignment.save()
+		self.assertEqual(assignment.status, "Inactive")
