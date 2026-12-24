@@ -179,6 +179,9 @@ override_doctype_class = {
 # Hook on document methods and events
 
 doc_events = {
+	"Number Card": {
+		"onload": "hrms.hr.page.hiring.overview.claim_home_cards",
+	},
 	"Communication": {
 		"on_trash": "hrms.hr.doctype.appointment_letter.appointment_letter.reopen_onboarding_on_unsent",
 	},

@@ -1,5 +1,8 @@
+from collections import Counter
+
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.tests.classes.context_managers import freeze_time
 from frappe.utils import add_days, get_datetime, nowdate
 
 from hrms.hr.doctype.job_applicant.job_applicant import get_applicant_status, reject_applicant
@@ -827,3 +830,193 @@ class TestHiring(IntegrationTestCase):
 		self.assertRaises(frappe.PermissionError, applicant_api.mark_emails_seen, applicant)
 		frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("Communication", received, "seen"), 0)
+
+	@freeze_time("2026-03-10 12:00:00")
+	def test_upcoming_interviews_window_ordering_limit_and_cancelled(self):
+		interviews = {}
+		for label, offset, time in (
+			("later", 3, "09:00:00"),
+			("late-today", 0, "15:00:00"),
+			("early-today", 0, "09:30:00"),
+			("outside", 7, "09:00:00"),
+			("past", -1, "09:00:00"),
+			("cancelled", 1, "09:00:00"),
+			("finished-today", 0, "00:00:00"),
+		):
+			applicant = self.make_applicant(f"upcoming-{label}", status="Shortlisted")
+			interview = self.make_saveable_interview(
+				applicant, panel=[INTERVIEWER] if label == "later" else ()
+			)
+			frappe.db.set_value(
+				"Interview",
+				interview,
+				{
+					"scheduled_on": add_days(nowdate(), offset),
+					"from_time": time,
+					"to_time": "00:01:00" if label == "finished-today" else "23:59:00",
+					"status": "Cancelled" if label == "cancelled" else "Pending",
+				},
+			)
+			interviews[label] = interview
+
+		result = overview.get_upcoming_interviews(limit=100)
+		ours = [row for row in result["interviews"] if row["name"] in interviews.values()]
+		self.assertEqual(
+			[row["name"] for row in ours],
+			[interviews["early-today"], interviews["late-today"], interviews["later"]],
+		)
+		first = ours[0]
+		self.assertEqual(first["opening_title"], "Hiring Test Opening")
+		self.assertEqual(first["job_opening"], self.opening.name)
+		self.assertEqual(first["status"], "Interviewing")
+		self.assertEqual(first["panel"], [])
+		self.assertEqual(
+			ours[2]["panel"],
+			[{"user": INTERVIEWER, "full_name": frappe.db.get_value("User", INTERVIEWER, "full_name")}],
+		)
+
+		self.assertLessEqual(len(overview.get_upcoming_interviews()["interviews"]), 5)
+		limited = overview.get_upcoming_interviews(limit=1)
+		self.assertEqual(len(limited["interviews"]), 1)
+		self.assertEqual(limited["count"], result["count"])
+		self.assertGreaterEqual(result["count"], 3)
+
+		wider = overview.get_upcoming_interviews(days=8, limit=100)
+		names = [row["name"] for row in wider["interviews"]]
+		self.assertIn(interviews["outside"], names)
+		self.assertNotIn(interviews["cancelled"], names)
+		self.assertNotIn(interviews["past"], names)
+		self.assertNotIn(interviews["finished-today"], names)
+
+	def test_upcoming_interviews_needs_applicant_access(self):
+		frappe.set_user(NO_ROLE_USER)
+		self.assertRaises(frappe.PermissionError, overview.get_upcoming_interviews)
+
+	def test_upcoming_interviews_for_an_interviewer_are_only_their_own(self):
+		mine = self.make_saveable_interview(
+			self.make_applicant("upcoming-mine", status="Shortlisted"), panel=[INTERVIEWER]
+		)
+		theirs = self.make_saveable_interview(
+			self.make_applicant("upcoming-theirs", status="Shortlisted"), panel=[HR_USER]
+		)
+		for name in (mine, theirs):
+			frappe.db.set_value("Interview", name, "scheduled_on", add_days(nowdate(), 1))
+
+		frappe.set_user(INTERVIEWER)
+		result = overview.get_upcoming_interviews(limit=100)
+		self.assertFalse(result["can_read_applicants"])
+		rows = {row["name"]: row for row in result["interviews"]}
+		self.assertNotIn(theirs, rows)
+		# an interviewer can't open the pipeline, so the row opens the interview
+		self.assertEqual(
+			(rows[mine]["applicant_name"], rows[mine]["opening_title"], rows[mine]["job_opening"]),
+			("Upcoming-Mine", "Hiring Test Opening", None),
+		)
+
+	def test_home_cards_are_drawn_by_islands(self):
+		for name, island in (
+			("Needs You", "hrms.needs_you"),
+			("Upcoming Interviews", "hrms.upcoming_interviews"),
+		):
+			card = frappe.new_doc("Number Card")
+			card.name = name
+			overview.claim_home_cards(card)
+			self.assertEqual(card.get_onload().island, {"name": island, "props": {}})
+
+		other = frappe.new_doc("Number Card")
+		other.name = "Not Reviewed"
+		overview.claim_home_cards(other)
+		self.assertIsNone(other.get_onload().get("island"))
+
+	def get_needs_you(self, opening=None):
+		result = overview.get_needs_you_items()
+		opening = (opening or self.opening).name
+		return result["scope"], [item for item in result["items"] if item["job_opening"] == opening]
+
+	def test_needs_you_lists_every_kind_overdue_first_by_the_hiring_page_rules(self):
+		review = self.make_applicant("home-review")
+		schedule = self.make_applicant("home-schedule", status="Shortlisted")
+		held = self.make_applicant("home-held", status="Shortlisted", on_hold=1)
+		feedback = self.make_applicant("home-feedback")
+		self.make_interview(
+			feedback, status="Under Review", days_ago=3, panel=[INTERVIEWER, HR_USER], feedback_from=[HR_USER]
+		)
+		decide = self.make_applicant("home-decide")
+		self.make_interview(
+			decide, status="Under Review", days_ago=1, panel=[INTERVIEWER], feedback_from=[INTERVIEWER]
+		)
+		offer = self.make_applicant("home-offer", status="Shortlisted")
+		self.make_interview(offer, status="Cleared", days_ago=1, docstatus=1, panel=[INTERVIEWER])
+		silent = self.make_applicant("home-silent")
+		self.make_offer(silent, docstatus=1, offer_date=add_days(nowdate(), -9))
+		accepted = self.make_applicant("home-accepted", status="Shortlisted")
+		self.make_offer(accepted, status="Accepted", docstatus=1)
+
+		scope, items = self.get_needs_you()
+		self.assertEqual(scope, "hiring")
+		self.assertEqual(
+			{item["applicant"]: item["kind"] for item in items},
+			{
+				review: "review",
+				schedule: "schedule",
+				feedback: "feedback",
+				decide: "decide",
+				offer: "offer",
+				silent: "no_reply",
+				accepted: "onboard",
+			},
+		)
+		self.assertNotIn(held, [item["applicant"] for item in items])
+		self.assertEqual([item["overdue"] for item in items], [True, True, False, False, False, False, False])
+		self.assertEqual({item["kind"] for item in items[:2]}, {"feedback", "no_reply"})
+
+		by_kind = {item["kind"]: item for item in items}
+		interviewer = frappe.db.get_value("User", INTERVIEWER, "full_name")
+		self.assertIn(f"Waiting on {interviewer}", by_kind["feedback"]["detail"])
+		self.assertEqual(by_kind["feedback"]["status"], "Interviewing")
+		self.assertEqual(by_kind["no_reply"]["status"], "Offered")
+		self.assertEqual(by_kind["review"]["opening_title"], "Hiring Test Opening")
+
+		# the home and the opening's own counts never disagree
+		attention = {
+			entry["kind"]: entry["count"] for entry in self.get_opening_row(self.opening)["attention"]
+		}
+		self.assertEqual(Counter(item["kind"] for item in items), Counter(attention))
+
+	def test_needs_you_leaves_out_closed_openings(self):
+		closed = self.make_opening("Hiring Test Closed")
+		self.make_applicant("home-closed", opening=closed)
+		self.assertTrue(self.get_needs_you(closed)[1])
+		frappe.db.set_value("Job Opening", closed.name, "status", "Closed")
+		self.assertEqual(self.get_needs_you(closed)[1], [])
+
+	def test_needs_you_for_an_interviewer_is_the_feedback_they_owe_and_their_coming_interviews(self):
+		owed = self.make_applicant("panel-owed")
+		owed_interview = self.make_interview(
+			owed, days_ago=2, panel=[INTERVIEWER, HR_USER], feedback_from=[HR_USER]
+		)
+		given = self.make_applicant("panel-given")
+		given_interview = self.make_interview(
+			given, days_ago=2, panel=[INTERVIEWER], feedback_from=[INTERVIEWER]
+		)
+		coming = self.make_applicant("panel-coming")
+		coming_interview = self.make_interview(coming, days_ago=-1, panel=[INTERVIEWER])
+		other = self.make_applicant("panel-other")
+		other_interview = self.make_interview(other, days_ago=2, panel=[HR_USER])
+		ours = {owed_interview, given_interview, coming_interview, other_interview}
+
+		frappe.set_user(INTERVIEWER)
+		result = overview.get_needs_you_items()
+		self.assertEqual(result["scope"], "panel")
+		items = [item for item in result["items"] if item["interview"] in ours]
+		self.assertEqual(
+			[(item["kind"], item["interview"], item["overdue"]) for item in items],
+			[("feedback", owed_interview, True), ("interview", coming_interview, False)],
+		)
+		self.assertEqual(
+			(items[0]["applicant_name"], items[0]["opening_title"]), ("Panel-Owed", "Hiring Test Opening")
+		)
+
+	def test_needs_you_refuses_users_who_cannot_read_interviews(self):
+		frappe.set_user(NO_ROLE_USER)
+		self.assertRaises(frappe.PermissionError, overview.get_needs_you_items)
