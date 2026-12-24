@@ -70,7 +70,13 @@ class ShiftScheduleAssignment(Document):
 			"Every 4 Weeks": 3,
 		}[shift_schedule.frequency]
 
+<<<<<<< HEAD
 		date = start_date
+=======
+		date = getdate(start_date)
+		end_date = getdate(end_date) if end_date else self.get_default_end_date(date)
+		cycle_start = self.get_first_shift_date() or date
+>>>>>>> 05e0690 (fix(shift assignment): check dates against joining and relieving dates)
 		individual_assignment_start = None
 		week_end_day = get_weekday(getdate(add_days(start_date, -1)))
 		repeat_on_days = [day.day for day in shift_schedule.repeat_on_days]
@@ -105,6 +111,28 @@ class ShiftScheduleAssignment(Document):
 
 			date = add_days(date, 1)
 
+<<<<<<< HEAD
+=======
+		if individual_assignment_start:
+			self.create_individual_assignment(
+				shift_schedule.shift_type, individual_assignment_start, end_date
+			)
+
+	def get_default_end_date(self, start_date):
+		end_date = add_days(start_date, 90)
+		relieving_date = frappe.db.get_value("Employee", self.employee, "relieving_date")
+		return min(end_date, relieving_date) if relieving_date else end_date
+
+	def get_first_shift_date(self):
+		first_shift_date = frappe.db.get_value(
+			"Shift Assignment",
+			{"shift_schedule_assignment": self.name, "docstatus": 1},
+			"start_date",
+			order_by="start_date asc",
+		)
+		return getdate(first_shift_date) if first_shift_date else None
+
+>>>>>>> 05e0690 (fix(shift assignment): check dates against joining and relieving dates)
 	def create_individual_assignment(self, shift_type, start_date, end_date):
 		create_shift_assignment(
 			self.employee,
@@ -132,6 +160,8 @@ def process_auto_shift_creation():
 			start_date = doc.create_shifts_after
 
 			doc.create_shifts(add_days(doc.create_shifts_after, 1))
+			if doc.create_shifts_after == start_date:
+				continue
 
 			text = _(
 				"Shift Assignments created for the schedule between {0} and {1} via background job"
