@@ -3,7 +3,7 @@
 
 import frappe
 from frappe.permissions import add_user_permission
-from frappe.utils import getdate
+from frappe.utils import add_days, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -61,6 +61,31 @@ class TestBulkSalaryStructureAssignment(HRMSTestSuite):
 		# no employee grade
 		self.assertEqual(employees[1].base, 0)
 		self.assertEqual(len(employees), 2)
+
+	def test_get_employees_relieved_on_from_date(self):
+		from_date = getdate()
+		relieving = {
+			self.emp1: add_days(from_date, -1),
+			self.emp2: from_date,
+			self.emp3: add_days(from_date, 1),
+		}
+		for employee, relieving_date in relieving.items():
+			frappe.db.set_value("Employee", employee, "relieving_date", relieving_date)
+
+		bulk_assignment = BulkSalaryStructureAssignment(
+			{
+				"doctype": "Bulk Salary Structure Assignment",
+				"from_date": from_date,
+				"company": "_Test Company",
+				"department": self.department,
+			}
+		)
+		employee_names = [d.employee for d in bulk_assignment.get_employees([])]
+
+		# a salary structure can start on the relieving date, as a single assignment allows
+		self.assertNotIn(self.emp1, employee_names)
+		self.assertIn(self.emp2, employee_names)
+		self.assertIn(self.emp3, employee_names)
 
 	def test_grade_base_not_prefilled_in_another_currency(self):
 		structure = make_salary_structure(
