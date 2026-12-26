@@ -931,7 +931,11 @@ def shorten_leave_allocation(allocation: str, cutoff: datetime.date) -> float:
 		flt(get_leaves_for_period(allocation.employee, allocation.leave_type, allocation.from_date, cutoff))
 	)
 	remaining = flt(total_leaves - leaves_used, precision)
-	if remaining > 0:
-		expire_allocation(allocation, expiry_date=cutoff)
+
+	# Close the allocation on the cutoff, like any allocation at the end of its period: the expiry entry
+	# brings the employee's ledger for this leave type back to zero. Unused leaves expire (negative entry);
+	# leaves used beyond the allocation are balanced out (positive entry), since they are either deducted
+	# from the new allocation or forgiven, and must not count again at the next expiry.
+	expire_allocation(allocation, expiry_date=cutoff)
 
 	return max(-remaining, 0)

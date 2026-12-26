@@ -766,6 +766,7 @@ class TestLeavePolicyAssignment(HRMSTestSuite):
 		self.assertEqual(old_alloc.total_leaves_allocated, 6)
 		# unused leaves expire on the cutoff
 		self.assertTrue(old_alloc.expired)
+		self.assertEqual(get_expired_leaves(old_alloc.name), -6)
 
 		# new assignment covers the rest of the period with pro-rated leaves: 183 of 365 days of 24 -> 12
 		new_assignment = frappe.get_doc("Leave Policy Assignment", new_name)
@@ -787,8 +788,11 @@ class TestLeavePolicyAssignment(HRMSTestSuite):
 
 		new_name = assignment.change_leave_policy(new_policy.name, getdate())
 
+		# the old allocation is closed on the cutoff and the 2 leaves used beyond it are balanced out,
+		# so they are only counted once: through the deduction from the new allocation
 		old_alloc = frappe.get_doc("Leave Allocation", {"leave_policy_assignment": assignment.name})
-		self.assertFalse(old_alloc.expired)
+		self.assertTrue(old_alloc.expired)
+		self.assertEqual(get_expired_leaves(old_alloc.name), 2)
 		new_alloc = frappe.db.get_value("Leave Allocation", {"leave_policy_assignment": new_name})
 		adjustment = frappe.get_doc("Leave Adjustment", {"leave_allocation": new_alloc, "docstatus": 1})
 		self.assertEqual(adjustment.adjustment_type, "Reduce")
@@ -829,3 +833,11 @@ class TestLeavePolicyAssignment(HRMSTestSuite):
 			new_policy.name,
 			assignment.effective_from,
 		)
+
+
+def get_expired_leaves(allocation):
+	return frappe.db.get_value(
+		"Leave Ledger Entry",
+		{"transaction_name": allocation, "is_expired": 1, "docstatus": 1},
+		"leaves",
+	)

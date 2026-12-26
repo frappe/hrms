@@ -60,7 +60,9 @@ frappe.ui.form.on("Leave Policy Assignment", {
 				{
 					fieldname: "deduct_excess_leaves",
 					fieldtype: "Check",
-					label: __("Deduct leaves used beyond the shortened allocation from the new allocation"),
+					label: __(
+						"Deduct leaves used beyond the shortened allocation from the new allocation",
+					),
 					default: 1,
 				},
 			],
