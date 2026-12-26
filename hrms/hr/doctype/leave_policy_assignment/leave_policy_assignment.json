@@ -18,6 +18,7 @@
   "effective_from",
   "effective_to",
   "leaves_allocated",
+  "previous_leave_policy_assignment",
   "amended_from"
  ],
  "fields": [
@@ -113,12 +114,22 @@
    "label": "Leaves Allocated",
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "depends_on": "previous_leave_policy_assignment",
+   "description": "Set when this assignment was created by changing the leave policy mid-period",
+   "fieldname": "previous_leave_policy_assignment",
+   "fieldtype": "Link",
+   "label": "Previous Leave Policy Assignment",
+   "no_copy": 1,
+   "options": "Leave Policy Assignment",
+   "read_only": 1
   }
  ],
  "icon": "user-check",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-05 15:00:00.000000",
+ "modified": "2026-12-21 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Policy Assignment",
