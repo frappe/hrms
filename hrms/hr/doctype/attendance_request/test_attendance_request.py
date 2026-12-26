@@ -673,6 +673,27 @@ class TestAttendanceRequest(HRMSTestSuite):
 			sorted(r.attendance_date for r in records), [add_days(holiday, -1), add_days(holiday, 1)]
 		)
 
+	def test_draft_attendance_is_submitted(self):
+		for status in ("Absent", "Present"):
+			with self.subTest(status=status):
+				frappe.db.delete("Attendance", {"employee": self.employee.name})
+				frappe.db.delete("Attendance Request", {"employee": self.employee.name})
+				attendance = frappe.get_doc(
+					{
+						"doctype": "Attendance",
+						"employee": self.employee.name,
+						"attendance_date": self.date,
+						"status": status,
+						"company": "_Test Company",
+					}
+				).insert()
+
+				create_attendance_request(employee=self.employee.name, from_date=self.date, to_date=self.date)
+
+				attendance.reload()
+				self.assertEqual(attendance.status, "Present")
+				self.assertEqual(attendance.docstatus, 1)
+
 	def test_cancel_keeps_overwritten_attendance(self):
 		today = getdate()
 		frappe.db.delete("Holiday", {"parent": self.holiday_list})
