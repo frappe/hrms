@@ -22,6 +22,82 @@ frappe.ui.form.on("Leave Policy Assignment", {
 		});
 	},
 
+	refresh: function (frm) {
+		if (frm.doc.docstatus === 1 && frm.perm[0]?.submit) {
+			frappe
+				.call({
+					method: "hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment.get_replacing_assignment",
+					args: { assignment: frm.doc.name },
+				})
+				.then((r) => {
+					// the policy of a replaced assignment is changed on the assignment that replaced it
+					if (r.message) return;
+					frm.add_custom_button(__("Change Leave Policy"), () =>
+						frm.events.show_change_policy_dialog(frm),
+					);
+				});
+		}
+	},
+
+	show_change_policy_dialog: function (frm) {
+		const dialog = new frappe.ui.Dialog({
+			title: __("Change Leave Policy"),
+			fields: [
+				{
+					fieldtype: "HTML",
+					options: `<p class="text-muted small">${__(
+						"This assignment and its leave allocations will end the day before the Change Date. Unused leaves expire. A new assignment with the new policy starts on the Change Date with pro-rated leaves.",
+					)}</p>`,
+				},
+				{
+					fieldname: "new_leave_policy",
+					fieldtype: "Link",
+					label: __("New Leave Policy"),
+					options: "Leave Policy",
+					reqd: 1,
+					get_query: () => ({
+						filters: { docstatus: 1, name: ["!=", frm.doc.leave_policy] },
+					}),
+				},
+				{
+					fieldname: "change_date",
+					fieldtype: "Date",
+					label: __("Change Date"),
+					reqd: 1,
+					default: frappe.datetime.get_today(),
+				},
+				{
+					fieldname: "deduct_excess_leaves",
+					fieldtype: "Check",
+					label: __(
+						"Deduct leaves used beyond the shortened allocation from the new allocation",
+					),
+					default: 1,
+				},
+			],
+			primary_action_label: __("Change"),
+			primary_action(values) {
+				frm.call({
+					method: "change_leave_policy",
+					doc: frm.doc,
+					args: values,
+					freeze: true,
+					freeze_message: __("Changing Leave Policy..."),
+				}).then((r) => {
+					dialog.hide();
+					if (r.message) {
+						frappe.show_alert({
+							message: __("New Leave Policy Assignment {0} created", [r.message]),
+							indicator: "green",
+						});
+						frappe.set_route("Form", "Leave Policy Assignment", r.message);
+					}
+				});
+			},
+		});
+		dialog.show();
+	},
+
 	assignment_based_on: function (frm) {
 		if (frm.doc.assignment_based_on) {
 			frm.events.set_effective_date(frm);
