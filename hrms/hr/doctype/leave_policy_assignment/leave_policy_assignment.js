@@ -24,9 +24,18 @@ frappe.ui.form.on("Leave Policy Assignment", {
 
 	refresh: function (frm) {
 		if (frm.doc.docstatus === 1 && frm.perm[0]?.submit) {
-			frm.add_custom_button(__("Change Leave Policy"), () =>
-				frm.events.show_change_policy_dialog(frm),
-			);
+			frappe
+				.call({
+					method: "hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment.get_replacing_assignment",
+					args: { assignment: frm.doc.name },
+				})
+				.then((r) => {
+					// the policy of a replaced assignment is changed on the assignment that replaced it
+					if (r.message) return;
+					frm.add_custom_button(__("Change Leave Policy"), () =>
+						frm.events.show_change_policy_dialog(frm),
+					);
+				});
 		}
 	},
 

@@ -202,7 +202,9 @@ class LeavePolicyAssignment(Document):
 			from_date=self.effective_from,
 			to_date=self.effective_to,
 			new_leaves_allocated=new_leaves_allocated,
-			leave_period=self.leave_period if self.assignment_based_on == "Leave Period" else "",
+			leave_period=self.leave_period
+			if self.assignment_based_on == "Leave Period" or self.previous_leave_policy_assignment
+			else "",
 			leave_policy_assignment=self.name,
 			leave_policy=self.leave_policy,
 			carry_forward=carry_forward,
@@ -289,7 +291,7 @@ class LeavePolicyAssignment(Document):
 
 		excess_leaves = {}
 		for allocation in allocations:
-			excess = shorten_leave_allocation(allocation, cutoff)
+			excess = shorten_leave_allocation(allocation, cutoff, self)
 			if excess > 0:
 				excess_leaves[frappe.db.get_value("Leave Allocation", allocation, "leave_type")] = excess
 
@@ -314,6 +316,7 @@ class LeavePolicyAssignment(Document):
 				"effective_from": change_date,
 				"effective_to": original_effective_to,
 				"carry_forward": 0,
+				"leave_period": self.leave_period,
 				"previous_leave_policy_assignment": self.name,
 			}
 		)
@@ -340,7 +343,16 @@ class LeavePolicyAssignment(Document):
 				title=_("Invalid Change Date"),
 			)
 
-		if change_date > getdate():
+		replaced_by = get_replacing_assignment(self.name)
+		if replaced_by:
+			frappe.throw(
+				_(
+					"Leave Policy of this assignment was already changed by {0}. Change it there instead."
+				).format(get_link_to_form("Leave Policy Assignment", replaced_by)),
+				title=_("Leave Policy Already Changed"),
+			)
+
+		if change_date > (getdate(frappe.flags.current_date) or getdate()):
 			frappe.throw(
 				_("Change Date cannot be a future date. Change the Leave Policy on or after {0}.").format(
 					bold(formatdate(change_date))
@@ -352,7 +364,7 @@ class LeavePolicyAssignment(Document):
 		"""Reduce the new allocations by the leaves used beyond the previous (shortened) allocations"""
 		from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
 
-		posting_date = min(getdate(), getdate(effective_to))
+		posting_date = min(getdate(frappe.flags.current_date) or getdate(), getdate(effective_to))
 		not_deducted = []
 
 		for leave_type, excess in excess_leaves.items():
@@ -812,6 +824,16 @@ def get_leave_type_details():
 	return leave_type_details
 
 
+@frappe.whitelist()
+def get_replacing_assignment(assignment: str) -> str | None:
+	"""Submitted assignment created by changing the leave policy of `assignment`, if any"""
+	frappe.has_permission("Leave Policy Assignment", "read", assignment, throw=True)
+	return frappe.db.get_value(
+		"Leave Policy Assignment",
+		{"previous_leave_policy_assignment": assignment, "docstatus": 1},
+	)
+
+
 def get_original_effective_from(assignment: str) -> datetime.date:
 	"""Start date of the first assignment in a chain of policy changes"""
 	effective_from, seen = None, set()
@@ -821,6 +843,24 @@ def get_original_effective_from(assignment: str) -> datetime.date:
 			"Leave Policy Assignment", assignment, ["effective_from", "previous_leave_policy_assignment"]
 		)
 	return effective_from
+
+
+def get_earned_leaves_till(assignment, allocation, date: datetime.date) -> float:
+	"""Earned leaves the assignment's policy accrues for the allocation's leave type till `date`"""
+	annual_allocation = frappe.db.get_value(
+		"Leave Policy Detail",
+		{"parent": allocation.leave_policy, "leave_type": allocation.leave_type},
+		"annual_allocation",
+	)
+	leave_details = get_leave_type_details().get(allocation.leave_type)
+	date_of_joining = frappe.db.get_value("Employee", allocation.employee, "date_of_joining")
+	schedule = assignment.get_earned_leave_schedule(
+		flt(annual_allocation), leave_details, date_of_joining, new_leaves_allocated=0
+	)
+	return flt(
+		sum(flt(row["number_of_leaves"]) for row in schedule if getdate(row["allocation_date"]) <= date),
+		allocation.precision("total_leaves_allocated"),
+	)
 
 
 def validate_no_leaves_on_or_after(employee: str, allocations: list[str], date: datetime.date) -> None:
@@ -853,7 +893,9 @@ def validate_no_leaves_on_or_after(employee: str, allocations: list[str], date: 
 		)
 
 
-def shorten_leave_allocation(allocation: str, cutoff: datetime.date) -> float:
+def shorten_leave_allocation(
+	allocation: str, cutoff: datetime.date, assignment: "LeavePolicyAssignment"
+) -> float:
 	"""End the allocation on `cutoff`, pro-rate it, expire its unused leaves.
 	Returns the leaves used beyond the shortened allocation (0 if none)."""
 	from hrms.hr.doctype.leave_application.leave_application import get_leaves_for_period
@@ -879,37 +921,35 @@ def shorten_leave_allocation(allocation: str, cutoff: datetime.date) -> float:
 		Ledger.transaction_name == allocation.name
 	)
 
+	current = flt(allocation.get_existing_leave_count(), precision)
 	if is_earned_leave:
-		# keep only what was accrued till the cutoff (the change can be back-dated)
-		frappe.qb.from_(Ledger).delete().where(
-			allocation_ledger
-			& (Ledger.is_carry_forward == 0)
-			& (Ledger.is_expired == 0)
-			& (Ledger.from_date > cutoff)
-		).run()
+		# Keep only what should have accrued till the cutoff. Leaves accrued when the assignment was
+		# submitted are a single entry from the start of the period, so the change can be back-dated
+		# before accruals that are already in the ledger.
+		entitled = min(current, get_earned_leaves_till(assignment, allocation, cutoff))
 		frappe.db.delete(
-			"Earned Leave Schedule", {"parent": allocation.name, "allocation_date": (">", cutoff)}
+			"Earned Leave Schedule",
+			{"parent": allocation.name, "allocation_date": (">", cutoff), "is_allocated": 0},
 		)
-		entitled = flt(allocation.get_existing_leave_count(), precision)
 	elif is_compensatory:
-		entitled = flt(allocation.get_existing_leave_count(), precision)
+		entitled = current
 	else:
-		current = flt(allocation.get_existing_leave_count())
 		entitled = rounded(
 			current
 			* (date_diff(cutoff, allocation.from_date) + 1)
 			/ (date_diff(allocation.to_date, allocation.from_date) + 1)
 		)
-		if entitled != current:
-			create_leave_ledger_entry(
-				allocation,
-				dict(
-					leaves=flt(entitled - current, precision),
-					from_date=allocation.from_date,
-					to_date=cutoff,
-					is_carry_forward=0,
-				),
-			)
+
+	if entitled != current:
+		create_leave_ledger_entry(
+			allocation,
+			dict(
+				leaves=flt(entitled - current, precision),
+				from_date=allocation.from_date,
+				to_date=cutoff,
+				is_carry_forward=0,
+			),
+		)
 
 	frappe.qb.update(Ledger).set(Ledger.to_date, cutoff).where(
 		allocation_ledger & (Ledger.to_date > cutoff)

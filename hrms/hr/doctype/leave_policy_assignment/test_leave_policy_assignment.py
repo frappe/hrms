@@ -776,6 +776,16 @@ class TestLeavePolicyAssignment(HRMSTestSuite):
 		self.assertEqual(get_allocated_leaves(new_name), 12)
 		self.assertEqual(get_leave_balance_on(self.employee.name, leave_type, change_date), 12)
 
+		# the replaced assignment's policy can't be changed again
+		assignment.reload()
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"already changed",
+			assignment.change_leave_policy,
+			new_policy.name,
+			add_days(assignment.effective_from, 30),
+		)
+
 	def test_change_leave_policy_deducts_excess_leaves(self):
 		assignment, new_policy, leave_type = self._setup_policy_change()
 		# 8 leaves taken under the old policy, which only allows 6 till the change
@@ -833,6 +843,84 @@ class TestLeavePolicyAssignment(HRMSTestSuite):
 			new_policy.name,
 			assignment.effective_from,
 		)
+
+	def test_change_leave_policy_keeps_leave_period(self):
+		self.employee.date_of_joining = getdate("2024-01-01")
+		self.employee.save()
+		frappe.flags.current_date = getdate("2026-08-20")
+		self.addCleanup(frappe.flags.pop, "current_date", None)
+
+		leave_period = create_leave_period("2026-01-01", "2026-12-31", self.employee.company)
+		leave_type = create_leave_type(leave_type_name="_Test Policy Change Leave", include_holidays=1)
+		old_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=12)
+		old_policy.submit()
+		new_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=24)
+		new_policy.submit()
+
+		assignment = create_assignment(
+			self.employee.name,
+			frappe._dict(
+				{
+					"assignment_based_on": "Leave Period",
+					"leave_period": leave_period.name,
+					"leave_policy": old_policy.name,
+				}
+			),
+		)
+		assignment.submit()
+
+		new_name = assignment.change_leave_policy(new_policy.name, "2026-06-01")
+
+		self.assertEqual(
+			frappe.db.get_value("Leave Allocation", {"leave_policy_assignment": new_name}, "leave_period"),
+			leave_period.name,
+		)
+
+	def test_change_leave_policy_for_earned_leave_back_dated(self):
+		self.employee.date_of_joining = getdate("2024-01-01")
+		self.employee.save()
+		frappe.flags.current_date = getdate("2026-08-20")
+		self.addCleanup(frappe.flags.pop, "current_date", None)
+
+		leave_type = create_leave_type(
+			leave_type_name="_Test Earned Policy Change Leave",
+			is_earned_leave=1,
+			earned_leave_frequency="Monthly",
+			allocate_on_day="Last Day",
+		)
+		old_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=12)
+		old_policy.submit()
+		new_policy = create_leave_policy(leave_type=leave_type.name, annual_allocation=24)
+		new_policy.submit()
+
+		assignment = create_assignment(
+			self.employee.name,
+			frappe._dict(
+				{
+					"leave_policy": old_policy.name,
+					"effective_from": "2026-01-01",
+					"effective_to": "2026-12-31",
+				}
+			),
+		)
+		assignment.submit()
+		# submitted on 20 Aug: Jan to Jul (1 a month) are accrued at once, from the start of the period
+		self.assertEqual(get_allocated_leaves(assignment.name), 7)
+
+		# back-dated to 1 Jun: only Jan to May belong to the old policy
+		new_name = assignment.change_leave_policy(new_policy.name, "2026-06-01")
+
+		old_alloc = frappe.get_doc("Leave Allocation", {"leave_policy_assignment": assignment.name})
+		self.assertEqual(getdate(old_alloc.to_date), getdate("2026-05-31"))
+		self.assertEqual(old_alloc.total_leaves_allocated, 5)
+		self.assertTrue(old_alloc.expired)
+		self.assertEqual(get_expired_leaves(old_alloc.name), -5)
+
+		# new policy accrues 2 a month from Jun: Jun and Jul now, Aug to Dec by schedule
+		self.assertEqual(get_allocated_leaves(new_name), 4)
+		new_alloc = frappe.get_doc("Leave Allocation", {"leave_policy_assignment": new_name})
+		self.assertEqual(sum(row.number_of_leaves for row in new_alloc.earned_leave_schedule), 14)
+		self.assertEqual(get_leave_balance_on(self.employee.name, leave_type.name, "2026-08-20"), 4)
 
 
 def get_expired_leaves(allocation):
