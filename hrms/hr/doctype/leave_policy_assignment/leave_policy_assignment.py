@@ -261,7 +261,7 @@ class LeavePolicyAssignment(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	def change_leave_policy(
-		self, new_leave_policy: str, change_date: str, deduct_excess_leaves: int | bool = 1
+		self, new_leave_policy: str, change_date: str | datetime.date, deduct_excess_leaves: int | bool = 1
 	) -> str:
 		"""End this assignment the day before `change_date` and start a new assignment with
 		`new_leave_policy` from `change_date` till the original end date.
