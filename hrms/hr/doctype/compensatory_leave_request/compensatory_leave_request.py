@@ -70,13 +70,15 @@ class CompensatoryLeaveRequest(Document):
 			fields=["attendance_date", "status"],
 		)
 
-		half_days = [entry.attendance_date for entry in attendance_records if entry.status == "Half Day"]
+		half_days = {entry.attendance_date for entry in attendance_records if entry.status == "Half Day"}
+		if self.half_day:
+			half_days.discard(getdate(self.half_day_date))
 
-		if half_days and (not self.half_day or getdate(self.half_day_date) not in half_days):
+		if half_days:
 			frappe.throw(
 				_(
 					"You were only present for Half Day on {}. Cannot apply for a full day compensatory leave"
-				).format(", ".join([frappe.bold(format_date(half_day)) for half_day in half_days]))
+				).format(", ".join([frappe.bold(format_date(half_day)) for half_day in sorted(half_days)]))
 			)
 
 		if len(attendance_records) < date_diff(self.work_end_date, self.work_from_date) + 1:
