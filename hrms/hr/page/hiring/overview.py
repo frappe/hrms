@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, getdate, now_datetime, nowdate
+from frappe.utils import add_days, cint, getdate, now_datetime, nowdate
 
 from hrms.hr.doctype.interview.interview import INTERVIEW_ACTIVE
 from hrms.hr.doctype.job_applicant.status_info import (
@@ -277,6 +277,10 @@ NEEDS_YOU_GROUPS = {
 	"onboard": "offers",
 }
 UPCOMING_DAYS = 7
+# bounds on what the home asks for, so one request can't load every interview or applicant
+MAX_UPCOMING_DAYS = 31
+MAX_UPCOMING_ROWS = 50
+ITEMS_PER_GROUP = 100
 
 
 def claim_home_cards(doc, method=None):
@@ -299,7 +303,19 @@ def get_needs_you_items() -> dict:
 		frappe.has_permission("Interview", throw=True)
 		scope, items = "panel", get_panel_items(frappe.session.user)
 	items.sort(key=lambda item: (not item["overdue"], str(item["since"] or "")))
-	return {"scope": scope, "items": items}
+	counts = Counter(item["group"] for item in items)
+	counts.update(all=len(items), overdue=sum(item["overdue"] for item in items))
+	return {"scope": scope, "counts": counts, "items": first_of_each_group(items)}
+
+
+def first_of_each_group(items) -> list[dict]:
+	"""The first items of each tab, in order. The counts cover the rest."""
+	kept, taken = [], Counter()
+	for item in items:
+		if taken[item["group"]] < ITEMS_PER_GROUP:
+			taken[item["group"]] += 1
+			kept.append(item)
+	return kept
 
 
 def get_hiring_items() -> list[dict]:
@@ -481,8 +497,10 @@ def get_upcoming_interviews(days: int = UPCOMING_DAYS, limit: int = 5) -> dict:
 	`count` covers every upcoming interview; `interviews` holds the first `limit`. Someone who can't read
 	applicants, like an interviewer, gets only the interviews they sit on."""
 	can_read_applicants = bool(frappe.has_permission("Job Applicant"))
+	days = min(max(cint(days), 1), MAX_UPCOMING_DAYS)
+	limit = min(max(cint(limit), 0), MAX_UPCOMING_ROWS)
 	today = getdate()
-	window = {"scheduled_on": ["between", [today, add_days(today, int(days) - 1)]]}
+	window = {"scheduled_on": ["between", [today, add_days(today, days - 1)]]}
 	if can_read_applicants:
 		rows = get_rows(
 			"Interview",
@@ -495,7 +513,7 @@ def get_upcoming_interviews(days: int = UPCOMING_DAYS, limit: int = 5) -> dict:
 		rows = get_panel_interviews(frappe.session.user, window)
 	now = now_datetime()
 	upcoming = [row for row in rows if get_interview_end(row) > now]
-	shown = upcoming[: int(limit)]
+	shown = upcoming[:limit]
 	return {
 		"count": len(upcoming),
 		"interviews": describe_upcoming(shown) if can_read_applicants else describe_panel_upcoming(shown),

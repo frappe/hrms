@@ -1,4 +1,5 @@
 from collections import Counter
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -982,6 +983,30 @@ class TestHiring(IntegrationTestCase):
 			entry["kind"]: entry["count"] for entry in self.get_opening_row(self.opening)["attention"]
 		}
 		self.assertEqual(Counter(item["kind"] for item in items), Counter(attention))
+
+	def test_needs_you_counts_every_item_and_sends_only_the_first_of_each_tab(self):
+		for label in ("home-many-1", "home-many-2", "home-many-3"):
+			self.make_applicant(label)
+		with patch.object(overview, "ITEMS_PER_GROUP", 2):
+			result = overview.get_needs_you_items()
+		self.assertEqual(Counter(item["group"] for item in result["items"])["applicants"], 2)
+		self.assertGreaterEqual(result["counts"]["applicants"], 3)
+		self.assertEqual(
+			result["counts"]["all"],
+			sum(result["counts"][group] for group in ("applicants", "interviews", "offers")),
+		)
+
+	def test_upcoming_interviews_window_and_rows_are_bounded(self):
+		far = self.make_saveable_interview(self.make_applicant("upcoming-far", status="Shortlisted"))
+		frappe.db.set_value(
+			"Interview", far, "scheduled_on", add_days(nowdate(), overview.MAX_UPCOMING_DAYS + 5)
+		)
+		unbounded = overview.get_upcoming_interviews(days=1000, limit=1000)
+		self.assertEqual(
+			unbounded["count"], overview.get_upcoming_interviews(days=overview.MAX_UPCOMING_DAYS)["count"]
+		)
+		self.assertNotIn(far, [row["name"] for row in unbounded["interviews"]])
+		self.assertLessEqual(len(unbounded["interviews"]), overview.MAX_UPCOMING_ROWS)
 
 	def test_needs_you_leaves_out_closed_openings(self):
 		closed = self.make_opening("Hiring Test Closed")
