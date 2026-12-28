@@ -19,6 +19,8 @@ import {
  */
 const INTERVIEWS_SHOWN = 5;
 const ROLES_SHOWN = 5;
+// a phone shows a few of each, under the list
+const PHONE_SHOWN = 3;
 const ROLE_HEIGHT = 52;
 const data = ref(null);
 const openings = ref([]);
@@ -39,7 +41,7 @@ onBeforeUnmount(() => observer?.disconnect());
 function fit_roles() {
 	const list = roles_box.value;
 	if (!list || is_phone.value) {
-		roles_fit.value = ROLES_SHOWN;
+		roles_fit.value = is_phone.value ? PHONE_SHOWN : ROLES_SHOWN;
 		return;
 	}
 	const room = column.value.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
@@ -62,9 +64,13 @@ onMounted(async () => {
 watch(is_phone, () => nextTick(fit_roles));
 
 /** Interviews grouped under "Today", "Tomorrow", else "Sat 26 Dec". */
+const interviews = computed(() =>
+	(data.value?.interviews || []).slice(0, is_phone.value ? PHONE_SHOWN : undefined),
+);
+
 const days = computed(() => {
 	const groups = [];
-	for (const row of data.value?.interviews || []) {
+	for (const row of interviews.value) {
 		const label = day_label(row.scheduled_on);
 		if (groups.at(-1)?.label !== label) groups.push({ label, rows: [] });
 		groups.at(-1).rows.push(row);
@@ -159,11 +165,11 @@ function role_facts(row) {
 					</button>
 				</div>
 				<Button
-					v-if="data.count > data.interviews.length"
+					v-if="data.count > interviews.length"
 					variant="ghost"
 					size="sm"
 					class="self-start"
-					:label="more_label(data.count - data.interviews.length)"
+					:label="more_label(data.count - interviews.length)"
 					@click="view_all"
 				/>
 			</section>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Avatar, Badge, Button, LoadingIndicator, TabButtons } from "frappe-ui";
+import { Avatar, Badge, Button, LoadingIndicator, Select, TabButtons } from "frappe-ui";
 import { List, ListCell, ListRow, ListRows } from "frappe-ui/list";
 import { __ } from "../translate.js";
 import UpcomingInterviews from "../upcoming_interviews/UpcomingInterviews.vue";
@@ -21,11 +21,13 @@ import {
  * sit on. The two columns are one block so the layout is ours: side by side on a wide screen, stacked
  * on a phone, and the list never has to match another block's height.
  */
-defineProps({
+const props = defineProps({
 	onActions: { type: Function, default: null },
 });
 
 const FIRST_ROWS = 8;
+// a phone has less room, so it starts shorter
+const PHONE_ROWS = 5;
 const FEWEST_ROWS = 5;
 // the Show more button, and the box's padding with a little air below it, kept clear of the window's edge
 const SHOW_MORE_HEIGHT = 40;
@@ -57,7 +59,7 @@ const data = ref(null);
 const tab = ref("all");
 const list_box = ref(null);
 // rows that fill the window on a wide screen (a phone keeps FIRST_ROWS), plus what Show more added
-const fitted = ref(FIRST_ROWS);
+const fitted = ref(is_phone.value ? PHONE_ROWS : FIRST_ROWS);
 const extra = ref(0);
 const visible = computed(() => fitted.value + extra.value);
 watch(tab, () => (extra.value = 0));
@@ -65,6 +67,9 @@ watch(tab, () => (extra.value = 0));
 let observer;
 onMounted(async () => {
 	data.value = await call(`${OVERVIEW_API}.get_needs_you_items`, {}, "GET");
+	if (data.value.scope === "hiring") {
+		props.onActions?.([{ label: __("Open Hiring Pipeline"), onClick: go_to_openings }]);
+	}
 	await nextTick();
 	fit();
 	window.addEventListener("resize", fit);
@@ -85,7 +90,7 @@ function fit() {
 	const box = list_box.value;
 	const rendered = Math.min(visible.value, shown.value.length);
 	if (is_phone.value || !box || !rendered) {
-		fitted.value = FIRST_ROWS;
+		fitted.value = is_phone.value ? PHONE_ROWS : FIRST_ROWS;
 		return;
 	}
 	const row_height = box.getBoundingClientRect().height / rendered;
@@ -110,6 +115,14 @@ const tabs = computed(() => {
 	}
 	return options;
 });
+
+// the same tabs as one menu, for a phone where the tabs would run off the screen
+const phone_tabs = computed(() =>
+	tabs.value.map((option) => ({
+		value: option.value,
+		label: `${option.label} (${option.count})`,
+	})),
+);
 
 const not_sent = computed(() => {
 	const count = tabs.value.find((option) => option.value === tab.value)?.count || 0;
@@ -165,7 +178,13 @@ function when(item) {
 				<LoadingIndicator class="size-5 text-ink-gray-5" />
 			</div>
 			<template v-else>
-				<div class="flex flex-wrap items-center justify-between gap-2">
+				<Select
+					v-if="is_phone"
+					v-model="tab"
+					:options="phone_tabs"
+					:aria-label="__('Show')"
+				/>
+				<div v-else class="flex flex-wrap items-center justify-between gap-2">
 					<div class="min-w-0 max-w-full overflow-x-auto">
 						<TabButtons v-model="tab" :options="tabs">
 							<template #suffix="{ button }">
@@ -213,14 +232,25 @@ function when(item) {
 												{{ item.applicant_name }}
 											</span>
 											<Badge
+												class="shrink-0"
 												:theme="item.overdue ? 'red' : 'gray'"
 												size="sm"
 												:label="KINDS[item.kind]"
 											/>
 										</div>
 										<span class="truncate text-xs text-ink-gray-5">
+											<!-- on a phone the wait moves here, so the name keeps its room -->
+											<span
+												class="sm:hidden"
+												:class="item.overdue ? 'text-ink-red-7' : ''"
+											>
+												{{ when(item) }} ·
+											</span>
 											{{
-												[item.opening_title, item.detail]
+												(is_phone
+													? [item.opening_title]
+													: [item.opening_title, item.detail]
+												)
 													.filter(Boolean)
 													.join(" · ")
 											}}
@@ -230,7 +260,7 @@ function when(item) {
 								<ListCell>
 									<span class="flex items-center gap-2">
 										<span
-											class="whitespace-nowrap text-xs"
+											class="hidden whitespace-nowrap text-xs sm:inline"
 											:class="
 												item.overdue ? 'text-ink-red-7' : 'text-ink-gray-5'
 											"
