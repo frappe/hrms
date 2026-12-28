@@ -13,6 +13,7 @@ from hrms.hr.doctype.employee_referral.employee_referral import (
 )
 from hrms.hr.doctype.job_offer.test_job_offer import create_job_offer
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
+from hrms.tests.test_utils import create_designation
 from hrms.tests.utils import HRMSTestSuite, make_user
 
 
@@ -140,7 +141,7 @@ class TestEmployeeReferral(HRMSTestSuite):
 
 		emp_ref = create_employee_referral(email="test_ref_state@example.com")
 		job_applicant = create_job_applicant(emp_ref.name)
-		self.assertEqual(job_applicant.status, "Open")
+		self.assertEqual(job_applicant.status, "Applied")
 
 		self.assertRaises(frappe.ValidationError, create_job_applicant, emp_ref.name)
 		emp_ref.db_set("status", "Pending")

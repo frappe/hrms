@@ -59,7 +59,6 @@ class Interview(Document):
 	# end: auto-generated types
 
 	def validate(self):
-		validate_end_after_start(self.from_time, self.to_time)
 		self.validate_interviewers()
 		self.validate_duplicate_interview()
 		self.validate_designation()
@@ -100,6 +99,9 @@ class Interview(Document):
 	def validate_interviewers(self):
 		if not any(d.interviewer for d in self.interview_details):
 			frappe.throw(_("Add at least one interviewer"))
+
+	def on_cancel(self):
+		self.db_set("status", "Cancelled")
 
 	def validate_duplicate_interview(self):
 		if self.status == "Cancelled":
@@ -198,7 +200,6 @@ class Interview(Document):
 		validate_interview_time(from_time, to_time)
 		self.show_overlap_warning(scheduled_on, from_time, to_time)
 
-		validate_end_after_start(from_time, to_time)
 		if (
 			getdate(scheduled_on) == getdate(self.scheduled_on)
 			and get_time(from_time) == get_time(self.from_time)
@@ -370,6 +371,53 @@ def stars_from_rating(rating) -> float:
 
 def can_send_email() -> bool:
 	return bool(frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}))
+
+
+def is_panel_restricted(user):
+	roles = frappe.get_roles(user)
+	return "Interviewer" in roles and not set(roles).intersection(INTERVIEW_MANAGER_ROLES)
+
+
+def get_panel_interviews_condition(user, interview_field):
+	return (
+		f"{interview_field} in (select `parent` from `tabInterview Detail`"
+		f" where `parenttype` = 'Interview' and `interviewer` = {frappe.db.escape(user)})"
+	)
+
+
+def get_permission_query_conditions(user: str | None = None) -> str:
+	user = user or frappe.session.user
+	if not is_panel_restricted(user):
+		return ""
+	return get_panel_interviews_condition(user, "`tabInterview`.`name`")
+
+
+def has_permission(doc, ptype=None, user=None) -> bool:
+	user = user or frappe.session.user
+	if not is_panel_restricted(user):
+		return True
+	if doc.is_new():
+		return any(d.interviewer == user for d in doc.get("interview_details", []))
+	return bool(frappe.db.exists("Interview Detail", {"parent": doc.name, "interviewer": user}))
+
+
+def get_feedback_permission_query_conditions(user: str | None = None) -> str:
+	user = user or frappe.session.user
+	if not is_panel_restricted(user):
+		return ""
+	return get_panel_interviews_condition(user, "`tabInterview Feedback`.`interview`")
+
+
+def has_feedback_permission(doc, ptype=None, user=None) -> bool:
+	user = user or frappe.session.user
+	if not is_panel_restricted(user):
+		return True
+	return bool(frappe.db.exists("Interview Detail", {"parent": doc.interview, "interviewer": user}))
+
+
+def validate_interview_time(from_time, to_time):
+	if from_time and to_time and get_time(to_time) <= get_time(from_time):
+		frappe.throw(_("To Time must be later than From Time."), title=_("Invalid Time"))
 
 
 @frappe.whitelist()
@@ -700,8 +748,3 @@ def get_events(start: str, end: str, filters: str | None = None):
 		events.append(interview_data)
 
 	return events
-
-
-def validate_end_after_start(from_time, to_time):
-	if from_time and to_time and get_time(to_time) <= get_time(from_time):
-		frappe.throw(_("End time must be after start time"))

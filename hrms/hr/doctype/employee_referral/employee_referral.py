@@ -81,10 +81,24 @@ class EmployeeReferral(Document):
 def create_job_applicant(source_name: str, target_doc: str | Document | None = None) -> Document:
 	emp_ref = frappe.get_doc("Employee Referral", source_name)
 	emp_ref.check_permission("write")
+
+	if emp_ref.docstatus != 1 or emp_ref.status != "Pending":
+		frappe.throw(
+			_("Job Applicant can only be created from a submitted Employee Referral with Pending status")
+		)
+
+	if existing := frappe.db.exists("Job Applicant", {"employee_referral": emp_ref.name}):
+		frappe.throw(
+			_("Job Applicant {0} already exists for this Employee Referral").format(
+				get_link_to_form("Job Applicant", existing)
+			),
+			frappe.DuplicateEntryError,
+		)
+
 	job_applicant = frappe.new_doc("Job Applicant")
 	job_applicant.source = "Employee Referral"
 	job_applicant.employee_referral = emp_ref.name
-	job_applicant.status = "Rejected" if emp_ref.status == "Rejected" else "Applied"
+	job_applicant.status = "Applied"
 	job_applicant.designation = emp_ref.for_designation
 	open_openings = frappe.get_all(
 		"Job Opening",
@@ -134,11 +148,16 @@ def create_additional_salary(employee_referral: str) -> Document:
 	doc = frappe.get_doc("Employee Referral", employee_referral)
 	doc.check_permission("read")
 
-	existing = frappe.db.exists("Additional Salary", {"ref_doctype": doc.doctype, "ref_docname": doc.name})
-	if existing:
-		additional_salary = frappe.get_doc("Additional Salary", existing)
-		additional_salary.check_permission("read")
-		return additional_salary
+	if existing := frappe.db.exists(
+		"Additional Salary",
+		{"ref_doctype": doc.doctype, "ref_docname": doc.name, "docstatus": ("!=", 2)},
+	):
+		frappe.throw(
+			_("Additional Salary {0} already exists for this Employee Referral").format(
+				get_link_to_form("Additional Salary", existing)
+			),
+			frappe.DuplicateEntryError,
+		)
 
 	frappe.has_permission("Additional Salary", "create", throw=True)
 	additional_salary = frappe.new_doc("Additional Salary")

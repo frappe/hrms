@@ -6,6 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.desk.doctype.kanban_board.kanban_board import update_order, update_order_for_single_card
+from frappe.utils import add_days, getdate, nowdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -15,6 +16,7 @@ from hrms.hr.doctype.job_applicant.job_applicant import make_employee as map_app
 from hrms.hr.doctype.job_offer.test_job_offer import create_job_offer
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening
 from hrms.patches.v16_0.set_job_applicant_status import execute as set_job_applicant_status
+from hrms.tests.test_careers_pages import get_listed_opening
 from hrms.tests.test_utils import create_job_applicant
 from hrms.tests.utils import HRMSTestSuite, make_user
 
@@ -39,7 +41,7 @@ class TestJobApplicant(HRMSTestSuite):
 		self.assertEqual(onload.get("job_offer"), active_job_offer.name)
 
 	def test_web_form_application_needs_published_open_opening(self):
-		opening = get_job_opening(job_title="Web Form Opening", company="_Test Company").insert()
+		opening = get_listed_opening(job_title="Web Form Opening").insert()
 
 		def apply(email):
 			return frappe.get_doc(

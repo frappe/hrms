@@ -11,7 +11,7 @@ from hrms.hr.doctype.job_opening.job_opening import close_expired_job_openings
 from hrms.hr.doctype.staffing_plan.test_staffing_plan import make_company
 from hrms.hr.report.monthly_attendance_sheet.test_monthly_attendance_sheet import create_branch
 from hrms.hr.web_form.job_application.job_application import get_context as get_job_application_context
-from hrms.tests.test_utils import create_department
+from hrms.tests.test_utils import create_department, create_shared_company
 from hrms.tests.utils import HRMSTestSuite
 
 
@@ -205,6 +205,45 @@ class TestJobOpening(HRMSTestSuite):
 		opening.save()
 		self.assertEqual(frappe.db.get_value("Job Opening", opening.name, "status"), "Closed")
 
+	def test_duplicate_job_title_gets_unique_route(self):
+		opening_1 = get_job_opening(job_title="Designer Route").insert()
+		opening_2 = frappe.get_doc(
+			{
+				"doctype": "Job Opening",
+				"job_title": "Designer Route",
+				"designation": "Designer",
+				"company": "_Test Opening Company",
+				"status": "Open",
+			}
+		).insert()
+
+		self.assertEqual(opening_1.route, "jobs/_test_opening_company/designer-route")
+		self.assertEqual(
+			opening_2.route, f"{opening_1.route}-{frappe.scrub(opening_2.name).replace('_', '-')}"
+		)
+
+	def test_vacancies_checked_against_staffing_plan(self):
+		make_staffing_plan(vacancies=2)
+
+		self.assertRaises(
+			frappe.ValidationError, get_job_opening(job_title="Designer Three", vacancies=3).insert
+		)
+		get_job_opening(job_title="Designer Two", vacancies=2).insert()
+		self.assertRaises(
+			frappe.ValidationError, get_job_opening(job_title="Designer One", vacancies=1).insert
+		)
+
+	def test_designation_change_re_resolves_staffing_plan(self):
+		make_staffing_plan(vacancies=1)
+		opening = get_job_opening(job_title="Designer Plan").insert()
+		self.assertEqual(opening.staffing_plan, "_Test Opening Plan")
+
+		opening.designation = create_designation(designation_name="_Test Unplanned Designation").name
+		opening.save()
+
+		self.assertFalse(opening.staffing_plan)
+		self.assertFalse(opening.planned_vacancies)
+
 
 def make_hire(job_opening, email_id):
 	"""Applicant for the opening with a submitted, accepted Job Offer"""
@@ -216,6 +255,25 @@ def make_hire(job_opening, email_id):
 	applicant.db_set("job_title", job_opening)
 	create_job_offer(job_applicant=applicant.name, status="Accepted").submit()
 	return applicant
+
+
+def make_staffing_plan(vacancies):
+	staffing_plan = frappe.get_doc(
+		{
+			"doctype": "Staffing Plan",
+			"company": "_Test Opening Company",
+			"name": "_Test Opening Plan",
+			"from_date": getdate(),
+			"to_date": add_days(getdate(), 10),
+		}
+	)
+	staffing_plan.append(
+		"staffing_details",
+		{"designation": "Designer", "vacancies": vacancies, "estimated_cost_per_position": 50000},
+	)
+	staffing_plan.insert()
+	staffing_plan.submit()
+	return staffing_plan
 
 
 def get_job_opening(**args):

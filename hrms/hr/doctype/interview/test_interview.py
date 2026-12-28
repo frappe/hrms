@@ -8,7 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe import _
 from frappe.permissions import add_user_permission
-from frappe.utils import add_days, flt, get_datetime, get_time, getdate, nowtime
+from frappe.utils import add_days, flt, get_datetime, get_time, getdate, now_datetime, nowtime
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -194,19 +194,23 @@ class TestInterview(HRMSTestSuite):
 		over = now - datetime.timedelta(hours=3)
 		later = now + datetime.timedelta(hours=3)
 
-		def make(start):
+		def make(start, label):
 			end = min(
 				start + datetime.timedelta(minutes=5),
 				datetime.datetime.combine(start, datetime.time(23, 59, 59)),
 			)
 			return create_interview_and_dependencies(
-				create_job_applicant().name,
+				create_job_applicant(email_id=f"reminder_{label}@example.com").name,
 				scheduled_on=start.date(),
 				from_time=start.time().replace(microsecond=0),
 				to_time=end.time().replace(microsecond=0),
 			)
 
-		due_interview, over_interview, later_interview = make(due), make(over), make(later)
+		due_interview, over_interview, later_interview = (
+			make(due, "due"),
+			make(over, "over"),
+			make(later, "later"),
+		)
 		send_interview_reminder()
 
 		self.assertEqual(frappe.db.get_value("Interview", due_interview.name, "reminded"), 1)
@@ -256,12 +260,18 @@ class TestInterview(HRMSTestSuite):
 	def test_overlap_warning(self):
 		scheduled_on = add_days(getdate(), 5)
 		first = create_interview_and_dependencies(
-			create_job_applicant().name, scheduled_on=scheduled_on, from_time="10:00:00", to_time="11:00:00"
+			create_job_applicant(email_id="overlap_first@example.com").name,
+			scheduled_on=scheduled_on,
+			from_time="10:00:00",
+			to_time="11:00:00",
 		)
 
 		frappe.clear_messages()
 		second = create_interview_and_dependencies(
-			create_job_applicant().name, scheduled_on=scheduled_on, from_time="10:30:00", to_time="11:30:00"
+			create_job_applicant(email_id="overlap_second@example.com").name,
+			scheduled_on=scheduled_on,
+			from_time="10:30:00",
+			to_time="11:30:00",
 		)
 		self.assertTrue(second.name)
 		self.assertIn(first.name, str(frappe.get_message_log()))

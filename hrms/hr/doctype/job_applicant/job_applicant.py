@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.model.naming import append_number_if_name_exists
-from frappe.utils import add_to_date, cint, escape_html, flt, now_datetime, validate_email_address
+from frappe.utils import add_to_date, cint, escape_html, flt, getdate, now_datetime, validate_email_address
 
 from hrms.hr.doctype.interview.interview import (
 	close_open_interviews,
@@ -200,6 +200,11 @@ class JobApplicant(Document):
 
 			if job_opening.status == "Closed":
 				frappe.throw(_("This opening is closed to new applicants."), title=_("Not Allowed"))
+			if (frappe.flags.in_web_form or frappe.session.user == "Guest") and (
+				not job_opening.publish
+				or (job_opening.closes_on and getdate(job_opening.closes_on) < getdate())
+			):
+				frappe.throw(_("This job opening is not accepting applications"), title=_("Not Allowed"))
 			if job_opening.prevent_duplicate_applicant and self.email_id:
 				if frappe.db.exists(
 					"Job Applicant", {"email_id": self.email_id, "job_title": self.job_title}

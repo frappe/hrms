@@ -36,6 +36,7 @@ from hrms.hr.doctype.job_applicant.job_applicant import (
 	set_applicant_status,
 	update_linked_statuses,
 )
+from hrms.payroll.utils import get_breakup_rows
 
 
 class JobOffer(Document):
@@ -284,43 +285,15 @@ class JobOffer(Document):
 		self.set_accepted_on()
 
 	def on_cancel(self):
-		"""A cancelled decline no longer rejects the applicant. A cancelled acceptance needs nothing
-		here: the status rules move them out of Hired."""
-		if not self.job_applicant or self.status != "Rejected":
+		"""Marks the offer Cancelled. A cancelled decline no longer rejects the applicant. A cancelled
+		acceptance needs nothing here: the status rules move them out of Hired."""
+		status = self.status
+		self.db_set("status", "Cancelled")
+		if not self.job_applicant or status != "Rejected":
 			return
 
 		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") == "Rejected":
 			frappe.set_value("Job Applicant", self.job_applicant, "status", "Shortlisted")
-
-	def on_cancel(self):
-		status = self.status
-		self.db_set("status", "Cancelled")
-		self.reset_job_applicant_status(status)
-
-	def reset_job_applicant_status(self, status):
-		if not self.job_applicant or status not in ("Accepted", "Rejected"):
-			return
-		if frappe.db.get_value("Job Applicant", self.job_applicant, "status") != status:
-			return
-
-		other_statuses = frappe.get_all(
-			"Job Offer",
-			filters={
-				"job_applicant": self.job_applicant,
-				"docstatus": 1,
-				"status": ("in", ["Accepted", "Rejected"]),
-				"name": ("!=", self.name),
-			},
-			pluck="status",
-		)
-		if "Accepted" in other_statuses:
-			new_status = "Accepted"
-		elif "Rejected" in other_statuses:
-			new_status = "Rejected"
-		else:
-			new_status = "Open"
-
-		frappe.set_value("Job Applicant", self.job_applicant, "status", new_status)
 
 	def get_job_offer(self, from_date, to_date):
 		"""Returns job offer created during a time period"""

@@ -33,7 +33,7 @@ from hrms.payroll.doctype.salary_structure_assignment.test_salary_structure_assi
 	_make_component,
 )
 from hrms.setup import create_hiring_email_templates
-from hrms.tests.test_utils import create_job_applicant
+from hrms.tests.test_utils import create_designation, create_job_applicant
 from hrms.tests.utils import HRMSTestSuite, make_user
 from hrms.www.job_offer_response import get_context as get_offer_response_context
 
@@ -117,6 +117,43 @@ class TestJobOffer(HRMSTestSuite):
 
 		job_applicant.reload()
 		self.assertEqual(job_applicant.status, "Rejected")
+
+	def test_cancel_marks_the_offer_cancelled_and_moves_the_applicant_back(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 0)
+		job_applicant = create_job_applicant(email_id="test_job_offer_cancel@example.com")
+		job_offer = create_job_offer(job_applicant=job_applicant.name, status="Awaiting Response")
+		job_offer.submit()
+		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Offered")
+
+		job_offer.cancel()
+
+		self.assertEqual(frappe.db.get_value("Job Offer", job_offer.name, "status"), "Cancelled")
+		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Shortlisted")
+
+	def test_rejected_job_offers_do_not_use_vacancies(self):
+		frappe.db.set_single_value("HR Settings", "check_vacancies", 1)
+		create_staffing_plan(
+			name="Test Rejected Offers",
+			staffing_details=[
+				{"designation": "UX Designer", "vacancies": 1, "estimated_cost_per_position": 5000}
+			],
+			company="_Test Company",
+		)
+		job_applicant = create_job_applicant(email_id="test_rejected_offer_vacancy@example.com")
+		create_job_offer(
+			job_applicant=job_applicant.name, designation="UX Designer", status="Rejected"
+		).submit()
+
+		another_applicant = create_job_applicant(email_id="test_offer_after_rejection@example.com")
+		job_offer = create_job_offer(job_applicant=another_applicant.name, designation="UX Designer")
+		job_offer.submit()
+		self.assertEqual(job_offer.docstatus, 1)
+
+		third_applicant = create_job_applicant(email_id="test_offer_without_vacancy@example.com")
+		self.assertRaises(
+			frappe.ValidationError,
+			create_job_offer(job_applicant=third_applicant.name, designation="UX Designer").insert,
+		)
 
 	def test_recruitment_metrics(self):
 		job_applicant1 = create_job_applicant(email_id="test_job_applicant1@example.com")

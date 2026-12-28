@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.model.naming import set_name_from_naming_options
 from frappe.utils import cint, date_diff, flt, get_link_to_form, getdate, nowdate, pretty_date, strip_html
+from frappe.utils.nestedset import get_descendants_of
 from frappe.website.website_generator import WebsiteGenerator
 
 from hrms.hr.doctype.staffing_plan.staffing_plan import (
@@ -217,11 +218,14 @@ class JobOpening(WebsiteGenerator):
 		return frappe.db.count("Job Applicant", {"job_title": self.name, "status": "Hired"})
 
 	def update_job_requisition_status(self):
-		if self.status == "Closed" and self.job_requisition:
-			job_requisition = frappe.get_doc("Job Requisition", self.job_requisition)
-			if self.get_hired_count() < cint(job_requisition.no_of_positions):
-				return
+		if self.status != "Closed" or not self.job_requisition or self.flags.closed_by_scheduler:
+			return
 
+		job_requisition = frappe.get_doc("Job Requisition", self.job_requisition)
+		# filled only once the opening has hired as many as the requisition asked for
+		if self.get_hired_count() < cint(job_requisition.no_of_positions):
+			return
+		if self.has_value_changed("status") or job_requisition.status == "Filled":
 			job_requisition.status = "Filled"
 			job_requisition.completed_on = self.closed_on or job_requisition.completed_on or getdate()
 			job_requisition.flags.ignore_permissions = True

@@ -6,9 +6,10 @@ from frappe.utils import add_days, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
+from hrms.hr.doctype.job_opening.job_opening import close_expired_job_openings
 from hrms.hr.doctype.job_opening.test_job_opening import get_job_opening, make_hire
 from hrms.hr.doctype.job_requisition.job_requisition import make_job_opening
-from hrms.tests.test_utils import create_job_applicant
+from hrms.tests.test_utils import create_designation, create_job_applicant
 from hrms.tests.utils import HRMSTestSuite
 
 
@@ -110,6 +111,7 @@ class TestJobRequisition(HRMSTestSuite):
 		job_opening = make_job_opening(job_req.name)
 		job_opening.posted_on = "2023-01-01"
 		job_opening.insert()
+		make_hire(job_opening.name, "req_hire_completed@example.com")
 		job_opening.status = "Closed"
 		job_opening.closed_on = "2023-01-31"
 		job_opening.save()
