@@ -394,8 +394,9 @@ def describe_interview_work(kind, interview, names) -> str:
 		else:
 			parts.append(_("{0} of {1} submitted").format(len(interview.feedback_from), len(interview.panel)))
 	else:
-		results = Counter(result for result in interview.feedback_results if result)
-		parts.append(", ".join(_("{0} {1}").format(count, _(result)) for result, count in results.items()))
+		labels = {"Cleared": _("{0} cleared"), "Rejected": _("{0} rejected")}
+		results = Counter(result for result in interview.feedback_results if result in labels)
+		parts.append(", ".join(labels[result].format(count) for result, count in results.items()))
 	return " · ".join(part for part in parts if part)
 
 
@@ -430,8 +431,15 @@ def get_panel_items(user) -> list[dict]:
 				"group": group,
 				"overdue": kind == "feedback",
 				"since": interview.scheduled_on,
+				# a coming interview shows its day and time beside the row
 				"detail": " · ".join(
-					filter(None, [interview.interview_type, short_date(interview.scheduled_on)])
+					filter(
+						None,
+						[
+							interview.interview_type,
+							short_date(interview.scheduled_on) if kind == "feedback" else None,
+						],
+					)
 				),
 				"applicant": interview.job_applicant,
 				"applicant_name": interview.applicant_name,
