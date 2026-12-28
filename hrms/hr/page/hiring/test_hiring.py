@@ -914,15 +914,11 @@ class TestHiring(IntegrationTestCase):
 			("Upcoming-Mine", "Hiring Test Opening", None),
 		)
 
-	def test_home_cards_are_drawn_by_islands(self):
-		for name, island in (
-			("Needs You", "hrms.needs_you"),
-			("Upcoming Interviews", "hrms.upcoming_interviews"),
-		):
-			card = frappe.new_doc("Number Card")
-			card.name = name
-			overview.claim_home_cards(card)
-			self.assertEqual(card.get_onload().island, {"name": island, "props": {}})
+	def test_needs_you_card_is_drawn_by_the_island(self):
+		card = frappe.new_doc("Number Card")
+		card.name = "Needs You"
+		overview.claim_home_cards(card)
+		self.assertEqual(card.get_onload().island, {"name": "hrms.needs_you", "props": {}})
 
 		other = frappe.new_doc("Number Card")
 		other.name = "Not Reviewed"

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Button, LoadingIndicator } from "frappe-ui";
 import { __ } from "../translate.js";
 import {
@@ -8,24 +8,43 @@ import {
 	frappe,
 	go_to_openings,
 	hiring,
+	is_phone,
 	short_date,
 	time_label,
 } from "../hiring/utils.js";
 
 /**
- * The next interviews by day and, for HR, the open roles, for the Recruitment home. Desk draws this
- * inside the Upcoming Interviews card's frame, which gives the label and the menu. An interviewer gets
- * only the interviews they sit on.
+ * The side column of the Recruitment home: the next interviews by day and, for HR, the open roles.
+ * An interviewer gets only the interviews they sit on.
  */
-defineProps({
-	onActions: { type: Function, default: null },
-});
-
-// short enough that the Needs You block beside it sets the row's height
-const INTERVIEWS_SHOWN = 4;
-const ROLES_SHOWN = 3;
+const INTERVIEWS_SHOWN = 5;
+const ROLES_SHOWN = 5;
+const ROLE_HEIGHT = 52;
 const data = ref(null);
 const openings = ref([]);
+const column = ref(null);
+const roles_box = ref(null);
+// on a wide screen the column is as tall as the list beside it: as many whole roles as fit there
+const roles_fit = ref(ROLES_SHOWN);
+
+let observer;
+onMounted(() => {
+	if (!window.ResizeObserver) return;
+	observer = new ResizeObserver(fit_roles);
+	observer.observe(column.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+
+// role rows have a fixed height, so how many fit is arithmetic, not a measure of rows that may not exist
+function fit_roles() {
+	const list = roles_box.value;
+	if (!list || is_phone.value) {
+		roles_fit.value = ROLES_SHOWN;
+		return;
+	}
+	const room = column.value.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
+	roles_fit.value = Math.max(Math.floor(room / ROLE_HEIGHT), 0);
+}
 
 onMounted(async () => {
 	data.value = await call(
@@ -36,8 +55,11 @@ onMounted(async () => {
 	if (data.value.can_read_applicants) {
 		const overview = await call(`${OVERVIEW_API}.get_overview`, {}, "GET");
 		openings.value = overview.openings.filter((row) => row.status === "Open");
+		await nextTick();
+		fit_roles();
 	}
 });
+watch(is_phone, () => nextTick(fit_roles));
 
 /** Interviews grouped under "Today", "Tomorrow", else "Sat 26 Dec". */
 const days = computed(() => {
@@ -98,7 +120,8 @@ function role_facts(row) {
 </script>
 
 <template>
-	<div class="flex flex-col gap-4 pt-1">
+	<div ref="column" class="flex flex-col gap-4">
+		<h3 class="text-sm font-medium text-ink-gray-8">{{ __("Upcoming interviews") }}</h3>
 		<div v-if="!data" class="flex h-40 items-center justify-center">
 			<LoadingIndicator class="size-5 text-ink-gray-5" />
 		</div>
@@ -145,9 +168,11 @@ function role_facts(row) {
 				/>
 			</section>
 
+			<!-- kept in the layout when no role fits, so the room can be measured again -->
 			<section
 				v-if="openings.length"
 				class="flex flex-col border-t border-outline-gray-1 pt-3"
+				:class="{ invisible: !roles_fit }"
 			>
 				<div class="flex items-center justify-between px-1 pb-1">
 					<h3 class="text-sm font-medium text-ink-gray-8">{{ __("Open roles") }}</h3>
@@ -158,23 +183,28 @@ function role_facts(row) {
 						@click="go_to_openings"
 					/>
 				</div>
-				<button
-					v-for="row in openings.slice(0, ROLES_SHOWN)"
-					:key="row.name"
-					type="button"
-					class="flex items-center justify-between gap-3 rounded px-1 py-2 text-left hover:bg-surface-gray-1"
-					@click="open_role(row)"
-				>
-					<span class="flex min-w-0 flex-col gap-0.5">
-						<span class="truncate text-sm font-medium text-ink-gray-8">{{
-							row.job_title
-						}}</span>
-						<span class="truncate text-xs text-ink-gray-5">{{ role_facts(row) }}</span>
-					</span>
-					<span v-if="row.vacancies" class="shrink-0 text-xs text-ink-gray-6">
-						{{ hired_label(row) }}
-					</span>
-				</button>
+				<div ref="roles_box" class="flex flex-col">
+					<button
+						v-for="row in openings.slice(0, roles_fit)"
+						:key="row.name"
+						data-role
+						type="button"
+						class="flex h-[52px] items-center justify-between gap-3 rounded px-1 text-left hover:bg-surface-gray-1"
+						@click="open_role(row)"
+					>
+						<span class="flex min-w-0 flex-col gap-0.5">
+							<span class="truncate text-sm font-medium text-ink-gray-8">{{
+								row.job_title
+							}}</span>
+							<span class="truncate text-xs text-ink-gray-5">{{
+								role_facts(row)
+							}}</span>
+						</span>
+						<span v-if="row.vacancies" class="shrink-0 text-xs text-ink-gray-6">
+							{{ hired_label(row) }}
+						</span>
+					</button>
+				</div>
 			</section>
 		</template>
 	</div>

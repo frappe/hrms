@@ -1,7 +1,7 @@
 {
  "app": "hrms",
  "charts": [],
- "content": "[{\"id\":\"a36377b0fe\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"Recruitment Onboarding\",\"col\":12}},{\"id\":\"rhcard0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Not Reviewed\",\"col\":3}},{\"id\":\"rhcard1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Interviews This Week\",\"col\":3}},{\"id\":\"rhcard2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Waiting on a Result\",\"col\":3}},{\"id\":\"rhcard3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Offers Awaiting Reply\",\"col\":3}},{\"id\":\"rhneedsyou\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Needs You\",\"col\":8}},{\"id\":\"rhupcoming\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Upcoming Interviews\",\"col\":4}}]",
+ "content": "[{\"id\":\"a36377b0fe\",\"type\":\"onboarding\",\"data\":{\"onboarding_name\":\"Recruitment Onboarding\",\"col\":12}},{\"id\":\"rhcard0\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Not Reviewed\",\"col\":3}},{\"id\":\"rhcard1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Interviews This Week\",\"col\":3}},{\"id\":\"rhcard2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Waiting on a Result\",\"col\":3}},{\"id\":\"rhcard3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Offers Awaiting Reply\",\"col\":3}},{\"id\":\"rhneedsyou\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Needs You\",\"col\":12}}]",
  "creation": "2022-08-20 13:28:59.962164",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Recruitment",
  "links": [],
- "modified": "2026-12-24 16:00:00.000000",
+ "modified": "2026-12-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Recruitment",
  "module_onboarding": "Recruitment Onboarding",
@@ -70,17 +70,6 @@
    "label": "Needs You",
    "name": "rh-needs-you",
    "number_card_name": "Needs You",
-   "parent": "Recruitment",
-   "parentfield": "number_cards",
-   "parenttype": "Workspace"
-  },
-  {
-   "docstatus": 0,
-   "doctype": "Workspace Number Card",
-   "idx": 6,
-   "label": "Upcoming Interviews",
-   "name": "rh-upcoming-interviews",
-   "number_card_name": "Upcoming Interviews",
    "parent": "Recruitment",
    "parentfield": "number_cards",
    "parenttype": "Workspace"

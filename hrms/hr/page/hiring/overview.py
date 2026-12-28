@@ -262,10 +262,7 @@ def get_onboarded_offers(offers):
 
 
 # the Number Cards on the Recruitment home that HRMS islands draw, by card name
-HOME_ISLANDS = {
-	"Needs You": "hrms.needs_you",
-	"Upcoming Interviews": "hrms.upcoming_interviews",
-}
+HOME_ISLANDS = {"Needs You": "hrms.needs_you"}
 # the Needs You tab each kind of work falls under
 NEEDS_YOU_GROUPS = {
 	"review": "applicants",
@@ -284,9 +281,10 @@ ITEMS_PER_GROUP = 100
 
 
 def claim_home_cards(doc, method=None):
-	"""Has desk draw the Recruitment home's Needs You and Upcoming Interviews cards with HRMS islands.
-	Desk keeps the card's frame: its label and its menu. Both cards count Interviews, so desk shows them to
-	interviewers too, and each island asks for only what the user may see."""
+	"""Has desk draw the Recruitment home's Needs You card with the HRMS island: what needs the user,
+	with the coming interviews beside it. Desk keeps the card's frame: its label and its menu. The card
+	counts Interviews, so desk shows it to interviewers too, and the island asks for only what the user
+	may see."""
 	if island := HOME_ISLANDS.get(doc.name):
 		doc.set_onload("island", {"name": island, "props": {}})
 
