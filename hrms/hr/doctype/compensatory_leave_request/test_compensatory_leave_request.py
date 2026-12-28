@@ -12,6 +12,7 @@ from hrms.hr.doctype.leave_allocation.test_leave_allocation import create_leave_
 from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
 from hrms.hr.doctype.leave_period.test_leave_period import create_leave_period
 from hrms.hr.doctype.leave_type.test_leave_type import create_leave_type
+from hrms.hr.doctype.shift_type.test_shift_type import setup_shift_type
 from hrms.tests.test_utils import add_date_to_holiday_list
 from hrms.tests.utils import HRMSTestSuite
 
@@ -221,6 +222,35 @@ class TestCompensatoryLeaveRequest(HRMSTestSuite):
 			),
 			0.5,
 		)
+
+	def test_two_shifts_on_a_day_do_not_cover_an_absent_day(self):
+		employee = get_employee()
+		yesterday = add_days(today(), -1)
+		for shift, start_time, end_time in (
+			("_Test Comp Morning", "06:00:00", "10:00:00"),
+			("_Test Comp Evening", "16:00:00", "20:00:00"),
+		):
+			setup_shift_type(shift_type=shift, start_time=start_time, end_time=end_time)
+			frappe.get_doc(
+				doctype="Attendance",
+				employee=employee.name,
+				attendance_date=yesterday,
+				status="Present",
+				shift=shift,
+			).submit()
+
+		request = frappe.get_doc(
+			doctype="Compensatory Leave Request",
+			employee=employee.name,
+			leave_type="Compensatory Off",
+			work_from_date=yesterday,
+			work_end_date=today(),
+			reason="test",
+		)
+		self.assertRaisesRegex(frappe.ValidationError, "not present all day", request.insert)
+
+		mark_attendance(employee)
+		request.insert()
 
 	def test_request_on_leave_period_boundary(self):
 		frappe.db.delete("Leave Period")
