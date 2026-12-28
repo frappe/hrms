@@ -77,14 +77,15 @@ class OvertimeSlip(Document):
 			frappe.throw(msg)
 
 	def validate_overtime_date_and_duration(self):
-		dates = set()
+		attendances_by_date = {}
 		overtime_type_cache = {}
 		attendance_map = self.get_referenced_attendance()
 		for detail in self.overtime_details:
-			# check for duplicate dates
-			if detail.date in dates:
+			# a date can repeat only for different attendances, one for each shift
+			attendances = attendances_by_date.setdefault(getdate(detail.date), [])
+			attendances.append(detail.reference_document)
+			if len(attendances) > 1 and (not all(attendances) or len(set(attendances)) < len(attendances)):
 				frappe.throw(_("Date {0} is repeated in Overtime Details").format(detail.date))
-			dates.add(detail.date)
 
 			if not (getdate(self.start_date) <= getdate(detail.date) <= getdate(self.end_date)):
 				frappe.throw(
