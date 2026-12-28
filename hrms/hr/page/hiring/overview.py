@@ -431,13 +431,12 @@ def get_panel_items(user) -> list[dict]:
 				"since": interview.scheduled_on,
 				# a coming interview shows its day and time beside the row
 				"detail": " · ".join(
-					filter(
-						None,
-						[
-							interview.interview_type,
-							short_date(interview.scheduled_on) if kind == "feedback" else None,
-						],
-					)
+					part
+					for part in [
+						interview.interview_type,
+						short_date(interview.scheduled_on) if kind == "feedback" else None,
+					]
+					if part
 				),
 				"applicant": interview.job_applicant,
 				"applicant_name": interview.applicant_name,
@@ -502,7 +501,7 @@ def get_upcoming_interviews(days: int = UPCOMING_DAYS, limit: int = 5) -> dict:
 	"""Live interviews scheduled from today for `days` days, soonest first, for the Recruitment home.
 	`count` covers every upcoming interview; `interviews` holds the first `limit`. Someone who can't read
 	applicants, like an interviewer, gets only the interviews they sit on."""
-	can_read_applicants = bool(frappe.has_permission("Job Applicant"))
+	can_read_applicants = frappe.has_permission("Job Applicant")
 	days = min(max(cint(days), 1), MAX_UPCOMING_DAYS)
 	limit = min(max(cint(limit), 0), MAX_UPCOMING_ROWS)
 	today = getdate()
