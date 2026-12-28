@@ -191,6 +191,37 @@ class TestCompensatoryLeaveRequest(HRMSTestSuite):
 
 		self.assertEqual(leave_ledger_entry[0].leaves, 0.5)
 
+	def test_half_day_on_multiple_days(self):
+		employee = get_employee()
+		yesterday = add_days(today(), -1)
+		mark_attendance(employee, date=yesterday, status="Half Day", half_day_status="Absent")
+		mark_attendance(employee, status="Half Day", half_day_status="Absent")
+
+		compensatory_leave_request = frappe.new_doc("Compensatory Leave Request")
+		compensatory_leave_request.update(
+			dict(
+				employee=employee.name,
+				leave_type="Compensatory Off",
+				work_from_date=yesterday,
+				work_end_date=today(),
+				half_day=1,
+				half_day_date=yesterday,
+				reason="test",
+			)
+		)
+
+		# today is also a half day, so it cannot be counted as a full day
+		self.assertRaises(frappe.ValidationError, compensatory_leave_request.submit)
+
+		compensatory_leave_request.work_end_date = yesterday
+		compensatory_leave_request.submit()
+		self.assertEqual(
+			frappe.db.get_value(
+				"Leave Allocation", compensatory_leave_request.leave_allocation, "total_leaves_allocated"
+			),
+			0.5,
+		)
+
 	def test_request_on_leave_period_boundary(self):
 		frappe.db.delete("Leave Period")
 		create_leave_period("2023-01-01", "2023-12-31", "_Test Company")
