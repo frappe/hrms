@@ -258,7 +258,7 @@ class EmployeeRequest(Document):
 					frappe.bold(self.employee_name)
 				),
 				"email_content": _("Review them while creating the employee: {0}").format(
-					get_url(self.get_url())
+					get_url(self.get_url(), allow_header_override=False)
 				),
 			},
 		)
