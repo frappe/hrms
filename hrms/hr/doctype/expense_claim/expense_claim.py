@@ -297,11 +297,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 			task.total_expense_claim = (
 				frappe.qb.from_(ExpenseClaim)
 				.select(Sum(ExpenseClaim.total_sanctioned_amount))
-				.where(
-					(ExpenseClaim.docstatus == 1)
-					& (ExpenseClaim.project == self.project)
-					& (ExpenseClaim.task == self.task)
-				)
+				.where((ExpenseClaim.docstatus == 1) & (ExpenseClaim.task == self.task))
 			).run()[0][0]
 
 			task.save()
