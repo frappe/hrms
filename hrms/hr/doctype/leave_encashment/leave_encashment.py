@@ -145,12 +145,24 @@ class LeaveEncashment(AccountsController):
 		self.leave_balance = (
 			allocation.total_leaves_allocated
 			- allocation.carry_forwarded_leaves_count
+			+ self.get_adjusted_leaves(allocation.name)
 			# adding this because the function returns a -ve number
 			+ get_leaves_for_period(
 				self.employee, self.leave_type, allocation.from_date, self.encashment_date
 			)
 		)
 		self.leave_allocation = allocation.name
+
+	def get_adjusted_leaves(self, leave_allocation):
+		adjustments = frappe.get_all(
+			"Leave Adjustment",
+			filters={"leave_allocation": leave_allocation, "docstatus": 1},
+			fields=["adjustment_type", "leaves_to_adjust"],
+		)
+		return sum(
+			-flt(d.leaves_to_adjust) if d.adjustment_type == "Reduce" else flt(d.leaves_to_adjust)
+			for d in adjustments
+		)
 
 	def create_additional_salary(self):
 		additional_salary = frappe.new_doc("Additional Salary")
