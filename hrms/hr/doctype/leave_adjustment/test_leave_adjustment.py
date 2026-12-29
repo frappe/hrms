@@ -4,6 +4,7 @@
 import frappe
 from frappe.utils import add_days, add_to_date, get_first_day, get_last_day, getdate
 
+from hrms.hr.doctype.leave_adjustment.leave_adjustment import get_allocated_leave_types
 from hrms.hr.doctype.leave_allocation.test_leave_allocation import (
 	create_leave_allocation,
 	process_expired_allocation,
@@ -277,6 +278,36 @@ class TestLeaveAdjustment(HRMSTestSuite):
 			self.leave_allocation, adjustment_type="Reduce", leaves_to_adjust=5, posting_date=first_day
 		)
 		self.assertRaises(frappe.ValidationError, leave_adjustment.save)
+
+	def test_leave_type_search(self):
+		first_day = get_first_day(getdate())
+		for leave_type, months in (
+			("Test Search Casual", 0),
+			("Test Search Casual", 1),
+			("Test Search Sick", 0),
+		):
+			create_leave_type(leave_type_name=leave_type)
+			from_date = add_to_date(first_day, months=months)
+			create_leave_allocation(
+				employee=self.employee.name,
+				employee_name=self.employee.employee_name,
+				leave_type=leave_type,
+				from_date=from_date,
+				to_date=get_last_day(from_date),
+			).submit()
+
+		def search(txt, start=0, page_len=10):
+			rows = get_allocated_leave_types(
+				"Leave Type", txt, "name", start, page_len, {"employee": self.employee.name}
+			)
+			return [row[0] for row in rows]
+
+		self.assertEqual(search("Search Sick"), ["Test Search Sick"])
+		self.assertEqual(search("No Such Leave"), [])
+		# allocated for two periods, listed once
+		self.assertEqual(search("Test Search"), ["Test Search Casual", "Test Search Sick"])
+		self.assertEqual(search("Test Search", page_len=1), ["Test Search Casual"])
+		self.assertEqual(search("Test Search", start=1, page_len=1), ["Test Search Sick"])
 
 
 def create_leave_adjustment(leave_allocation, adjustment_type, leaves_to_adjust=None, posting_date=None):
