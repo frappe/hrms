@@ -7,9 +7,12 @@ import path from "path";
 export default defineConfig({
 	plugins: [vue()],
 	server: {
+		// site hostnames resolve to 127.0.0.1; vite's default `localhost` can bind only ::1 on macOS
+		host: "127.0.0.1",
+		// vite allows localhost, *.localhost and IP addresses by default
+		allowedHosts: getSiteNames(),
 		port: 8081,
 		proxy: getProxyOptions(),
-		allowedHosts: true,
 	},
 	resolve: {
 		alias: {
@@ -54,6 +57,22 @@ function getProxyOptions() {
 }
 
 function getCommonSiteConfig() {
+	const sitesPath = getSitesPath();
+	const configPath = sitesPath && path.join(sitesPath, "common_site_config.json");
+	return configPath && fs.existsSync(configPath)
+		? JSON.parse(fs.readFileSync(configPath))
+		: null;
+}
+
+function getSiteNames() {
+	const sitesPath = getSitesPath();
+	if (!sitesPath) return [];
+	return fs
+		.readdirSync(sitesPath)
+		.filter((name) => fs.existsSync(path.join(sitesPath, name, "site_config.json")));
+}
+
+function getSitesPath() {
 	let currentDir = path.resolve(".");
 	// traverse up till we find frappe-bench with sites directory
 	while (currentDir !== "/") {
@@ -61,11 +80,7 @@ function getCommonSiteConfig() {
 			fs.existsSync(path.join(currentDir, "sites")) &&
 			fs.existsSync(path.join(currentDir, "apps"))
 		) {
-			let configPath = path.join(currentDir, "sites", "common_site_config.json");
-			if (fs.existsSync(configPath)) {
-				return JSON.parse(fs.readFileSync(configPath));
-			}
-			return null;
+			return path.join(currentDir, "sites");
 		}
 		currentDir = path.resolve(currentDir, "..");
 	}
