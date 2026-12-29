@@ -71,6 +71,23 @@ class TestExpenseClaim(HRMSTestSuite):
 		self.assertEqual(frappe.db.get_value("Task", task, "total_expense_claim"), 200)
 		self.assertEqual(frappe.db.get_value("Project", project, "total_expense_claim"), 200)
 
+	def test_total_expense_claim_for_task_without_project(self):
+		project = create_project("_Test Project Task Without Project", company="_Test Company")
+		task = frappe.get_doc({"doctype": "Task", "subject": "_Test Task Without Project"}).insert().name
+		payable_account = get_payable_account(company_name)
+
+		make_expense_claim(payable_account, 300, 200, company_name, "Travel Expenses - _TC3", task_name=task)
+		self.assertEqual(frappe.db.get_value("Task", task, "total_expense_claim"), 200)
+
+		# claims of the same task are added up, whatever their project is
+		expense_claim = make_expense_claim(
+			payable_account, 600, 500, company_name, "Travel Expenses - _TC3", project=project, task_name=task
+		)
+		self.assertEqual(frappe.db.get_value("Task", task, "total_expense_claim"), 700)
+
+		expense_claim.cancel()
+		self.assertEqual(frappe.db.get_value("Task", task, "total_expense_claim"), 200)
+
 	def test_total_expense_claim_for_project_set_on_expense_line(self):
 		project = create_project("_Test Project Line 1", company="_Test Company")
 
