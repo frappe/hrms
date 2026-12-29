@@ -10,7 +10,7 @@ from frappe.utils import flt, format_date, get_link_to_form, getdate
 from erpnext.accounts.general_ledger import make_gl_entries
 from erpnext.controllers.accounts_controller import AccountsController
 
-from hrms.hr.doctype.leave_application.leave_application import get_leaves_for_period
+from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
 from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import create_leave_ledger_entry
 from hrms.hr.utils import set_employee_name, validate_active_employee
 from hrms.payroll.doctype.salary_structure_assignment.salary_structure_assignment import (
@@ -143,26 +143,15 @@ class LeaveEncashment(AccountsController):
 			)
 
 		self.leave_balance = (
-			allocation.total_leaves_allocated
-			- allocation.carry_forwarded_leaves_count
-			+ self.get_adjusted_leaves(allocation.name)
-			# adding this because the function returns a -ve number
-			+ get_leaves_for_period(
-				self.employee, self.leave_type, allocation.from_date, self.encashment_date
+			get_leave_balance_on(
+				self.employee,
+				self.leave_type,
+				self.encashment_date,
+				consider_all_leaves_in_the_allocation_period=True,
 			)
+			- allocation.carry_forwarded_leaves_count
 		)
 		self.leave_allocation = allocation.name
-
-	def get_adjusted_leaves(self, leave_allocation):
-		adjustments = frappe.get_all(
-			"Leave Adjustment",
-			filters={"leave_allocation": leave_allocation, "docstatus": 1},
-			fields=["adjustment_type", "leaves_to_adjust"],
-		)
-		return sum(
-			-flt(d.leaves_to_adjust) if d.adjustment_type == "Reduce" else flt(d.leaves_to_adjust)
-			for d in adjustments
-		)
 
 	def create_additional_salary(self):
 		additional_salary = frappe.new_doc("Additional Salary")

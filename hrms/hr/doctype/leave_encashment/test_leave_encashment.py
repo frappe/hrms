@@ -10,13 +10,14 @@ from hrms.hr.doctype.expense_claim.test_expense_claim import get_payable_account
 from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import assign_holiday_list
 from hrms.hr.doctype.leave_adjustment.test_leave_adjustment import create_leave_adjustment
 from hrms.hr.doctype.leave_allocation.leave_allocation import get_unused_leaves
-from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
+from hrms.hr.doctype.leave_allocation.test_leave_allocation import create_leave_allocation
 from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import process_expired_allocation
 from hrms.hr.doctype.leave_period.test_leave_period import create_leave_period
 from hrms.hr.doctype.leave_policy.test_leave_policy import create_leave_policy
 from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	create_assignment_for_multiple_employees,
 )
+from hrms.hr.doctype.leave_type.test_leave_type import create_leave_type
 from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 	make_holiday_list,
 	make_leave_application,
@@ -97,10 +98,6 @@ class TestLeaveEncashment(HRMSTestSuite):
 		leave_encashment = self.create_test_leave_encashment()
 		# 10 allocated - 1 reduced - 3 taken
 		self.assertEqual(leave_encashment.leave_balance, 6)
-		self.assertEqual(
-			leave_encashment.leave_balance,
-			get_leave_balance_on(self.employee, self.leave_type, leave_encashment.encashment_date),
-		)
 
 		leave_adjustment.cancel()
 		create_leave_adjustment(leave_allocation, "Allocate", leaves_to_adjust=2).submit()
@@ -113,17 +110,44 @@ class TestLeaveEncashment(HRMSTestSuite):
 		leave_allocation = frappe.get_last_doc(
 			"Leave Allocation", {"employee": self.employee, "leave_type": self.leave_type, "docstatus": 1}
 		)
-		encashment_date = getdate()
 		create_leave_adjustment(
-			leave_allocation, "Reduce", leaves_to_adjust=1, posting_date=add_days(encashment_date, 1)
+			leave_allocation, "Reduce", leaves_to_adjust=1, posting_date=self.leave_period.to_date
 		).submit()
 
-		leave_encashment = self.create_test_leave_encashment(encashment_date=encashment_date)
+		leave_encashment = self.create_test_leave_encashment(encashment_date=getdate())
 		self.assertEqual(leave_encashment.leave_balance, 9)
-		self.assertEqual(
-			leave_encashment.leave_balance,
-			get_leave_balance_on(self.employee, self.leave_type, encashment_date),
+
+	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
+	def test_leave_balance_excludes_expired_carry_forwarded_leaves(self):
+		leave_type = create_leave_type(
+			leave_type_name="_Test Encashment CF Expiry",
+			allow_encashment=1,
+			is_carry_forward=1,
+			expire_carry_forwarded_leaves_after_days=30,
 		)
+		create_leave_allocation(
+			employee=self.employee,
+			leave_type=leave_type.name,
+			from_date=add_days(getdate(), -120),
+			to_date=add_days(getdate(), -61),
+			new_leaves_allocated=10,
+		).submit()
+		# the 10 carry forwarded leaves expired 30 days after this allocation started
+		leave_allocation = create_leave_allocation(
+			employee=self.employee,
+			leave_type=leave_type.name,
+			from_date=add_days(getdate(), -60),
+			to_date=add_days(getdate(), 60),
+			new_leaves_allocated=15,
+			carry_forward=1,
+		)
+		leave_allocation.submit()
+		self.assertEqual(leave_allocation.total_leaves_allocated, 25)
+
+		leave_encashment = self.create_test_leave_encashment(
+			leave_type=leave_type.name, encashment_date=getdate()
+		)
+		self.assertEqual(leave_encashment.leave_balance, 15)
 
 	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
 	def test_non_encashable_leaves_setting(self):
