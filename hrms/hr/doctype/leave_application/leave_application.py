@@ -651,10 +651,18 @@ class LeaveApplication(Document, PWANotificationsMixin):
 
 	def get_consecutive_leave_details(self) -> dict:
 		leave_applications = set()
+		skip_holidays = not frappe.db.get_value("Leave Type", self.leave_type, "include_holiday")
+
+		def _get_adjacent_date(reference_date, step):
+			"""gets the day before / after `reference_date`, skipping holidays if they are not counted as leaves"""
+			date = add_days(reference_date, step)
+			while skip_holidays and is_holiday_on(self.employee, date):
+				date = add_days(date, step)
+			return date
 
 		def _get_first_from_date(reference_date):
 			"""gets `from_date` of first leave application from previous consecutive leave applications"""
-			prev_date = add_days(reference_date, -1)
+			prev_date = _get_adjacent_date(reference_date, -1)
 			application = frappe.db.get_value(
 				"Leave Application",
 				{
@@ -674,7 +682,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 
 		def _get_last_to_date(reference_date):
 			"""gets `to_date` of last leave application from following consecutive leave applications"""
-			next_date = add_days(reference_date, 1)
+			next_date = _get_adjacent_date(reference_date, 1)
 			application = frappe.db.get_value(
 				"Leave Application",
 				{
