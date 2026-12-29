@@ -180,7 +180,7 @@ def get_leave_allocation_for_posting_date(
 @frappe.validate_and_sanitize_search_inputs
 def get_allocated_leave_types(
 	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
-) -> tuple[tuple[str, str]]:
+) -> tuple[tuple[str]]:
 	"""
 	Returns the leave types allocated to the given employee
 	"""
@@ -188,11 +188,13 @@ def get_allocated_leave_types(
 		"Leave Allocation",
 		{
 			"employee": filters.get("employee"),
+			"leave_type": ("like", f"%{txt}%"),
 			"docstatus": 1,
 		},
-		[
-			"leave_type",
-			"name",
-		],
+		["leave_type"],
+		distinct=True,
+		order_by="leave_type",
+		limit_start=start,
+		limit_page_length=page_len,
 		as_list=1,
 	)
