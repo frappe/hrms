@@ -59,7 +59,9 @@ function getProxyOptions() {
 function getCommonSiteConfig() {
 	const sitesPath = getSitesPath();
 	const configPath = sitesPath && path.join(sitesPath, "common_site_config.json");
-	return configPath && fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath)) : null;
+	return configPath && fs.existsSync(configPath)
+		? JSON.parse(fs.readFileSync(configPath))
+		: null;
 }
 
 function getSiteNames() {
