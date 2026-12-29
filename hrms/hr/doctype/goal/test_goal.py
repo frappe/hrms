@@ -72,6 +72,18 @@ class TestGoal(HRMSTestSuite):
 		parent_goal.reload()
 		self.assertEqual(parent_goal.progress, 75)
 
+	def test_completion_count_excludes_archived_goals(self):
+		parent_goal = create_goal(self.employee1, "Development", 1)
+		create_goal(self.employee1, "Development", parent_goal=parent_goal.name, progress=100)
+		archived_goal = create_goal(self.employee1, "Development", parent_goal=parent_goal.name)
+
+		goals = get_children("Goal", "", is_root=True, employee=self.employee1)
+		self.assertEqual(goals[0].completion_count, "1 of 2 Completed")
+
+		update_status("Archived", [archived_goal.name])
+		goals = get_children("Goal", "", is_root=True, employee=self.employee1)
+		self.assertEqual(goals[0].completion_count, "1 of 1 Completed")
+
 	def test_update_parent_progress_on_goal_deletion(self):
 		parent_goal = create_goal(self.employee1, "Development", 1)
 		child_goal1 = create_goal(self.employee1, parent_goal=parent_goal.name)
