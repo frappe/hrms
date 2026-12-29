@@ -3,9 +3,10 @@
 
 // render
 frappe.listview_settings["Leave Allocation"] = {
+	add_fields: ["expired"],
 	get_indicator: function (doc) {
-		if (doc.status === "Expired") {
-			return [__("Expired"), "gray", "expired, =, 1"];
+		if (doc.docstatus === 1 && doc.expired) {
+			return [__("Expired"), "gray", "expired,=,1|docstatus,=,1"];
 		}
 	},
 };
