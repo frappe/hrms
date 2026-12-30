@@ -252,7 +252,10 @@ class LeaveEncashment(AccountsController):
 
 		per_day_encashment = per_day_encashment or 0
 
-		self.encashment_amount = self.encashment_days * per_day_encashment if per_day_encashment > 0 else 0
+		self.encashment_amount = flt(
+			self.encashment_days * per_day_encashment if per_day_encashment > 0 else 0,
+			self.precision("encashment_amount"),
+		)
 
 	def set_status(self, update=False):
 		precision = self.precision("paid_amount")
