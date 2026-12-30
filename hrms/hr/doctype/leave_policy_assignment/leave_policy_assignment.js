@@ -46,7 +46,7 @@ frappe.ui.form.on("Leave Policy Assignment", {
 				{
 					fieldtype: "HTML",
 					options: `<p class="text-muted small">${__(
-						"This assignment and its leave allocations will end the day before the Change Date. Unused leaves expire. A new assignment with the new policy starts on the Change Date with pro-rated leaves.",
+						"This assignment and its leave allocations will end the day before the Change Date. A new assignment with the new policy starts on the Change Date with pro-rated leaves.",
 					)}</p>`,
 				},
 				{
@@ -67,10 +67,11 @@ frappe.ui.form.on("Leave Policy Assignment", {
 					default: frappe.datetime.get_today(),
 				},
 				{
-					fieldname: "deduct_excess_leaves",
+					fieldname: "move_leave_balance",
 					fieldtype: "Check",
-					label: __(
-						"Deduct leaves used beyond the shortened allocation from the new allocation",
+					label: __("Move leave balance to the new allocation"),
+					description: __(
+						"Unused leaves are added to the new allocation of the same leave type and leaves used beyond the shortened allocation are deducted from it. If unchecked, unused leaves expire.",
 					),
 					default: 1,
 				},

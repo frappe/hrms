@@ -227,6 +227,8 @@ class LeavePolicyAssignment(Document):
 			new_leaves_allocated = self.get_leaves_for_passed_period(
 				annual_allocation, leave_details, date_of_joining
 			)
+		elif self.previous_leave_policy_assignment:
+			new_leaves_allocated = self.pro_rate_for_policy_change(annual_allocation, date_of_joining)
 		else:
 			# calculate pro-rated leaves for other leave types
 			new_leaves_allocated = calculate_pro_rated_leaves(
@@ -236,8 +238,6 @@ class LeavePolicyAssignment(Document):
 				self.effective_to,
 				is_earned_leave=False,
 			)
-			if self.previous_leave_policy_assignment:
-				new_leaves_allocated = self.pro_rate_for_policy_change(new_leaves_allocated, date_of_joining)
 		# leave allocation should not exceed annual allocation as per policy assignment expect when allocation is of earned type and yearly
 		if new_leaves_allocated > annual_allocation and not (
 			leave_details.is_earned_leave and leave_details.earned_leave_frequency == "Yearly"
@@ -246,33 +246,32 @@ class LeavePolicyAssignment(Document):
 
 		return flt(new_leaves_allocated, precision)
 
-	def pro_rate_for_policy_change(self, leaves, date_of_joining):
+	def pro_rate_for_policy_change(self, annual_allocation, date_of_joining):
 		"""An assignment created by a mid-period policy change only covers the rest of the period,
-		so it gets the annual allocation in proportion to the part of the period it covers."""
+		so it gets the annual allocation in proportion to the days it covers out of the whole period
+		(from the start of the first assignment in the chain). An employee who joins after the
+		change date is covered only from the joining date."""
 		period_start = getdate(get_original_effective_from(self.previous_leave_policy_assignment))
-		if getdate(date_of_joining) > period_start:
-			period_start = getdate(date_of_joining)
-
-		if period_start >= getdate(self.effective_from):
-			# already pro-rated from the joining date
-			return leaves
+		covered_from = max(getdate(self.effective_from), getdate(date_of_joining))
 
 		full_period = date_diff(self.effective_to, period_start) + 1
-		covered_period = date_diff(self.effective_to, self.effective_from) + 1
-		return rounded(flt(leaves) * covered_period / full_period)
+		covered_period = max(date_diff(self.effective_to, covered_from) + 1, 0)
+		return rounded(flt(annual_allocation) * covered_period / full_period)
 
 	@frappe.whitelist(methods=["POST"])
 	def change_leave_policy(
-		self, new_leave_policy: str, change_date: str | datetime.date, deduct_excess_leaves: int | bool = 1
+		self, new_leave_policy: str, change_date: str | datetime.date, move_leave_balance: int | bool = 1
 	) -> str:
 		"""End this assignment the day before `change_date` and start a new assignment with
 		`new_leave_policy` from `change_date` till the original end date.
 
 		- Leave allocations of this assignment are shortened to the day before the change date.
 		  Non-earned leaves are pro-rated to the shortened period; earned leaves keep what was accrued till then.
-		- Unused leaves of the shortened allocations expire.
-		- Leaves used beyond the shortened allocation are deducted from the new allocation of the same
-		  leave type via a Leave Adjustment (if `deduct_excess_leaves` is set).
+		- The shortened allocations are closed on the day before the change date.
+		- If `move_leave_balance` is set, the balance of each shortened allocation moves to the new allocation
+		  of the same leave type via a Leave Adjustment: unused leaves (including carry forwarded leaves and
+		  leave adjustments) are added, leaves used beyond the shortened allocation are deducted.
+		  Otherwise, and for leave types that are not in the new policy, unused leaves expire.
 		"""
 		self.check_permission("submit")
 		frappe.has_permission("Leave Policy Assignment", "create", throw=True)
@@ -287,13 +286,13 @@ class LeavePolicyAssignment(Document):
 			filters={"leave_policy_assignment": self.name, "docstatus": 1},
 			pluck="name",
 		)
-		validate_no_leaves_on_or_after(self.employee, allocations, change_date)
+		validate_no_leave_transactions_on_or_after(self.employee, allocations, change_date)
 
-		excess_leaves = {}
+		leave_balances = {}
 		for allocation in allocations:
-			excess = shorten_leave_allocation(allocation, cutoff, self)
-			if excess > 0:
-				excess_leaves[frappe.db.get_value("Leave Allocation", allocation, "leave_type")] = excess
+			balance = shorten_leave_allocation(allocation, cutoff, self)
+			if balance:
+				leave_balances[frappe.db.get_value("Leave Allocation", allocation, "leave_type")] = balance
 
 		self.db_set("effective_to", cutoff)
 		self.add_comment(
@@ -323,14 +322,17 @@ class LeavePolicyAssignment(Document):
 		new_assignment.insert()
 		new_assignment.submit()
 
-		if cint(deduct_excess_leaves) and excess_leaves:
-			new_assignment.deduct_excess_leaves(excess_leaves, original_effective_to)
+		if cint(move_leave_balance) and leave_balances:
+			new_assignment.move_leave_balance(leave_balances)
 
 		return new_assignment.name
 
 	def validate_policy_change(self, new_leave_policy, change_date):
 		if self.docstatus != 1:
 			frappe.throw(_("Leave Policy can only be changed on a submitted Leave Policy Assignment"))
+
+		if new_leave_policy == self.leave_policy:
+			frappe.throw(_("New Leave Policy must be different from the current Leave Policy"))
 
 		if frappe.db.get_value("Leave Policy", new_leave_policy, "docstatus") != 1:
 			frappe.throw(_("Leave Policy {0} must be submitted").format(bold(new_leave_policy)))
@@ -360,58 +362,76 @@ class LeavePolicyAssignment(Document):
 				title=_("Invalid Change Date"),
 			)
 
-	def deduct_excess_leaves(self, excess_leaves, effective_to):
-		"""Reduce the new allocations by the leaves used beyond the previous (shortened) allocations"""
+	def move_leave_balance(self, leave_balances):
+		"""Move the balance of the previous (shortened) allocations to the new allocations: add unused
+		leaves, deduct leaves used beyond the previous allocation"""
 		from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
 
-		posting_date = min(getdate(frappe.flags.current_date) or getdate(), getdate(effective_to))
-		not_deducted = []
+		# on the first day of the new allocations, so it stays before any later policy change
+		posting_date = getdate(self.effective_from)
+		not_moved = []
 
-		for leave_type, excess in excess_leaves.items():
+		for leave_type, balance in leave_balances.items():
 			allocation = frappe.db.get_value(
 				"Leave Allocation",
 				{"leave_policy_assignment": self.name, "leave_type": leave_type, "docstatus": 1},
+				["name", "total_leaves_allocated"],
+				as_dict=True,
 			)
 			if not allocation:
-				not_deducted.append((leave_type, excess))
+				not_moved.append((leave_type, balance))
 				continue
 
-			# same balance the Leave Adjustment validates against
-			balance = flt(
-				get_leave_balance_on(
-					self.employee,
-					leave_type,
-					posting_date,
-					consider_all_leaves_in_the_allocation_period=True,
+			balance = flt(balance)
+			if balance > 0:
+				to_move = balance
+				max_leaves_allowed = flt(frappe.db.get_value("Leave Type", leave_type, "max_leaves_allowed"))
+				if max_leaves_allowed:
+					to_move = min(
+						to_move, max(max_leaves_allowed - flt(allocation.total_leaves_allocated), 0)
+					)
+				adjustment_type = "Allocate"
+			else:
+				# same balance the Leave Adjustment validates against
+				available = flt(
+					get_leave_balance_on(
+						self.employee,
+						leave_type,
+						posting_date,
+						consider_all_leaves_in_the_allocation_period=True,
+					)
 				)
-			)
-			to_deduct = min(flt(excess), balance)
-			if to_deduct > 0:
+				to_move = min(abs(balance), max(available, 0))
+				adjustment_type = "Reduce"
+
+			if to_move > 0:
 				frappe.get_doc(
 					{
 						"doctype": "Leave Adjustment",
 						"employee": self.employee,
 						"leave_type": leave_type,
-						"leave_allocation": allocation,
-						"adjustment_type": "Reduce",
-						"leaves_to_adjust": to_deduct,
+						"leave_allocation": allocation.name,
+						"adjustment_type": adjustment_type,
+						"leaves_to_adjust": to_move,
 						"posting_date": posting_date,
 						"reason_for_adjustment": _(
-							"Leaves used beyond the allocation of the previous Leave Policy Assignment {0}"
+							"Leave balance of the previous Leave Policy Assignment {0}"
 						).format(self.previous_leave_policy_assignment),
 					}
 				).submit()
 
-			if flt(excess) > to_deduct:
-				not_deducted.append((leave_type, flt(excess) - to_deduct))
+			if abs(balance) > to_move:
+				not_moved.append((leave_type, flt(balance - to_move if balance > 0 else balance + to_move)))
 
-		if not_deducted:
-			msg = _("The following excess leaves could not be deducted and need to be adjusted manually:")
+		if not_moved:
+			msg = _(
+				"The following leave balance of the previous allocations could not be moved to this assignment and needs to be adjusted manually (positive: unused leaves, negative: leaves used beyond the allocation):"
+			)
 			msg += "<br>" + "<br>".join(
-				f"{bold(leave_type)}: {flt(leaves, 2)}" for leave_type, leaves in not_deducted
+				f"{bold(leave_type)}: {flt(leaves, 2)}" for leave_type, leaves in not_moved
 			)
 			self.add_comment("Info", msg)
-			frappe.msgprint(msg, title=_("Excess Leaves Not Deducted"), indicator="orange")
+			frappe.msgprint(msg, title=_("Leave Balance Not Moved"), indicator="orange")
 
 	def get_leaves_for_passed_period(self, annual_allocation, leave_details, date_of_joining):
 		consider_current_period = is_earned_leave_applicable_for_current_period(
@@ -863,45 +883,79 @@ def get_earned_leaves_till(assignment, allocation, date: datetime.date) -> float
 	)
 
 
-def validate_no_leaves_on_or_after(employee: str, allocations: list[str], date: datetime.date) -> None:
+def validate_no_leave_transactions_on_or_after(
+	employee: str, allocations: list[str], date: datetime.date
+) -> None:
+	"""Leaves taken, encashed or adjusted on or after the change date would count against both allocations"""
 	leave_types = frappe.get_all(
 		"Leave Allocation", filters={"name": ("in", allocations)}, pluck="leave_type", distinct=True
 	)
 	if not leave_types:
 		return
 
-	applications = frappe.get_all(
-		"Leave Application",
-		filters={
-			"employee": employee,
-			"leave_type": ("in", leave_types),
-			"docstatus": 1,
-			"status": "Approved",
-			"to_date": (">=", date),
-		},
-		pluck="name",
-	)
-	if applications:
+	transactions = [
+		("Leave Application", name)
+		for name in frappe.get_all(
+			"Leave Application",
+			filters={
+				"employee": employee,
+				"leave_type": ("in", leave_types),
+				"docstatus": 1,
+				"status": "Approved",
+				"to_date": (">=", date),
+			},
+			pluck="name",
+		)
+	]
+	transactions += [
+		("Leave Encashment", name)
+		for name in frappe.get_all(
+			"Leave Encashment",
+			filters={
+				"employee": employee,
+				"leave_type": ("in", leave_types),
+				"docstatus": 1,
+				"encashment_date": (">=", date),
+			},
+			pluck="name",
+		)
+	]
+	transactions += [
+		("Leave Adjustment", name)
+		for name in frappe.get_all(
+			"Leave Adjustment",
+			filters={
+				"employee": employee,
+				"leave_allocation": ("in", allocations),
+				"docstatus": 1,
+				"posting_date": (">=", date),
+			},
+			pluck="name",
+		)
+	]
+
+	if transactions:
 		frappe.throw(
 			_(
-				"Leave Policy cannot be changed from {0} as these approved Leave Applications fall on or after it: {1}. Cancel them, change the policy, then apply again."
+				"Leave Policy cannot be changed from {0} as these transactions fall on or after it: {1}. Cancel them, change the policy, then create them again."
 			).format(
 				bold(formatdate(date)),
-				comma_and([get_link_to_form("Leave Application", name) for name in applications]),
+				comma_and([get_link_to_form(doctype, name) for doctype, name in transactions]),
 			),
-			title=_("Leaves Taken After Change Date"),
+			title=_("Leave Transactions After Change Date"),
 		)
 
 
 def shorten_leave_allocation(
 	allocation: str, cutoff: datetime.date, assignment: "LeavePolicyAssignment"
 ) -> float:
-	"""End the allocation on `cutoff`, pro-rate it, expire its unused leaves.
-	Returns the leaves used beyond the shortened allocation (0 if none)."""
-	from hrms.hr.doctype.leave_application.leave_application import get_leaves_for_period
+	"""End the allocation on `cutoff`, pro-rate it and close it.
+	Returns its leave balance on the cutoff: positive for unused leaves, negative for leaves used
+	beyond the shortened allocation."""
 	from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import (
 		create_leave_ledger_entry,
 		expire_allocation,
+		get_remaining_leaves,
 	)
 
 	allocation = frappe.get_doc("Leave Allocation", allocation)
@@ -934,10 +988,11 @@ def shorten_leave_allocation(
 	elif is_compensatory:
 		entitled = current
 	else:
+		# an employee who joined during the allocation got leaves pro-rated from the joining date
+		date_of_joining = frappe.db.get_value("Employee", allocation.employee, "date_of_joining")
+		start = max(getdate(allocation.from_date), getdate(date_of_joining or allocation.from_date))
 		entitled = rounded(
-			current
-			* (date_diff(cutoff, allocation.from_date) + 1)
-			/ (date_diff(allocation.to_date, allocation.from_date) + 1)
+			current * max(date_diff(cutoff, start) + 1, 0) / (date_diff(allocation.to_date, start) + 1)
 		)
 
 	if entitled != current:
@@ -955,6 +1010,22 @@ def shorten_leave_allocation(
 		allocation_ledger & (Ledger.to_date > cutoff)
 	).run()
 
+	# leave adjustments of the allocation end with it, so they are closed with it and not counted
+	# again in the next allocation
+	adjustments = frappe.get_all(
+		"Leave Adjustment", filters={"leave_allocation": allocation.name, "docstatus": 1}, pluck="name"
+	)
+	if adjustments:
+		frappe.qb.update(Ledger).set(Ledger.to_date, cutoff).where(
+			(Ledger.transaction_type == "Leave Adjustment")
+			& Ledger.transaction_name.isin(adjustments)
+			& (Ledger.to_date > cutoff)
+		).run()
+		LeaveAdjustment = frappe.qb.DocType("Leave Adjustment")
+		frappe.qb.update(LeaveAdjustment).set(LeaveAdjustment.to_date, cutoff).where(
+			LeaveAdjustment.name.isin(adjustments) & (LeaveAdjustment.to_date > cutoff)
+		).run()
+
 	total_leaves = flt(entitled + flt(allocation.unused_leaves), precision)
 	values = {"to_date": cutoff, "total_leaves_allocated": total_leaves}
 	if not is_earned_leave:
@@ -967,15 +1038,13 @@ def shorten_leave_allocation(
 		),
 	)
 
-	leaves_used = abs(
-		flt(get_leaves_for_period(allocation.employee, allocation.leave_type, allocation.from_date, cutoff))
-	)
-	remaining = flt(total_leaves - leaves_used, precision)
+	# same balance the expiry closes: allocated, carry forwarded and adjusted leaves minus leaves used
+	balance = flt(get_remaining_leaves(allocation), precision)
 
 	# Close the allocation on the cutoff, like any allocation at the end of its period: the expiry entry
-	# brings the employee's ledger for this leave type back to zero. Unused leaves expire (negative entry);
-	# leaves used beyond the allocation are balanced out (positive entry), since they are either deducted
-	# from the new allocation or forgiven, and must not count again at the next expiry.
+	# brings the employee's ledger for this leave type back to zero. Unused leaves are taken out (negative
+	# entry) and leaves used beyond the allocation are balanced out (positive entry); both are moved to the
+	# new allocation (or forgiven), so they must not count again at the next expiry.
 	expire_allocation(allocation, expiry_date=cutoff)
 
-	return max(-remaining, 0)
+	return balance
