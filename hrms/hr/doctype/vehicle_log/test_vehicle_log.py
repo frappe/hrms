@@ -9,6 +9,7 @@ from frappe.utils import cstr, flt, nowdate, random_string
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
+from hrms.hr.doctype.expense_claim.test_expense_claim import get_payable_account
 from hrms.hr.doctype.vehicle_log.vehicle_log import (
 	get_draft_expense_claim_cancellation_actions,
 	get_draft_expense_claims,
@@ -83,7 +84,7 @@ class TestVehicleLog(HRMSTestSuite):
 				"currency": currency,
 				"exchange_rate": 1,
 				"approval_status": "Approved",
-				"payable_account": frappe.db.get_value("Company", "_Test Company", "default_payable_account"),
+				"payable_account": get_payable_account("_Test Company"),
 				"vehicle_log": vehicle_log.name,
 				"expenses": [
 					{
@@ -134,7 +135,7 @@ class TestVehicleLog(HRMSTestSuite):
 				"currency": currency,
 				"exchange_rate": 1,
 				"approval_status": "Approved",
-				"payable_account": frappe.db.get_value("Company", "_Test Company", "default_payable_account"),
+				"payable_account": get_payable_account("_Test Company"),
 				"vehicle_log": vehicle_log.name,
 				"expenses": [
 					{
@@ -177,7 +178,7 @@ class TestVehicleLog(HRMSTestSuite):
 				"currency": currency,
 				"exchange_rate": 1,
 				"approval_status": "Approved",
-				"payable_account": frappe.db.get_value("Company", "_Test Company", "default_payable_account"),
+				"payable_account": get_payable_account("_Test Company"),
 				"vehicle_log": vehicle_log.name,
 				"expenses": [
 					{
@@ -236,7 +237,7 @@ class TestVehicleLog(HRMSTestSuite):
 				"currency": currency,
 				"exchange_rate": 1,
 				"approval_status": "Approved",
-				"payable_account": frappe.db.get_value("Company", "_Test Company", "default_payable_account"),
+				"payable_account": get_payable_account("_Test Company"),
 				"vehicle_log": vehicle_log.name,
 				"expenses": [
 					{
@@ -297,7 +298,7 @@ class TestVehicleLog(HRMSTestSuite):
 				"currency": currency,
 				"exchange_rate": 1,
 				"approval_status": "Approved",
-				"payable_account": frappe.db.get_value("Company", "_Test Company", "default_payable_account"),
+				"payable_account": get_payable_account("_Test Company"),
 			}
 		)
 		expense_claim.expenses[0].update(

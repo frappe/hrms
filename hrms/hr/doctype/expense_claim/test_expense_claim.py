@@ -6,6 +6,7 @@ from frappe.utils import flt, nowdate, random_string, today
 
 import erpnext
 from erpnext import get_company_currency
+from erpnext.accounts.default_accounts import PAYABLE, get_default_account
 from erpnext.setup.doctype.employee.test_employee import make_employee
 from erpnext.setup.utils import get_exchange_rate
 
@@ -1801,7 +1802,7 @@ class TestExpenseClaim(HRMSTestSuite):
 
 
 def get_payable_account(company):
-	return frappe.get_cached_value("Company", company, "default_payable_account")
+	return get_default_account(company, PAYABLE)
 
 
 def generate_taxes(company=None, rate=None) -> dict:

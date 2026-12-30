@@ -4,6 +4,7 @@
 import frappe
 from frappe.utils import add_days, add_months, floor, flt, get_datetime, get_first_day, getdate
 
+from erpnext.accounts.default_accounts import BANK, get_default_account
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.attendance.attendance import mark_attendance
@@ -227,9 +228,7 @@ class TestGratuity(HRMSTestSuite):
 		fnf.submit()
 
 		jv = fnf.create_journal_entry()
-		jv.accounts[1].account = (
-			frappe.get_cached_value("Company", "_Test Company", "default_bank_account") or "_Test Bank - _TC"
-		)
+		jv.accounts[1].account = get_default_account("_Test Company", BANK) or "_Test Bank - _TC"
 		jv.cheque_no = "123456"
 		jv.cheque_date = getdate()
 		jv.save()

@@ -6,6 +6,13 @@ from frappe import _dict
 from frappe.utils import flt, nowdate
 
 import erpnext
+from erpnext.accounts.default_accounts import (
+	EXCHANGE_GAIN_LOSS,
+	INVENTORY,
+	SERVICE_EXPENSE,
+	get_default_account,
+	set_default_account,
+)
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.employee_advance.employee_advance import (
@@ -480,21 +487,21 @@ class TestEmployeeAdvance(HRMSTestSuite):
 	def test_no_exchange_gain_loss_for_same_currency_advance_payment(self):
 		from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
 
-		gain_loss_account = frappe.db.get_value("Company", "_Test Company", "exchange_gain_loss_account")
-		frappe.db.set_value("Company", "_Test Company", "exchange_gain_loss_account", None)
+		gain_loss_account = get_default_account("_Test Company", EXCHANGE_GAIN_LOSS)
+		set_default_account("_Test Company", EXCHANGE_GAIN_LOSS, None)
 
 		try:
 			employee_name = make_employee("_T@employee.advance", "_Test Company")
 			advance = make_employee_advance(employee_name)
 
-			# should not raise error even without exchange_gain_loss_account set at time of payment
+			# should not raise error even without an exchange gain/loss account set at time of payment
 			pe = get_payment_entry_for_employee(advance.doctype, advance.name)
 
 			self.assertEqual(flt(pe.source_exchange_rate), 1.0)
 			self.assertEqual(flt(pe.target_exchange_rate), 1.0)
 			self.assertFalse(any(d.is_exchange_gain_loss for d in pe.deductions))
 		finally:
-			frappe.db.set_value("Company", "_Test Company", "exchange_gain_loss_account", gain_loss_account)
+			set_default_account("_Test Company", EXCHANGE_GAIN_LOSS, gain_loss_account)
 
 	def test_advance_amount_must_be_greater_than_zero(self):
 		employee_name = make_employee("Test_zero_amount@employee.advance", "_Test Company")
@@ -606,15 +613,11 @@ class TestEmployeeAdvance(HRMSTestSuite):
 
 		user = create_user("test_advance_account_permission@example.com", "Accounts User").name
 		frappe.db.set_value(
-			"Company",
-			"_Test Company",
-			{
-				"default_employee_advance_account": "Employee Advances - _TC",
-				# erpnext account defaults that are also checked against account user permissions
-				"service_expense_account": None,
-				"default_inventory_account": None,
-			},
+			"Company", "_Test Company", "default_employee_advance_account", "Employee Advances - _TC"
 		)
+		# erpnext account defaults that are also checked against account user permissions
+		set_default_account("_Test Company", SERVICE_EXPENSE, None)
+		set_default_account("_Test Company", INVENTORY, None)
 		# the user is limited to an account other than the employee advance account
 		add_user_permission("Account", "Payroll Payable - _TC", user)
 
