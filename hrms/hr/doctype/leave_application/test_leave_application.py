@@ -734,6 +734,37 @@ class TestLeaveApplication(HRMSTestSuite):
 		# 11 consecutive leaves
 		self.assertRaises(frappe.ValidationError, leave_application.insert)
 
+	@assign_holiday_list("_Test Holiday List", "_Test Company")
+	def test_max_consecutive_leaves_when_editing_application(self):
+		employee = frappe._dict(
+			name=make_employee("test_consecutive_edit@example.com", company="_Test Company")
+		)
+		leave_type = frappe.get_doc(
+			leave_type_name="Test Consecutive Edit Leave Type",
+			doctype="Leave Type",
+			max_continuous_days_allowed=3,
+		).insert()
+		make_allocation_record(
+			employee=employee.name, leave_type=leave_type.name, from_date="2013-01-01", to_date="2013-12-31"
+		)
+
+		leave_application = frappe.get_doc(
+			doctype="Leave Application",
+			employee=employee.name,
+			leave_type=leave_type.name,
+			from_date="2013-03-04",
+			to_date="2013-03-06",
+			company="_Test Company",
+			status="Open",
+		).insert()
+
+		# move the same 3 leaves to the days right after the saved dates
+		leave_application.from_date = "2013-03-07"
+		leave_application.to_date = "2013-03-09"
+		leave_application.save()
+
+		self.assertEqual(leave_application.total_leave_days, 3)
+
 	def test_leave_balance_near_allocaton_expiry(self):
 		employee = get_employee()
 		leave_type = create_leave_type(
