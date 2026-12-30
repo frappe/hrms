@@ -106,7 +106,6 @@ class SalaryBreakupReport:
 
 	def get_data(self):
 		self.set_salary_component_details()
-		self.set_employer_contribution_details()
 		self.calculate_yearly_amounts_and_percent_of_ctc()
 		self.indent_salary_components()
 		self.separate_salary_components_by_type()
@@ -134,11 +133,18 @@ class SalaryBreakupReport:
 			{
 				"salary_component": component.salary_component,
 				"per_cycle": component.amount,
-				"abbr": component.abbr,
+				"abbr": component.abbr
+				or frappe.get_cached_value(
+					"Salary Component", component.salary_component, "salary_component_abbr"
+				),
 				"is_tax_component": component.variable_based_on_taxable_salary,
 				"component_type": component.parentfield,
 			}
-			for component in self.salary_slip.earnings + self.salary_slip.deductions
+			for component in (
+				self.salary_slip.earnings
+				+ self.salary_slip.deductions
+				+ self.salary_slip.employer_contributions
+			)
 		]
 
 		for component in self.salary_components:
@@ -151,26 +157,6 @@ class SalaryBreakupReport:
 				{},
 			)
 			component.update(component_details)
-
-	def set_employer_contribution_details(self):
-		evaluated_components = getattr(self.salary_slip, "_evaluated_components", None)
-		if evaluated_components is None:
-			evaluated_components = frappe.get_cached_doc(
-				"Salary Structure Assignment", self.salary_structure_assignment
-			).get_evaluated_components()
-
-		self.salary_components += [
-			{
-				"salary_component": component.salary_component,
-				"per_cycle": flt(component.default_amount),
-				"abbr": component.abbr,
-				"amount_based_on_formula": component.amount_based_on_formula,
-				"formula": component.formula,
-				"component_type": "employer_contributions",
-			}
-			for component in evaluated_components["employer_contributions"]
-			if not component.statistical_component and component.condition_met
-		]
 
 	def calculate_yearly_amounts_and_percent_of_ctc(self):
 		for component in self.salary_components:

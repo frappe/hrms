@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import add_months, flt, get_first_day, get_year_start, getdate
 
@@ -6,6 +8,7 @@ from erpnext.setup.doctype.employee.test_employee import make_employee
 from hrms.payroll.doctype.employee_tax_exemption_declaration.test_employee_tax_exemption_declaration import (
 	create_payroll_period,
 )
+from hrms.payroll.doctype.salary_slip.salary_slip import SalarySlip
 from hrms.payroll.doctype.salary_structure.test_salary_structure import (
 	create_salary_structure_assignment,
 	make_salary_structure,
@@ -326,6 +329,61 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 		self.assertEqual(nps_row.get("per_cycle"), 7200)
 		self.assertEqual(nps_row.get("annual"), 86400)
 		self.assertEqual(nps_row.get("percent_of_ctc"), flt(86400 * 100 / 1274400, 2))
+
+	def test_employer_contributions_match_salary_slip(self):
+		employee = make_employee("test_ctc_rounding@example.com", company="_Test Company")
+		for component, abbr in (("Test CTC Retention", "TCRET"), ("Test CTC Regional Fund", "TCREG")):
+			frappe.get_doc(
+				{
+					"doctype": "Salary Component",
+					"salary_component": component,
+					"salary_component_abbr": abbr,
+					"type": "Employer Contribution",
+					"depends_on_payment_days": 0,
+					"round_to_the_nearest_integer": 1,
+				}
+			).insert()
+
+		salary_structure = make_salary_structure(
+			"Test CTC Breakup with Rounded Contribution",
+			payroll_frequency="Monthly",
+			currency="INR",
+			other_details={
+				"employer_contributions": [
+					{
+						"salary_component": "Test CTC Retention",
+						"abbr": "TCRET",
+						"amount_based_on_formula": 1,
+						"formula": "base * 0.0833",
+					},
+				]
+			},
+		)
+		assignment = create_salary_structure_assignment(
+			employee, salary_structure.name, base=19667, currency="INR", from_date=get_year_start(getdate())
+		)
+
+		def add_regional_row(slip):
+			slip.append(
+				"employer_contributions", {"salary_component": "Test CTC Regional Fund", "amount": 500}
+			)
+
+		frappe.flags.posting_date = get_year_start(getdate())
+		with patch.object(SalarySlip, "apply_regional_employer_contributions", add_regional_row):
+			ctc_breakup = SalaryBreakupReport(employee, assignment.name)
+		ctc_breakup.get_data()
+
+		self.assertEqual(
+			[
+				(row["salary_component"], row["type"], row["per_cycle"])
+				for row in ctc_breakup.employer_contribution_components
+			],
+			[
+				("Employer Contributions", "", 2138),
+				("Test CTC Retention (TCRET)", "Formula", 1638),
+				("Test CTC Regional Fund (TCREG)", "Fixed", 500),
+			],
+		)
 
 	def test_ctc_validation(self):
 		employee = make_employee("test_ctc@example.com", company="_Test Company")
