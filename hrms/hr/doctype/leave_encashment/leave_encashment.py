@@ -252,7 +252,10 @@ class LeaveEncashment(AccountsController):
 
 		per_day_encashment = per_day_encashment or 0
 
-		self.encashment_amount = self.encashment_days * per_day_encashment if per_day_encashment > 0 else 0
+		self.encashment_amount = flt(
+			self.encashment_days * per_day_encashment if per_day_encashment > 0 else 0,
+			self.precision("encashment_amount"),
+		)
 
 	def set_status(self, update=False):
 		precision = self.precision("paid_amount")
@@ -336,7 +339,7 @@ class LeaveEncashment(AccountsController):
 		).run(as_dict=True)[0].paid_amount or 0
 		paid_amount = flt(paid_amount) + get_amount_paid_via_full_and_final_statement(self.doctype, self.name)
 		if flt(paid_amount) > self.encashment_amount:
-			frappe.throw(_("Row {0}# Paid Amount cannot be greater than Encashment amount"))
+			frappe.throw(_("Paid Amount cannot be greater than Encashment amount"))
 
 		self.db_set("paid_amount", paid_amount)
 		self.set_status(update=True)
