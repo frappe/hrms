@@ -241,7 +241,7 @@ class EmployeeAdvance(Document):
 		paid_amount = flt(paid_amount, precision)
 		if paid_amount > flt(self.advance_amount, precision):
 			frappe.throw(
-				_("Row {0}# Paid Amount cannot be greater than requested advance amount"),
+				_("Paid Amount cannot be greater than requested advance amount"),
 				EmployeeAdvanceOverPayment,
 			)
 
