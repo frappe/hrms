@@ -4,6 +4,7 @@
 import frappe
 from frappe.utils import add_days, get_year_ending, get_year_start, getdate
 
+from erpnext.accounts.default_accounts import BANK, get_default_account
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.expense_claim.test_expense_claim import get_payable_account
@@ -380,9 +381,7 @@ class TestLeaveEncashment(HRMSTestSuite):
 		)
 		fnf.submit()
 		jv = fnf.create_journal_entry()
-		jv.accounts[1].account = (
-			frappe.get_cached_value("Company", "_Test Company", "default_bank_account") or "_Test Bank - _TC"
-		)
+		jv.accounts[1].account = get_default_account("_Test Company", BANK) or "_Test Bank - _TC"
 		jv.cheque_no = "123456"
 		jv.cheque_date = getdate()
 		jv.save()
@@ -529,9 +528,7 @@ def create_leave_encashment(**args):
 	)
 	leave_encashment.pay_via_payment_entry = args.pay_via_payment_entry or 0
 	if leave_encashment.pay_via_payment_entry:
-		leave_encashment.payable_account = args.payable_account or frappe.get_cached_value(
-			"Company", "_Test Company", "default_payable_account"
-		)
+		leave_encashment.payable_account = args.payable_account or get_payable_account("_Test Company")
 		leave_encashment.expense_account = args.expense_account or "Administrative Expenses - _TC"
 		leave_encashment.cost_center = args.cost_center or "Main - _TC"
 

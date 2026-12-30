@@ -11,6 +11,7 @@ from frappe.query_builder.functions import Sum
 from frappe.utils import cstr, flt, fmt_money, get_link_to_form, today
 
 import erpnext
+from erpnext.accounts.default_accounts import EXCHANGE_GAIN_LOSS, get_default_account
 from erpnext.accounts.doctype.repost_accounting_ledger.repost_accounting_ledger import (
 	validate_docs_for_voucher_types,
 )
@@ -535,7 +536,7 @@ class ExpenseClaim(AccountsController, PWANotificationsMixin):
 		if not any(flt(amount, precision) for amount in gain_loss_by_account.values()):
 			return
 
-		gain_loss_account = frappe.get_cached_value("Company", self.company, "exchange_gain_loss_account")
+		gain_loss_account = get_default_account(self.company, EXCHANGE_GAIN_LOSS)
 		self.db_set(
 			{
 				"total_exchange_gain_loss": total_advance_exchange_gain_loss,
