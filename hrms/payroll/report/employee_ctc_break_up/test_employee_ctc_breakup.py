@@ -70,7 +70,8 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 			salary_structure_assignment = create_salary_structure_assignment(
 				employee, salary_structure.name, base=data.get("base"), currency=data.get("currency")
 			)
-			salary_structure_assignment.db_set("ctc", data.get("ctc"))
+			salary_structure_assignment.ctc = data.get("ctc")
+			salary_structure_assignment.save()
 
 			ctc_breakup = SalaryBreakupReport(employee, salary_structure_assignment.name)
 
@@ -392,7 +393,8 @@ class TestEmployeeCTCBreakup(HRMSTestSuite):
 		self.assertRaises(
 			frappe.ValidationError, SalaryBreakupReport, employee, salary_structure_assignment.name
 		)
-		salary_structure_assignment.db_set("ctc", 1116000)
+		salary_structure_assignment.ctc = 1116000
+		salary_structure_assignment.save()
 		ctc_breakup = SalaryBreakupReport(employee, salary_structure_assignment.name)
 		self.assertEqual(ctc_breakup.ctc, 1116000)
 
