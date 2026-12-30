@@ -823,7 +823,7 @@ class TestLeaveApplication(FrappeTestCase):
 		# 11 consecutive leaves
 		self.assertRaises(frappe.ValidationError, leave_application.insert)
 
-	@assign_holiday_list("_Test Holiday List", "_Test Company")
+	@set_holiday_list("_Test Holiday List", "_Test Company")
 	def test_max_consecutive_leaves_when_editing_application(self):
 		employee = frappe._dict(
 			name=make_employee("test_consecutive_edit@example.com", company="_Test Company")
