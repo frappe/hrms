@@ -66,7 +66,7 @@ function compose_email() {
 			/>
 		</div>
 
-		<Badge v-if="on_leave" theme="blue" class="mt-3" :label="on_leave">
+		<Badge v-if="on_leave" theme="amber" class="mt-3" :label="on_leave">
 			<template #prefix>
 				<span class="lucide-tree-palm size-3" aria-hidden="true" />
 			</template>

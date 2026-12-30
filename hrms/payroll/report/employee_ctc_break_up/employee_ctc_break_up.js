@@ -26,6 +26,8 @@ frappe.query_reports["Employee CTC Break-up"] = {
 				};
 			},
 			on_change: function () {
+				if (frappe.route_options?.salary_structure_assignment) return;
+
 				let employee = frappe.query_report.get_filter_value("employee");
 				frappe.query_report.set_filter_value("salary_structure_assignment", "");
 				if (!employee) return;
