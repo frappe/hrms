@@ -3,7 +3,7 @@
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import random_string
+from frappe.utils import add_days, get_weekday, getdate, random_string
 
 
 class ShiftSchedule(Document):
@@ -34,6 +34,41 @@ class ShiftSchedule(Document):
 
 		for d in to_be_deleted:
 			self.remove(d)
+
+	def get_shift_assignment_dates(
+		self, start_date: str, end_date: str | None = None, cycle_start: str | None = None
+	):
+		"""Yield the date ranges created for this schedule, including its rotation gaps.
+
+		`cycle_start` is the first date of the rotation, so that shifts created later
+		stay in the same rotation; it defaults to `start_date`.
+		"""
+		weeks_in_cycle = {
+			"Every Week": 1,
+			"Every 2 Weeks": 2,
+			"Every 3 Weeks": 3,
+			"Every 4 Weeks": 4,
+		}[self.frequency]
+
+		date = getdate(start_date)
+		end_date = getdate(end_date) if end_date else add_days(date, 90)
+		cycle_start = getdate(cycle_start) if cycle_start else date
+		individual_assignment_start = None
+		repeat_on_days = [day.day for day in self.repeat_on_days]
+
+		while date <= end_date:
+			is_on_week = ((date - cycle_start).days // 7) % weeks_in_cycle == 0
+			if is_on_week and get_weekday(date) in repeat_on_days:
+				if not individual_assignment_start:
+					individual_assignment_start = date
+			elif individual_assignment_start:
+				yield individual_assignment_start, add_days(date, -1)
+				individual_assignment_start = None
+
+			date = add_days(date, 1)
+
+		if individual_assignment_start:
+			yield individual_assignment_start, end_date
 
 
 def get_or_insert_shift_schedule(shift_type: str, frequency: str, repeat_on_days: list[str]) -> str:
