@@ -395,6 +395,89 @@ class TestLeaveEncashment(HRMSTestSuite):
 		leave_encashment.reload()
 		self.assertEqual(leave_encashment.status, "Unpaid")
 
+	def test_fractional_encashment_amount_is_paid_in_full(self):
+		self.set_encashment_amount_per_day(1000.01)
+		leave_encashment = self.create_test_leave_encashment(
+			encashment_days=0.25,
+			pay_via_payment_entry=1,
+			payable_account=get_payable_account("_Test Company"),
+		)
+		self.assertEqual(leave_encashment.encashment_amount, 250)
+		leave_encashment.submit()
+
+		self.pay_leave_encashment(leave_encashment)
+		self.assertEqual(leave_encashment.status, "Paid")
+
+	def test_half_paisa_encashment_amount_is_paid_in_full(self):
+		# 500.125 is rounded down or up, based on the rounding method
+		self.set_encashment_amount_per_day(1000.25)
+		for rounding_method, amount in (("Banker's Rounding", 500.12), ("Commercial Rounding", 500.13)):
+			with (
+				self.subTest(rounding_method=rounding_method),
+				self.change_settings("System Settings", rounding_method=rounding_method),
+			):
+				leave_encashment = self.create_test_leave_encashment(
+					encashment_days=0.5,
+					pay_via_payment_entry=1,
+					payable_account=get_payable_account("_Test Company"),
+				)
+				self.assertEqual(leave_encashment.encashment_amount, amount)
+				leave_encashment.submit()
+
+				self.pay_leave_encashment(leave_encashment)
+				self.assertEqual(leave_encashment.status, "Paid")
+
+	def test_patch_rounds_amount_in_unpaid_leave_encashments(self):
+		from hrms.patches.v15_0.round_amount_in_unpaid_leave_encashments import execute
+
+		def create_unrounded_encashment(encashment_amount, **values):
+			leave_encashment = self.create_test_leave_encashment(
+				encashment_days=1,
+				pay_via_payment_entry=1,
+				payable_account=get_payable_account("_Test Company"),
+			)
+			leave_encashment.submit()
+			leave_encashment.db_set({"encashment_amount": encashment_amount, **values})
+			return leave_encashment
+
+		not_paid = create_unrounded_encashment(50.127)
+		paid_in_full = create_unrounded_encashment(50.123, paid_amount=50.12)
+		partly_paid = create_unrounded_encashment(50.123, paid_amount=20)
+		paid_via_payroll = create_unrounded_encashment(50.123, pay_via_payment_entry=0, status="Paid")
+
+		execute()
+
+		for leave_encashment, encashment_amount, status in (
+			(not_paid, 50.13, "Unpaid"),
+			(paid_in_full, 50.12, "Paid"),
+			(partly_paid, 50.12, "Unpaid"),
+			(paid_via_payroll, 50.123, "Paid"),
+		):
+			leave_encashment.reload()
+			self.assertEqual(leave_encashment.encashment_amount, encashment_amount)
+			self.assertEqual(leave_encashment.status, status)
+
+		self.pay_leave_encashment(not_paid)
+		self.assertEqual(not_paid.status, "Paid")
+
+	def set_encashment_amount_per_day(self, amount):
+		frappe.db.set_value(
+			"Salary Structure Assignment",
+			{"employee": self.employee, "docstatus": 1},
+			"leave_encashment_amount_per_day",
+			amount,
+		)
+
+	def pay_leave_encashment(self, leave_encashment):
+		from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
+
+		pe = get_payment_entry_for_employee(leave_encashment.doctype, leave_encashment.name)
+		pe.reference_no = "1"
+		pe.reference_date = getdate()
+		pe.save()
+		pe.submit()
+		leave_encashment.reload()
+
 	def create_test_leave_encashment(self, **kwargs):
 		"""Helper method to create leave encashment with default values"""
 		args = {
