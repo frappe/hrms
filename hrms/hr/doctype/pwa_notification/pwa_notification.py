@@ -24,7 +24,7 @@ class PWANotification(Document):
 					self.reference_document_type,
 					self.message,
 					link=self.get_notification_link(),
-					icon=f"{frappe.utils.get_url()}/assets/hrms/manifest/favicon-196.png",
+					icon=f"{frappe.utils.get_url(allow_header_override=False)}/assets/hrms/manifest/favicon-196.png",
 				)
 		except ImportError:
 			# push notifications are not supported in the current framework version
@@ -33,7 +33,7 @@ class PWANotification(Document):
 			self.log_error(f"Error sending push notification: {self.name}")
 
 	def get_notification_link(self):
-		base_url = f"{frappe.utils.get_url()}/hrms"
+		base_url = f"{frappe.utils.get_url(allow_header_override=False)}/hrms"
 
 		if self.reference_document_type == "Leave Application":
 			return f"{base_url}/leave-applications/{self.reference_document_name}"
