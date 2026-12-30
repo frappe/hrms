@@ -1,0 +1,268 @@
+{% extends "templates/web.html" %}
+{% block title %}{{ title }}{% endblock title %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.offer-response {
+		max-width: 480px;
+		margin: 48px auto;
+		padding: 32px;
+		border: 1px solid var(--outline-gray-1);
+		border-radius: var(--radius-xl);
+		background: var(--surface-base);
+		box-shadow: var(--shadow-sm);
+		color: var(--ink-gray-8);
+	}
+	.offer-response__company {
+		font-size: var(--text-sm);
+		color: var(--ink-gray-5);
+		margin-bottom: 4px;
+	}
+	.offer-response h1 {
+		font-size: 22px;
+		font-weight: 600;
+		color: var(--ink-gray-9);
+		margin: 0 0 8px;
+	}
+	.offer-response p {
+		font-size: var(--text-base);
+		color: var(--ink-gray-6);
+		margin: 0;
+	}
+	.offer-response__details {
+		margin: 24px 0 12px;
+		padding: 16px;
+		border-radius: var(--radius-lg);
+		background: var(--surface-gray-1);
+		font-size: var(--text-base);
+	}
+	.offer-response__details > div {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 4px 0;
+	}
+	.offer-response__details dt {
+		font-weight: 400;
+		color: var(--ink-gray-5);
+	}
+	.offer-response__details dd {
+		margin: 0;
+		font-weight: 500;
+		text-align: right;
+	}
+	.offer-response__letter {
+		display: inline-block;
+		font-size: var(--text-sm);
+		color: var(--ink-gray-7);
+		text-decoration: underline;
+	}
+	.offer-response__actions {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin-top: 24px;
+	}
+	.offer-response__actions .btn {
+		width: 100%;
+		height: 40px;
+		font-size: var(--text-base);
+	}
+	.offer-response__switch {
+		align-self: center;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-size: var(--text-sm);
+		color: var(--ink-gray-5);
+		text-decoration: underline;
+	}
+	.offer-response__done {
+		text-align: center;
+	}
+	.offer-response__done svg {
+		margin-bottom: 12px;
+		color: var(--ink-green-8);
+	}
+	.offer-response__done.is-declined svg {
+		color: var(--ink-gray-5);
+	}
+</style>
+{% endblock style %}
+
+{% macro done_icon() %}
+<svg
+	width="44"
+	height="44"
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="2"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	aria-hidden="true"
+>
+	<circle cx="12" cy="12" r="10"></circle>
+	<path d="M8 12.5l2.5 2.5L16 9.5"></path>
+</svg>
+{% endmacro %}
+
+{% block page_content %}
+<div class="offer-response">
+	{% if state == "invalid" %}
+	<h1>{{ _("This link is invalid or has expired") }}</h1>
+	<p>{{ _("Please contact the company that sent you the offer.") }}</p>
+	{% else %}
+	{% if state == "open" %}
+	<div class="offer-response__company" data-details>{{ offer.company | e }}</div>
+	<div class="{% if step != 'choose' %}hidden{% endif %}" data-step="choose">
+		<h1>{{ _("Your job offer") }}</h1>
+		<p>
+			{{ _("Hi {0}, please review your offer and tell us your answer.").format(offer.applicant_name | e) }}
+		</p>
+	</div>
+	<div class="{% if step != 'Accepted' %}hidden{% endif %}" data-step="Accepted">
+		<h1>{{ _("Accept this offer?") }}</h1>
+		<p>
+			{{ _("Hi {0}, please check the details below, then confirm.").format(offer.applicant_name | e) }}
+		</p>
+	</div>
+	<div class="{% if step != 'Rejected' %}hidden{% endif %}" data-step="Rejected">
+		<h1>{{ _("Decline this offer?") }}</h1>
+		<p>
+			{{ _("Hi {0}, please check the details below, then confirm.").format(offer.applicant_name | e) }}
+		</p>
+	</div>
+
+	<div data-details>
+		<dl class="offer-response__details">
+			<div>
+				<dt>{{ _("Role") }}</dt>
+				<dd>{{ offer.role | e }}</dd>
+			</div>
+			{% if offer.date_of_joining %}
+			<div>
+				<dt>{{ _("Joining date") }}</dt>
+				<dd>{{ offer.date_of_joining | e }}</dd>
+			</div>
+			{% endif %} {% if offer.valid_till %}
+			<div>
+				<dt>{{ _("Valid till") }}</dt>
+				<dd>{{ offer.valid_till | e }}</dd>
+			</div>
+			{% endif %}
+		</dl>
+		<a
+			class="offer-response__letter"
+			href="{{ offer.letter_url | e }}"
+			target="_blank"
+			rel="noopener"
+		>
+			{{ _("Read your offer letter") }}
+		</a>
+	</div>
+
+	<div
+		class="offer-response__actions {% if step != 'choose' %}hidden{% endif %}"
+		data-step="choose"
+	>
+		<button type="button" class="btn btn-primary" data-show="Accepted">
+			{{ _("Accept offer") }}
+		</button>
+		<button type="button" class="btn btn-default" data-show="Rejected">
+			{{ _("Decline offer") }}
+		</button>
+	</div>
+	<div
+		class="offer-response__actions {% if step != 'Accepted' %}hidden{% endif %}"
+		data-step="Accepted"
+	>
+		<button type="button" class="btn btn-primary" data-confirm="Accepted">
+			{{ _("Confirm and accept") }}
+		</button>
+		<button type="button" class="offer-response__switch" data-show="Rejected">
+			{{ _("Decline the offer instead") }}
+		</button>
+	</div>
+	<div
+		class="offer-response__actions {% if step != 'Rejected' %}hidden{% endif %}"
+		data-step="Rejected"
+	>
+		<button type="button" class="btn btn-danger" data-confirm="Rejected">
+			{{ _("Confirm and decline") }}
+		</button>
+		<button type="button" class="offer-response__switch" data-show="Accepted">
+			{{ _("Accept the offer instead") }}
+		</button>
+	</div>
+
+	<div class="offer-response__done hidden" data-step="done-Accepted">
+		{{ done_icon() }}
+		<h1>{{ _("You have accepted the offer") }}</h1>
+		<p>
+			{{ _("Thank you, {0}. {1} has been told and will contact you about the next steps.").format(offer.applicant_name | e, offer.company | e) }}
+		</p>
+	</div>
+	<div class="offer-response__done is-declined hidden" data-step="done-Rejected">
+		{{ done_icon() }}
+		<h1>{{ _("You have declined the offer") }}</h1>
+		<p>
+			{{ _("Thank you for letting us know, {0}. {1} has been told.").format(offer.applicant_name | e, offer.company | e) }}
+		</p>
+	</div>
+
+	{% elif state == "answered" %}
+	<div class="offer-response__done {% if offer.status != 'Accepted' %}is-declined{% endif %}">
+		{{ done_icon() }}
+		<h1>
+			{% if offer.status == "Accepted" %}{{ _("You have already accepted this offer") }}{% else %}{{ _("You have already declined this offer") }}{% endif %}
+		</h1>
+		<p>{{ _("To change your answer, reply to the offer email.") }}</p>
+	</div>
+	{% elif state == "expired" %}
+	<h1>{{ _("This offer has expired") }}</h1>
+	<p>
+		{{ _("It was valid till {0}. Please contact {1}.").format(offer.valid_till | e, offer.company | e) }}
+	</p>
+	{% else %}
+	<h1>{{ _("This offer is no longer open") }}</h1>
+	<p>{{ _("Please contact {0}.").format(offer.company | e) }}</p>
+	{% endif %} {% endif %}
+</div>
+{% endblock page_content %}
+
+{% block script %}
+{{ super() }}
+{% if state == "open" %}
+<script>
+	frappe.ready(() => {
+		const offer = {{ offer.name | tojson }};
+		const key = {{ offer.key | tojson }};
+		const $page = $(".offer-response");
+
+		const show = (step) => {
+			$page.find("[data-step]").addClass("hidden");
+			$page.find(`[data-step="${step}"]`).removeClass("hidden");
+			$page.find("[data-details]").toggleClass("hidden", step.startsWith("done"));
+		};
+
+		$page.on("click", "[data-show]", (e) => show($(e.currentTarget).attr("data-show")));
+		$page.on("click", "[data-confirm]", (e) => {
+			const $button = $(e.currentTarget).prop("disabled", true);
+			const answer = $button.attr("data-confirm");
+			frappe.call({
+				method: "hrms.hr.doctype.job_offer.job_offer.respond_to_offer",
+				type: "POST",
+				args: { job_offer: offer, key, answer },
+				callback: (r) => {
+					if (r.exc) return $button.prop("disabled", false);
+					show(`done-${answer}`);
+				},
+				error: () => $button.prop("disabled", false),
+			});
+		});
+	});
+</script>
+{% endif %}
+{% endblock script %}

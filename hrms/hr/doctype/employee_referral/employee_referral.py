@@ -63,7 +63,7 @@ class EmployeeReferral(Document):
 		self.full_name = " ".join(filter(None, [self.first_name, self.last_name]))
 
 	def set_status(self):
-		if self.is_new():
+		if self.is_new() or not self.status:
 			self.status = "Pending"
 
 	def set_referral_bonus_payment_status(self):
@@ -98,8 +98,16 @@ def create_job_applicant(source_name: str, target_doc: str | Document | None = N
 	job_applicant = frappe.new_doc("Job Applicant")
 	job_applicant.source = "Employee Referral"
 	job_applicant.employee_referral = emp_ref.name
-	job_applicant.status = "Open"
+	job_applicant.status = "Applied"
 	job_applicant.designation = emp_ref.for_designation
+	open_openings = frappe.get_all(
+		"Job Opening",
+		filters={"designation": emp_ref.for_designation, "status": "Open"},
+		pluck="name",
+		limit=2,
+	)
+	if len(open_openings) == 1:
+		job_applicant.job_title = open_openings[0]
 	job_applicant.applicant_name = emp_ref.full_name
 	job_applicant.email_id = emp_ref.email
 	job_applicant.phone_number = emp_ref.contact_no
@@ -120,6 +128,21 @@ def create_job_applicant(source_name: str, target_doc: str | Document | None = N
 	return job_applicant
 
 
+@frappe.whitelist(methods=["POST"])
+def reject_referral(source_name: str) -> Document:
+	emp_ref = frappe.get_doc("Employee Referral", source_name)
+	emp_ref.check_permission("write")
+
+	if emp_ref.docstatus != 1:
+		frappe.throw(_("Submit the Employee Referral before rejecting it."))
+	if emp_ref.status != "Pending":
+		frappe.throw(_("Only a Pending Employee Referral can be rejected."))
+
+	emp_ref.db_set("status", "Rejected")
+
+	return emp_ref
+
+
 @frappe.whitelist()
 def create_additional_salary(employee_referral: str) -> Document:
 	doc = frappe.get_doc("Employee Referral", employee_referral)
@@ -136,11 +159,11 @@ def create_additional_salary(employee_referral: str) -> Document:
 			frappe.DuplicateEntryError,
 		)
 
+	frappe.has_permission("Additional Salary", "create", throw=True)
 	additional_salary = frappe.new_doc("Additional Salary")
 	additional_salary.employee = doc.referrer
 	additional_salary.company = frappe.db.get_value("Employee", doc.referrer, "company")
 	additional_salary.overwrite_salary_structure_amount = 0
 	additional_salary.ref_doctype = doc.doctype
 	additional_salary.ref_docname = doc.name
-
 	return additional_salary

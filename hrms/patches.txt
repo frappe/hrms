@@ -84,3 +84,10 @@ hrms.patches.v16_0.restrict_employee_ctc
 hrms.patches.v16_0.set_appraisal_dates_from_cycle
 hrms.patches.v16_0.add_training_event_permission_for_ess
 hrms.patches.v16_0.set_ssa_component_amount_basis
+hrms.patches.v16_0.set_job_applicant_status
+hrms.patches.v16_0.show_status_in_job_applicant_list
+hrms.patches.v16_0.replace_status_hiring_pipeline_board
+hrms.patches.v16_0.set_interview_applicant_name
+hrms.patches.v16_0.add_default_interview_types
+hrms.patches.v16_0.add_hiring_email_templates
+hrms.patches.v16_0.set_job_offer_accepted_on

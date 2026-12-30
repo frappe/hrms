@@ -3,11 +3,12 @@
 
 import datetime
 import os
+from unittest.mock import patch
 
 import frappe
 from frappe import _
 from frappe.permissions import add_user_permission
-from frappe.utils import add_days, get_datetime, get_time, getdate, now_datetime, nowtime
+from frappe.utils import add_days, flt, get_datetime, get_time, getdate, now_datetime, nowtime
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
@@ -16,6 +17,7 @@ from hrms.hr.doctype.interview.interview import (
 	create_interview_feedback,
 	get_feedback,
 	get_skill_wise_average_rating,
+	stars_from_rating,
 	update_job_applicant_status,
 )
 from hrms.hr.doctype.job_applicant.job_applicant import get_interview_details
@@ -72,6 +74,64 @@ class TestInterview(HRMSTestSuite):
 		interview.reschedule_interview(interview.scheduled_on, from_time="10:00:00", to_time="11:00:00")
 
 		self.assertFalse(frappe.db.exists("Email Queue", {"reference_name": interview.name}))
+
+	def test_reschedule_without_outgoing_email_account(self):
+		job_applicant = create_job_applicant()
+		interview = create_interview_and_dependencies(
+			job_applicant.name,
+			scheduled_on=add_days(getdate(), -4),
+			from_time="10:00:00",
+			to_time="11:00:00",
+		)
+
+		with patch("hrms.hr.doctype.interview.interview.can_send_email", return_value=False):
+			result = interview.reschedule_interview(
+				add_days(getdate(interview.scheduled_on), 2), from_time="11:00:00", to_time="12:00:00"
+			)
+
+		self.assertEqual(result, {"rescheduled": True, "email_sent": False})
+		interview.reload()
+		self.assertEqual(get_time(interview.from_time), get_time("11:00:00"))
+
+	def test_end_time_must_be_after_start_time(self):
+		job_applicant = create_job_applicant()
+		interview = create_interview_and_dependencies(
+			job_applicant.name,
+			scheduled_on=add_days(getdate(), 2),
+			from_time="10:00:00",
+			to_time="11:00:00",
+		)
+
+		for from_time, to_time in (("15:00:00", "14:45:00"), ("15:00:00", "15:00:00")):
+			with self.assertRaises(frappe.ValidationError):
+				interview.reschedule_interview(interview.scheduled_on, from_time, to_time)
+
+			interview.reload()
+			interview.from_time, interview.to_time = from_time, to_time
+			with self.assertRaises(frappe.ValidationError):
+				interview.save()
+			interview.reload()
+
+		self.assertEqual(get_time(interview.from_time), get_time("10:00:00"))
+
+	def test_interviewers_are_required(self):
+		job_applicant = create_job_applicant()
+		interview = create_interview_and_dependencies(job_applicant.name, save=False)
+		interview.interview_details = []
+		self.assertRaises(frappe.ValidationError, interview.save)
+
+	def test_feedback_total_score_is_rounded(self):
+		from hrms.hr.doctype.interview_feedback.test_interview_feedback import create_interview_feedback
+
+		job_applicant = create_job_applicant()
+		interview = create_interview_and_dependencies(job_applicant.name)
+		create_interview_feedback(
+			interview.name,
+			"test_interviewer1@example.com",
+			[{"skill": "Python", "rating": 0.77}, {"skill": "JS", "rating": 0.77}],
+		)
+		self.assertEqual(get_feedback(interview.name)[0].total_score, 3.9)
+		self.assertIn(get_feedback(interview.name)[0].result, ("Cleared", "Rejected"))
 
 	def test_notification_for_scheduling(self):
 		from hrms.hr.doctype.interview.interview import send_interview_reminder
@@ -134,19 +194,23 @@ class TestInterview(HRMSTestSuite):
 		over = now - datetime.timedelta(hours=3)
 		later = now + datetime.timedelta(hours=3)
 
-		def make(start):
+		def make(start, label):
 			end = min(
 				start + datetime.timedelta(minutes=5),
 				datetime.datetime.combine(start, datetime.time(23, 59, 59)),
 			)
 			return create_interview_and_dependencies(
-				create_job_applicant().name,
+				create_job_applicant(email_id=f"reminder_{label}@example.com").name,
 				scheduled_on=start.date(),
 				from_time=start.time().replace(microsecond=0),
 				to_time=end.time().replace(microsecond=0),
 			)
 
-		due_interview, over_interview, later_interview = make(due), make(over), make(later)
+		due_interview, over_interview, later_interview = (
+			make(due, "due"),
+			make(over, "over"),
+			make(later, "later"),
+		)
 		send_interview_reminder()
 
 		self.assertEqual(frappe.db.get_value("Interview", due_interview.name, "reminded"), 1)
@@ -196,12 +260,18 @@ class TestInterview(HRMSTestSuite):
 	def test_overlap_warning(self):
 		scheduled_on = add_days(getdate(), 5)
 		first = create_interview_and_dependencies(
-			create_job_applicant().name, scheduled_on=scheduled_on, from_time="10:00:00", to_time="11:00:00"
+			create_job_applicant(email_id="overlap_first@example.com").name,
+			scheduled_on=scheduled_on,
+			from_time="10:00:00",
+			to_time="11:00:00",
 		)
 
 		frappe.clear_messages()
 		second = create_interview_and_dependencies(
-			create_job_applicant().name, scheduled_on=scheduled_on, from_time="10:30:00", to_time="11:30:00"
+			create_job_applicant(email_id="overlap_second@example.com").name,
+			scheduled_on=scheduled_on,
+			from_time="10:30:00",
+			to_time="11:30:00",
 		)
 		self.assertTrue(second.name)
 		self.assertIn(first.name, str(frappe.get_message_log()))
@@ -325,17 +395,14 @@ class TestInterview(HRMSTestSuite):
 		interview = create_interview_and_dependencies(job_applicant.name)
 
 		details = get_interview_details(job_applicant.name)
-		self.assertEqual(details.get("stars"), 5)
-		self.assertEqual(
-			details.get("interviews").get(interview.name),
-			{
-				"name": interview.name,
-				"interview_type": interview.interview_type,
-				"scheduled_on": interview.scheduled_on,
-				"average_rating": interview.average_rating * 5,
-				"status": "Pending",
-			},
-		)
+		self.assertEqual(len(details), 1)
+		detail = details[0]
+		self.assertEqual(detail.name, interview.name)
+		self.assertEqual(detail.interview_type, interview.interview_type)
+		self.assertEqual(detail.scheduled_on, interview.scheduled_on)
+		self.assertEqual(detail.status, "Pending")
+		self.assertEqual(detail.average_rating, 0)
+		self.assertFalse(detail.is_not_cleared)
 
 	def test_skill_wise_average_rating(self):
 		from hrms.hr.doctype.interview_feedback.test_interview_feedback import create_interview_feedback
@@ -389,7 +456,8 @@ class TestInterview(HRMSTestSuite):
 				"added_on": get_datetime(feedback_1.modified),
 				"user": feedback_1.interviewer,
 				"feedback": feedback_1.feedback,
-				"total_score": feedback_1.average_rating * 5,
+				"result": feedback_1.result,
+				"total_score": stars_from_rating(feedback_1.average_rating),
 				"reviewer_name": frappe.db.get_value("User", feedback_1.interviewer, "full_name"),
 				"reviewer_designation": None,
 			},
@@ -398,7 +466,8 @@ class TestInterview(HRMSTestSuite):
 				"added_on": get_datetime(feedback_2.modified),
 				"user": feedback_2.interviewer,
 				"feedback": feedback_2.feedback,
-				"total_score": feedback_2.average_rating * 5,
+				"result": feedback_2.result,
+				"total_score": stars_from_rating(feedback_2.average_rating),
 				"reviewer_name": "Test",
 				"reviewer_designation": "Engineer",
 			},
@@ -423,10 +492,75 @@ class TestInterview(HRMSTestSuite):
 		job_applicant = create_job_applicant()
 		create_interview_and_dependencies(job_applicant.name, status="Cleared")
 
-		update_job_applicant_status(job_applicant=job_applicant.name, status="Accepted")
+		update_job_applicant_status(job_applicant=job_applicant.name, status="Rejected")
 		job_applicant.reload()
 
-		self.assertEqual(job_applicant.status, "Accepted")
+		self.assertEqual(job_applicant.status, "Rejected")
+
+	def test_submitting_a_cleared_result_leaves_the_applicant_alone(self):
+		self.assert_submit_leaves_the_applicant_alone("Cleared")
+
+	def test_submitting_a_rejected_result_leaves_the_applicant_alone(self):
+		# the form asks for the reject reason; a submit from elsewhere must not offer a reasonless reject
+		self.assert_submit_leaves_the_applicant_alone("Rejected")
+
+	def assert_submit_leaves_the_applicant_alone(self, status):
+		job_applicant = create_job_applicant(email_id=f"submit_{status.lower()}@example.com")
+		interview = create_interview_and_dependencies(job_applicant.name, status=status)
+		interview.reload()
+		frappe.clear_messages()
+		interview.submit()
+		self.assertFalse(frappe.local.message_log)
+		self.assertEqual(frappe.db.get_value("Job Applicant", job_applicant.name, "status"), "Interviewing")
+
+	def test_duplicate_interview_check_includes_drafts(self):
+		job_applicant = create_job_applicant()
+		# fixed times: before 10am frappe reads a saved Time back as "1:23" and sees "01:23" as a change
+		first = create_interview_and_dependencies(
+			job_applicant.name, from_time="10:00:00", to_time="11:00:00"
+		)
+		self.assertEqual(first.docstatus, 0)
+
+		first.save()
+
+		second = frappe.new_doc("Interview")
+		second.update(
+			{
+				"interview_type": first.interview_type,
+				"job_applicant": job_applicant.name,
+				"scheduled_on": first.scheduled_on,
+				"from_time": first.from_time,
+				"to_time": first.to_time,
+			}
+		)
+		for row in first.interview_details:
+			second.append("interview_details", {"interviewer": row.interviewer})
+		self.assertRaises(frappe.ValidationError, second.save)
+
+		first.db_set("status", "Cancelled")
+		second.save()
+		self.assertTrue(second.name)
+
+	def test_cancelling_a_duplicate_unblocks_both(self):
+		job_applicant = create_job_applicant()
+		# fixed times: before 10am frappe reads a saved Time back as "1:23" and sees "01:23" as a change
+		first = create_interview_and_dependencies(
+			job_applicant.name, from_time="10:00:00", to_time="11:00:00"
+		)
+		first.save()
+
+		# a double click can book the same round twice
+		duplicate = frappe.copy_doc(first)
+		duplicate.flags.ignore_validate = True
+		duplicate.insert()
+		self.assertRaises(frappe.ValidationError, first.save)
+
+		duplicate.reload()
+		duplicate.status = "Cancelled"
+		duplicate.save()
+
+		first.reload()
+		first.save()
 
 	def test_status_on_discard(self):
 		job_applicant = create_job_applicant()
@@ -440,12 +574,12 @@ class TestInterview(HRMSTestSuite):
 	def test_update_job_applicant_status_invalid_input(self):
 		# Ensure passing empty or non-existent job applicant string does not raise AttributeError
 		try:
-			update_job_applicant_status("Accepted", "")
+			update_job_applicant_status("Rejected", "")
 		except AttributeError:
 			self.fail("update_job_applicant_status raised AttributeError on empty job applicant string")
 
 		try:
-			update_job_applicant_status("Accepted", "NON_EXISTENT_JOB_APPLICANT")
+			update_job_applicant_status("Rejected", "NON_EXISTENT_JOB_APPLICANT")
 		except AttributeError:
 			self.fail("update_job_applicant_status raised AttributeError on invalid job applicant ID")
 

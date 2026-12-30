@@ -1,138 +1,115 @@
 $(() => {
-	const query_params = frappe.utils.get_query_params();
-	update_ui_with_filters();
+	const form = document.getElementById("careers-filters");
+	if (!form) return;
 
-	$(".desktop-filters").change(function () {
-		update_params(get_new_params(".desktop-filters"));
-	});
-
-	$("#apply-filters").on("click", function () {
-		update_params(get_new_params(".mobile-filters"));
-	});
-
-	$("[name=clear-filters]").on("click", function () {
-		update_params();
-	});
-
-	$("#filter").click(function () {
-		scroll_up_and_execute(() => {
-			$("#filters-drawer").css("bottom", 0);
-			$("#overlay").show();
-			$("html, body").css({
-				overflow: "hidden",
-				height: "100%",
-			});
-		});
-	});
-
-	$("[name=close-filters-drawer").click(function () {
-		$("#filters-drawer").css("bottom", "-80vh");
-		$("#overlay").hide();
-		$("html, body").css({
-			overflow: "auto",
-			height: "auto",
-		});
-	});
-
-	$("#search-box").bind("search", function () {
-		update_params(get_new_params(".desktop-filters"));
-	});
-
-	$("#search-box").keyup(function (e) {
-		if (e.keyCode == 13) {
-			$(this).trigger("search");
+	form.addEventListener("formdata", (e) => {
+		for (const [key, value] of [...e.formData]) {
+			if (!value) e.formData.delete(key);
 		}
 	});
 
-	$("#sort").on("click", function () {
-		const filters = $(".desktop-filters").serialize();
-		query_params.sort === "asc"
-			? update_params(filters)
-			: update_params(filters + "&sort=asc");
-	});
+	form.querySelectorAll("select").forEach((select) =>
+		select.addEventListener("change", () => form.requestSubmit()),
+	);
 
-	$("[name=card]").on("click", function () {
-		window.location.href = this.id;
-	});
+	const search_box = form.querySelector("#search-box");
+	search_box.addEventListener("search", () => form.requestSubmit());
 
-	$("[name=pagination]").on("click", function () {
-		const filters = $(".desktop-filters").serialize();
-		update_params(filters + "&page=" + this.id);
-	});
+	// the roles follow the search box once the visitor pauses typing
+	let search_request;
+	const search_on_pause = frappe.utils.debounce(show_search_results, 300);
+	search_box.addEventListener("input", search_on_pause);
+	form.addEventListener("submit", () => search_on_pause.cancel());
 
-	$("#previous").on("click", function () {
-		const new_page = (Number(query_params?.page) || 1) - 1;
-		const filters = $(".desktop-filters").serialize();
-		update_params(filters + "&page=" + new_page);
-	});
-
-	$("#next").on("click", function () {
-		const new_page = (Number(query_params?.page) || 1) + 1;
-		const filters = $(".desktop-filters").serialize();
-		update_params(filters + "&page=" + new_page);
-	});
-
-	function update_ui_with_filters() {
-		const allowed_filters = Object.keys(
-			JSON.parse($("#data").data("filters").replace(/'/g, '"')),
-		);
-
-		for (const filter in query_params) {
-			if (filter === "query") $("#search-box").val(query_params["query"]);
-			else if (filter === "page") disable_inapplicable_pagination_buttons();
-			else if (allowed_filters.includes(filter)) {
-				if (typeof query_params[filter] === "string") {
-					$("#desktop-" + $.escapeSelector(query_params[filter])).prop("checked", true);
-					$("#mobile-" + $.escapeSelector(query_params[filter])).prop("checked", true);
-				} else
-					for (const d of query_params[filter]) {
-						$("#desktop-" + $.escapeSelector(d)).prop("checked", true);
-						$("#mobile-" + $.escapeSelector(d)).prop("checked", true);
-					}
-			} else continue;
-		}
+	// phones keep the native picker
+	if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+		form.querySelectorAll("select").forEach(show_as_dropdown);
 	}
 
-	function disable_inapplicable_pagination_buttons() {
-		const no_of_pages = JSON.parse($("#data").data("no-of-pages"));
-		const page_no = Number(query_params["page"]);
-		if (page_no === no_of_pages) {
-			$("#next").prop("disabled", true);
-		} else if (page_no > no_of_pages || page_no <= 1) {
-			$("#previous").prop("disabled", true);
+	form.querySelector("#sort").addEventListener("click", () => {
+		const sort = form.querySelector("input[name=sort]");
+		sort.disabled = !sort.disabled;
+		form.requestSubmit();
+	});
+
+	set_view(document.documentElement.dataset.careersView || "cards");
+	form.querySelectorAll("[data-view]").forEach((button) =>
+		button.addEventListener("click", () => {
+			set_view(button.dataset.view);
+			try {
+				localStorage.setItem("careers-view", button.dataset.view);
+			} catch (e) {}
+		}),
+	);
+
+	// the server renders each button's page, so a bad ?page= in the link cannot throw them off.
+	// Listened to on the document: a search replaces the buttons.
+	document.addEventListener("click", (e) => {
+		const button = e.target.closest(".careers-pagination [data-page]");
+		if (button) go_to_page(button.dataset.page);
+	});
+
+	async function show_search_results() {
+		search_request?.abort();
+		search_request = new AbortController();
+		// no page: a new search starts from the first page
+		const params = new URLSearchParams(new FormData(form)).toString();
+		const url = params ? "/jobs?" + params : "/jobs";
+
+		let response, html;
+		try {
+			response = await fetch(url, { signal: search_request.signal });
+			html = await response.text();
+		} catch (e) {
+			return; // a newer search took over, or the network failed; Enter still works
 		}
+		const page = new DOMParser().parseFromString(html, "text/html");
+		const results = page.getElementById("careers-results");
+		if (!response.ok || !results) {
+			location.href = url;
+			return;
+		}
+
+		document.getElementById("careers-results").replaceWith(results);
+		form.querySelector("[name=clear-filters]")?.remove();
+		const clear_filters = page.querySelector("#careers-filters [name=clear-filters]");
+		if (clear_filters) form.querySelector(".careers-views").before(clear_filters);
+		history.replaceState(null, "", url);
 	}
 
-	function get_new_params(filter_group) {
-		return "sort" in query_params
-			? $(filter_group).serialize() + "&" + $.param({ sort: query_params["sort"] })
-			: $(filter_group).serialize();
+	function show_as_dropdown(select) {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "careers-control";
+		button.textContent = select.selectedOptions[0].label;
+		select.hidden = true;
+		select.after(button);
+
+		new frappe.ui.Dropdown({
+			trigger: button,
+			options: [...select.options].map((option) => ({
+				label: option.label,
+				selected: option.selected,
+				onclick: () => {
+					select.value = option.value;
+					form.requestSubmit();
+				},
+			})),
+		});
+	}
+
+	function set_view(view) {
+		document.documentElement.dataset.careersView = view;
+		form.querySelectorAll("[data-view]").forEach((button) => {
+			const active = button.dataset.view === view;
+			button.dataset.state = active ? "active" : "inactive";
+			button.setAttribute("aria-checked", active);
+		});
+	}
+
+	function go_to_page(page) {
+		const params = new URLSearchParams(location.search);
+		params.set("page", page);
+		location.href = "/jobs?" + params.toString();
 	}
 });
-
-function update_params(params = "") {
-	if ($("#filters-drawer").css("bottom") != "0px")
-		return scroll_up_and_execute(() => (window.location.href = "/jobs?" + params));
-
-	$("#filters-drawer").css("bottom", "-80vh");
-	$("#filters-drawer").on("transitionend webkitTransitionEnd oTransitionEnd", () =>
-		scroll_up_and_execute(() => (window.location.href = "/jobs?" + params)),
-	);
-}
-
-function scroll_up_and_execute(callback) {
-	if (window.scrollY === 0) return callback();
-
-	function execute_after_scrolling_up() {
-		if (window.scrollY === 0) {
-			callback();
-			window.removeEventListener("scroll", execute_after_scrolling_up);
-		}
-	}
-
-	window.scroll({
-		top: 0,
-		behavior: "smooth",
-	});
-	window.addEventListener("scroll", execute_after_scrolling_up);
-}
