@@ -222,6 +222,7 @@
   },
   {
    "depends_on": "allow_encashment",
+   "description": "The total number of leaves that can be encashed from one Leave Allocation, across all Leave Encashments",
    "fieldname": "max_encashable_leaves",
    "fieldtype": "Int",
    "label": "Maximum Encashable Leaves",
@@ -265,7 +266,7 @@
  "icon": "tag",
  "idx": 1,
  "links": [],
- "modified": "2026-10-05 15:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Type",
