@@ -41,6 +41,7 @@ from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 )
 from hrms.hr.doctype.leave_type.test_leave_type import create_leave_type
 from hrms.payroll.doctype.salary_slip.test_salary_slip import (
+	make_employee_salary_slip,
 	make_holiday_list,
 	make_leave_application,
 )
@@ -1900,6 +1901,37 @@ class TestLeaveApplication(HRMSTestSuite):
 
 		self.assertIn(leave_applications[employee], event_names)
 		self.assertNotIn(leave_applications[other_employee], event_names)
+
+	@assign_holiday_list("Holiday List w/o Weekly Offs", "_Test Company")
+	def test_partially_paid_leave_after_payroll(self):
+		month_start = get_first_day(getdate())
+		employee = make_employee(
+			"test_ppl_after_payroll@example.com", "_Test Company", date_of_joining=get_year_start(month_start)
+		)
+		leave_type = create_leave_type(
+			leave_type_name="Test Partially Paid Leave", is_ppl=1, fraction_of_daily_salary_per_leave=0.5
+		).name
+		make_allocation_record(
+			employee, leave_type, get_year_start(month_start), get_year_ending(month_start)
+		)
+		leave_application = make_leave_application(
+			employee, add_days(month_start, 9), add_days(month_start, 11), leave_type
+		)
+		salary_slip = make_employee_salary_slip(employee, "Monthly", posting_date=month_start)
+		frappe.get_doc("Salary Slip", salary_slip.name).submit()
+
+		self.assertRaisesRegex(
+			frappe.ValidationError, "Cancel the Salary Slip first", leave_application.cancel
+		)
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"Salary already processed",
+			make_leave_application,
+			employee,
+			add_days(month_start, 14),
+			add_days(month_start, 14),
+			leave_type,
+		)
 
 
 def create_carry_forwarded_allocation(employee, leave_type, date=None):
