@@ -162,10 +162,7 @@ class TestLeaveEncashment(FrappeTestCase):
 		)
 		self.assertEqual(additional_salary_amount, leave_encashment.encashment_amount)
 
-<<<<<<< HEAD
 	@set_holiday_list("_Test Leave Encashment", "_Test Company")
-=======
-	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
 	def test_max_encashable_leaves_applies_to_whole_allocation(self):
 		frappe.db.set_value(
 			"Leave Type",
@@ -185,8 +182,7 @@ class TestLeaveEncashment(FrappeTestCase):
 		self.assertEqual(second_encashment.leave_balance, 7)
 		self.assertEqual(second_encashment.actual_encashable_days, 0)
 
-	@assign_holiday_list("_Test Leave Encashment", "_Test Company")
->>>>>>> 2154657 (fix: apply max encashable leaves to the whole leave allocation)
+	@set_holiday_list("_Test Leave Encashment", "_Test Company")
 	def test_max_encashable_leaves_and_non_encashable_leaves_setting(self):
 		frappe.db.set_value(
 			"Leave Type",
