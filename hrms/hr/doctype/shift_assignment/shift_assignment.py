@@ -56,9 +56,8 @@ class ShiftAssignment(Document):
 		joining_date = frappe.db.get_value("Employee", self.employee, "date_of_joining")
 		if joining_date and getdate(self.start_date) < joining_date:
 			frappe.throw(
-				_("Start Date {0} cannot be before employee {1}'s Date of Joining: {2}").format(
+				_("Start Date {0} cannot be before the employee's Date of Joining ({1}).").format(
 					frappe.bold(format_date(self.start_date)),
-					frappe.bold(self.employee),
 					frappe.bold(format_date(joining_date)),
 				),
 				title=_("Invalid Dates"),
@@ -68,10 +67,14 @@ class ShiftAssignment(Document):
 		relieving_date = frappe.db.get_value("Employee", self.employee, "relieving_date")
 		last_date = self.end_date or self.start_date
 		if relieving_date and getdate(last_date) > relieving_date:
+			if self.end_date:
+				message = _("End Date {0} cannot be after the employee's Relieving Date ({1}).")
+			else:
+				message = _("Start Date {0} cannot be after the employee's Relieving Date ({1}).")
+
 			frappe.throw(
-				_("Shift Assignment until {0} cannot go past employee {1}'s Relieving Date: {2}").format(
+				message.format(
 					frappe.bold(format_date(last_date)),
-					frappe.bold(self.employee),
 					frappe.bold(format_date(relieving_date)),
 				),
 				title=_("Invalid Dates"),
