@@ -257,7 +257,6 @@ class TestShiftAssignment(FrappeTestCase):
 		active_employee = make_employee("test_active_shift_assignment@example.com", company="_Test Company")
 		ongoing_employee = make_employee("test_ongoing_shift_assignment@example.com", company="_Test Company")
 
-<<<<<<< HEAD
 		expired_assignment = make_shift_assignment(
 			shift_type.name,
 			expired_employee,
@@ -281,10 +280,6 @@ class TestShiftAssignment(FrappeTestCase):
 		self.assertEqual(expired_assignment.status, "Inactive")
 		self.assertEqual(active_assignment.status, "Active")
 		self.assertEqual(ongoing_assignment.status, "Active")
-=======
-		shift = get_employee_shift(employee, get_datetime(f"{add_days(today, -5)} 10:00:00"))
-		self.assertEqual(shift.shift_type.name, shift_type.name)
-		self.assertFalse(get_employee_shift(employee, get_datetime(f"{add_days(today, -1)} 10:00:00")))
 
 	def test_dates_outside_employment_period(self):
 		shift = setup_shift_type(shift_type="Employment Period Shift").name
@@ -330,4 +325,3 @@ class TestShiftAssignment(FrappeTestCase):
 		assignment.status = "Inactive"
 		assignment.save()
 		self.assertEqual(assignment.status, "Inactive")
->>>>>>> 05e0690 (fix(shift assignment): check dates against joining and relieving dates)
