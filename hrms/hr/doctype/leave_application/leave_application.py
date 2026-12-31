@@ -160,6 +160,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		self.reload()
 
 	def before_cancel(self):
+		self.validate_cancel_after_payroll()
 		self.status = "Cancelled"
 		# refresh in case the employee's email changed since this was last saved
 		self.employee_email = get_employee_email(self.employee)
@@ -448,13 +449,41 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		return leaves[0] if leaves else None
 
 	def validate_salary_processed_days(self):
-		if not frappe.db.get_value("Leave Type", self.leave_type, "is_lwp"):
+		salary_slip = self.get_submitted_salary_slip()
+		if salary_slip:
+			frappe.throw(
+				_(
+					"Salary already processed for period between {0} and {1}, Leave application period cannot be between this date range."
+				).format(formatdate(salary_slip.start_date), formatdate(salary_slip.end_date))
+			)
+
+	def validate_cancel_after_payroll(self):
+		if self.status != "Approved":
 			return
 
+		salary_slip = self.get_submitted_salary_slip()
+		if salary_slip:
+			frappe.throw(
+				_(
+					"Salary Slip {0} for {1} to {2} is already submitted and uses this leave. Cancel the Salary Slip first."
+				).format(
+					get_link_to_form("Salary Slip", salary_slip.name),
+					formatdate(salary_slip.start_date),
+					formatdate(salary_slip.end_date),
+				),
+				title=_("Salary Already Processed"),
+			)
+
+	def get_submitted_salary_slip(self):
+		"""Return the latest submitted Salary Slip over the leave dates, if the leave type reduces pay."""
+		is_lwp, is_ppl = frappe.db.get_value("Leave Type", self.leave_type, ["is_lwp", "is_ppl"])
+		if not (is_lwp or is_ppl):
+			return None
+
 		SalarySlip = frappe.qb.DocType("Salary Slip")
-		last_processed_pay_slip = (
+		salary_slips = (
 			frappe.qb.from_(SalarySlip)
-			.select(SalarySlip.start_date, SalarySlip.end_date)
+			.select(SalarySlip.name, SalarySlip.start_date, SalarySlip.end_date)
 			.where(
 				(SalarySlip.docstatus == 1)
 				& (SalarySlip.employee == self.employee)
@@ -463,14 +492,9 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			)
 			.orderby(SalarySlip.creation, order=Order.desc)
 			.limit(1)
-		).run()
+		).run(as_dict=True)
 
-		if last_processed_pay_slip:
-			frappe.throw(
-				_(
-					"Salary already processed for period between {0} and {1}, Leave application period cannot be between this date range."
-				).format(formatdate(last_processed_pay_slip[0][0]), formatdate(last_processed_pay_slip[0][1]))
-			)
+		return salary_slips[0] if salary_slips else None
 
 	def show_block_day_warning(self):
 		block_dates = get_applicable_block_dates(
