@@ -91,6 +91,7 @@ const ACTION_HANDLERS = {
 				return [
 					{
 						label: __("Mark Done"),
+						toggles_done: true,
 						onclick: () => list.call("complete_activity", { row: row.name }),
 					},
 				];
@@ -99,6 +100,7 @@ const ACTION_HANDLERS = {
 					{
 						label: __("Undo"),
 						variant: "subtle",
+						toggles_done: true,
 						onclick: () => list.call("reopen_activity", { row: row.name }),
 					},
 				];
@@ -137,7 +139,7 @@ function open_action(doctype, name, tab) {
 function open_user_dialog(list) {
 	const frm = list.frm;
 	const dialog = new frappe.ui.Dialog({
-		title: __("Create User Login"),
+		title: __("Create a login for {0}", [frappe.utils.escape_html(frm.doc.employee_name)]),
 		static: true,
 		fields: [
 			{
@@ -158,13 +160,13 @@ function open_user_dialog(list) {
 			},
 			{
 				fieldname: "create_user_for",
-				label: __("Create User For"),
+				label: __("Log in with"),
 				fieldtype: "Select",
 				options: ["Company Email", "Personal Email"],
 				default: "Company Email",
 			},
 		],
-		primary_action_label: __("Create User Login"),
+		primary_action_label: __("Create login"),
 		primary_action: async (values) => {
 			const cancel_btn = dialog.get_secondary_btn().prop("disabled", true);
 			let outcome;
@@ -183,6 +185,26 @@ function open_user_dialog(list) {
 		secondary_action_label: __("Cancel"),
 		secondary_action: () => dialog.hide(),
 	});
+	if (frm.doc.__onload?.can_send_email === false) {
+		frappe.ui
+			.alert({
+				title: __("Email isn't set up"),
+				description: __(
+					"{0} won't get their invite. Add an outgoing email account first, then create the login.",
+					[frm.doc.employee_name],
+				),
+				theme: "yellow",
+				primary_action: {
+					label: __("Set up email"),
+					onclick: () => {
+						dialog.hide();
+						frappe.new_doc("Email Account");
+					},
+				},
+				css_class: "mb-4",
+			})
+			.prependTo(dialog.body);
+	}
 	dialog.show();
 }
 
