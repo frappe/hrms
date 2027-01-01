@@ -918,21 +918,15 @@ class TestSalarySlip(HRMSTestSuite):
 			"Test Slip Period No Off", year_start, year_end, add_weekly_offs=False
 		)
 		create_holiday_list_assignment("Employee", emp_id, sunday_off_list, from_date=year_start)
-		create_holiday_list_assignment("Employee", emp_id, no_off_list, from_date=getdate())
+		mid_month = add_days(get_first_day(getdate()), 14)
+		create_holiday_list_assignment("Employee", emp_id, no_off_list, from_date=mid_month)
 
 		ss = make_employee_salary_slip(emp_id, "Monthly", "Test Salary Slip Holiday List Assigned Period")
 
-		# holidays before today come from the Sunday off list, none after the assignment changes
-		sundays_before_today = len(
-			[
-				d
-				for d in range(date_diff(getdate(), get_first_day(getdate())))
-				if add_days(get_first_day(getdate()), d).weekday() == 6
-			]
-		)
-		days_in_month = get_no_of_days()[0]
-		self.assertEqual(ss.total_working_days, days_in_month - sundays_before_today)
-		self.assertEqual(ss.payment_days, days_in_month - sundays_before_today)
+		# the first two weeks use the Sunday off list, none after the assignment changes
+		working_days = get_no_of_days()[0] - 2
+		self.assertEqual(ss.total_working_days, working_days)
+		self.assertEqual(ss.payment_days, working_days)
 
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings", {"include_holidays_in_total_working_days": 0, "payroll_based_on": "Leave"}

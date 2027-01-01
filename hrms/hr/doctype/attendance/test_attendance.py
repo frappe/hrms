@@ -4,6 +4,7 @@
 from datetime import datetime
 
 import frappe
+from frappe.tests.classes.context_managers import freeze_time
 from frappe.utils import (
 	add_days,
 	add_months,
@@ -149,6 +150,7 @@ class TestAttendance(HRMSTestSuite):
 		)
 		self.assertEqual(attendance, fetch_attendance)
 
+	@freeze_time(f"{getdate().year}-06-10")
 	def test_unmarked_days(self):
 		first_sunday = get_first_sunday(self.holiday_list, for_date=get_last_day(add_months(getdate(), -1)))
 		attendance_date = add_days(first_sunday, 1)
@@ -174,6 +176,7 @@ class TestAttendance(HRMSTestSuite):
 		# holiday considered in unmarked days
 		self.assertIn(first_sunday, unmarked_days)
 
+	@freeze_time(f"{getdate().year}-06-10")
 	@assign_holiday_list("Salary Slip Test Holiday List", "_Test Company")
 	def test_unmarked_days_excluding_holidays(self):
 		first_sunday = get_first_sunday(self.holiday_list, for_date=get_last_day(add_months(getdate(), -1)))
@@ -221,6 +224,7 @@ class TestAttendance(HRMSTestSuite):
 		self.assertNotIn(sunday_in_holiday_list_1, unmarked_days)
 		self.assertNotIn(sunday_in_holiday_list_2, unmarked_days)
 
+	@freeze_time(f"{getdate().year}-06-10")
 	def test_unmarked_days_as_per_joining_and_relieving_dates(self):
 		first_sunday = get_first_sunday(self.holiday_list, for_date=get_last_day(add_months(getdate(), -1)))
 		date = add_days(first_sunday, 1)
