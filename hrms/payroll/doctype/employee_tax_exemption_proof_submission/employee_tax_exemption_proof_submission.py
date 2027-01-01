@@ -5,6 +5,7 @@
 from frappe.model.document import Document
 from frappe.utils import flt
 
+import hrms
 from hrms.hr.utils import (
 	calculate_hra_exemption_for_period,
 	get_total_exemption_amount,
@@ -66,7 +67,8 @@ class EmployeeTaxExemptionProofSubmission(Document):
 	def calculate_hra_exemption(self):
 		self.monthly_hra_exemption, self.monthly_house_rent, self.total_eligible_hra_exemption = 0, 0, 0
 		if self.get("house_rent_payment_amount"):
-			hra_exemption = calculate_hra_exemption_for_period(self)
+			with hrms.use_company_region(self.company):
+				hra_exemption = calculate_hra_exemption_for_period(self)
 			if hra_exemption:
 				self.exemption_amount += hra_exemption["total_eligible_hra_exemption"]
 				self.exemption_amount = flt(self.exemption_amount, self.precision("exemption_amount"))

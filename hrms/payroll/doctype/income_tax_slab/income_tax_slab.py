@@ -11,6 +11,7 @@ from frappe.utils import cstr, flt, get_first_day, get_last_day, getdate
 
 import erpnext
 
+import hrms
 from hrms.hr.utils import calculate_tax_with_marginal_relief
 
 
@@ -74,14 +75,15 @@ def calculate_tax_by_tax_slab(annual_taxable_earning, tax_slab, eval_globals=Non
 		annual_taxable_earning, tax_slab, eval_globals, eval_locals
 	)
 
-	if tax_with_marginal_relief := calculate_tax_with_marginal_relief(
-		tax_slab, tax_amount, annual_taxable_earning
-	):
-		tax_amount = tax_with_marginal_relief
+	with hrms.use_company_region(tax_slab.company):
+		if tax_with_marginal_relief := calculate_tax_with_marginal_relief(
+			tax_slab, tax_amount, annual_taxable_earning
+		):
+			tax_amount = tax_with_marginal_relief
 
-	tax_amount, surcharge = apply_surcharge_with_marginal_relief(
-		tax_amount, annual_taxable_earning, tax_slab, eval_globals, eval_locals
-	)
+		tax_amount, surcharge = apply_surcharge_with_marginal_relief(
+			tax_amount, annual_taxable_earning, tax_slab, eval_globals, eval_locals
+		)
 
 	tax_amount, other_taxes = calculate_other_charges(tax_amount, annual_taxable_earning, tax_slab)
 	return tax_amount, surcharge + other_taxes

@@ -519,7 +519,8 @@ class SalaryStructureAssignment(Document):
 		)
 
 		# last, so the hook can read every abbr resolved above
-		self.apply_regional_ctc_components(rows_by_type, data)
+		with hrms.use_company_region(self.company):
+			self.apply_regional_ctc_components(rows_by_type, data)
 
 		return data, rows_by_type
 

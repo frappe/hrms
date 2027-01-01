@@ -1,5 +1,6 @@
 import functools
 import inspect
+from contextlib import contextmanager
 
 import frappe
 
@@ -28,6 +29,26 @@ def get_region(company=None):
 		return frappe.get_cached_value("Company", company, "country")
 
 	return frappe.flags.country or frappe.get_system_settings("country")
+
+
+@contextmanager
+def use_company_region(company: str | None):
+	"""Resolve regional overrides from the company's country inside this block.
+
+	Without it, overrides follow System Settings > Country, so on a site with
+	companies in more than one country, only one country gets its regional logic.
+	Does nothing if `company` is not set.
+	"""
+	if not company:
+		yield
+		return
+
+	previous = frappe.local.flags.company
+	frappe.local.flags.company = company
+	try:
+		yield
+	finally:
+		frappe.local.flags.company = previous
 
 
 def allow_regional(fn):
