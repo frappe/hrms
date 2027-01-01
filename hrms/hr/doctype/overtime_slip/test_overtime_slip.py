@@ -291,6 +291,47 @@ class TestOvertimeSlip(HRMSTestSuite):
 		slip = make_slip(reference_document=own_attendance).insert()
 		self.assertEqual(slip.total_overtime_duration, 2)
 
+	def test_overtime_for_multiple_shifts_on_same_day(self):
+		make_earning_salary_component(setup=True, company_list=["_Test Company"])
+		employee = make_employee("test_overtime_slip_shifts@example.com", company="_Test Company")
+		overtime_type = create_overtime_type(overtime_calculation_method="Fixed Hourly Rate")
+		date = get_first_day(getdate())
+
+		for shift, start_time, end_time in (
+			("_Test Overtime Morning Shift", "06:00:00", "10:00:00"),
+			("_Test Overtime Evening Shift", "14:00:00", "18:00:00"),
+		):
+			setup_shift_type(shift_type=shift, start_time=start_time, end_time=end_time)
+			attendance = mark_attendance(employee, date, "Present", shift=shift)
+			frappe.db.set_value(
+				"Attendance",
+				attendance,
+				{
+					"overtime_type": overtime_type.name,
+					"actual_overtime_duration": 1,
+					"standard_working_hours": 4,
+				},
+			)
+
+		slip = create_overtime_slip(employee)
+		self.assertEqual(len(slip.overtime_details), 2)
+		self.assertEqual(slip.total_overtime_duration, 2)
+
+		# the same attendance, or a row without attendance, still cannot repeat the date
+		for reference_document in (attendance, None):
+			slip.reload()
+			slip.append(
+				"overtime_details",
+				{
+					"date": date,
+					"overtime_type": overtime_type.name,
+					"overtime_duration": 1,
+					"standard_working_hours": 4,
+					"reference_document": reference_document,
+				},
+			)
+			self.assertRaises(frappe.ValidationError, slip.save)
+
 
 def create_overtime_slip(employee):
 	date = getdate()
