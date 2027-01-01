@@ -5,7 +5,8 @@ import json
 import os
 
 import frappe
-from frappe.utils import get_last_day, nowdate
+from frappe.tests.classes.context_managers import freeze_time
+from frappe.utils import get_last_day, getdate, nowdate
 
 from hrms.payroll.doctype.employee_benefit_claim.test_employee_benefit_claim import (
 	make_benefit_ledger_entries,
@@ -16,6 +17,7 @@ from hrms.tests.utils import HRMSTestSuite
 
 
 class TestEmployeeBenefitLedger(HRMSTestSuite):
+	@freeze_time(f"{getdate().year}-06-10")
 	def test_accrued_benefits_paid_in_leavers_final_slip(self):
 		employee, salary_structure, payroll_period = setup_employee_with_benefits(
 			"test_benefit_ledger_leaver@ledger.com", relieving_date=get_last_day(nowdate())

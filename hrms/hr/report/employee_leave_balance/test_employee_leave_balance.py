@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.permissions import add_user_permission
+from frappe.tests.classes.context_managers import freeze_time
 from frappe.utils import add_days, add_months, flt, get_year_ending, get_year_start, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
@@ -453,10 +454,11 @@ class TestEmployeeLeaveBalance(HRMSTestSuite):
 		self.assertEqual({row.employee for row in employee_rows}, {self.employee_id, other_employee})
 		self.assertTrue(all(row.closing_balance == 5 for row in employee_rows))
 
+	@freeze_time(f"{getdate().year}-06-10")
 	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
 	def test_expired_leaves_exclude_reversal_of_backdated_leave(self):
 		leave_type = create_leave_type(leave_type_name="_Test Backdated Report Leave").name
-		from_date = get_first_day(add_months(self.date, -1))
+		from_date = get_first_day(add_months(getdate(), -1))
 		to_date = get_last_day(from_date)
 		allocation = make_allocation_record(
 			employee=self.employee_id, leave_type=leave_type, from_date=from_date, to_date=to_date, leaves=10
