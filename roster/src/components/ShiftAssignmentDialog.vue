@@ -284,10 +284,7 @@ const actions = computed(() => {
 								shiftAssignmentLink,
 								`<b>${form.start_date}</b>`,
 						  ]),
-					action: async () => {
-						await shiftAssignment.value.setValue.submit({ docstatus: 2 });
-						shiftAssignments.delete.submit(props.shiftAssignmentName);
-					},
+					action: () => shiftAssignment.value.cancelDoc.submit(),
 				};
 				showDeleteDialog.value = true;
 			},
@@ -397,6 +394,17 @@ const getShiftAssignment = (name: string) =>
 		},
 		onError(error: { messages: string[] }) {
 			raiseToast("error", error.messages[0]);
+		},
+		whitelistedMethods: {
+			cancelDoc: {
+				method: "cancel",
+				onSuccess() {
+					shiftAssignments.delete.submit(name);
+				},
+				onError(error: { messages: string[] }) {
+					raiseToast("error", error.messages[0]);
+				},
+			},
 		},
 		setValue: {
 			onSuccess() {
