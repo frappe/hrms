@@ -22,29 +22,45 @@ frappe.listview_settings["Employee Checkin"] = {
 	before_render: function () {
 		refresh_checkin_state(cur_list);
 	},
-	primary_action: function () {
+	primary_action: async function () {
 		const listview = cur_list;
 		if (!listview?.checkin_employee) {
 			return frappe.new_doc("Employee Checkin");
 		}
-		start_checkin(listview, listview.next_checkin || get_next_checkin());
+
+		if (!listview.next_checkin) await refresh_checkin_state(listview);
+		if (!listview.next_checkin) return show_checkin_state_error();
+
+		start_checkin(listview, listview.next_checkin);
 	},
 };
 
-function get_next_checkin(last_log_type) {
-	return last_log_type === "IN"
-		? {
-				log_type: "OUT",
-				label: __("Check Out"),
-				working_label: __("Checking Out..."),
-				icon: "circle-arrow-left",
-		  }
-		: {
-				log_type: "IN",
-				label: __("Check In"),
-				working_label: __("Checking In..."),
-				icon: "circle-arrow-right",
-		  };
+function get_next_checkin(log_type) {
+	if (log_type === "IN") {
+		return {
+			log_type: "IN",
+			label: __("Check In"),
+			working_label: __("Checking In..."),
+			icon: "circle-arrow-right",
+		};
+	}
+
+	if (log_type === "OUT") {
+		return {
+			log_type: "OUT",
+			label: __("Check Out"),
+			working_label: __("Checking Out..."),
+			icon: "circle-arrow-left",
+		};
+	}
+}
+
+function show_checkin_state_error() {
+	frappe.msgprint({
+		message: __("Could not load your last check-in. Please try again."),
+		title: __("Error"),
+		indicator: "red",
+	});
 }
 
 async function setup_checkin_action(listview) {
@@ -106,22 +122,40 @@ async function refresh_checkin_state(listview) {
 	const employee = listview?.checkin_employee;
 	if (!employee) return;
 
-	const [last_log] = await frappe.db.get_list("Employee Checkin", {
-		filters: { employee: employee.name },
-		fields: ["log_type"],
-		order_by: "time desc",
-		limit: 1,
-	});
+	let state;
+	try {
+		state = await frappe.xcall("hrms.api.get_checkin_state");
+	} catch (error) {
+		return;
+	}
 
-	listview.next_checkin = get_next_checkin(last_log?.log_type);
+	listview.next_checkin = get_next_checkin(state.next_log_type);
 	listview.set_primary_action();
+	return state;
+}
+
+async function is_checkin_allowed(listview, next) {
+	const state = await refresh_checkin_state(listview);
+	if (!state) {
+		show_checkin_state_error();
+		return false;
+	}
+	if (state.next_log_type === next.log_type) return true;
+
+	frappe.msgprint({
+		message:
+			state.next_log_type === "OUT"
+				? __("You are already checked in. Use Check Out.")
+				: __("You are already checked out. Use Check In."),
+		title: __("Check-in updated"),
+		indicator: "orange",
+	});
+	return false;
 }
 
 async function start_checkin(listview, next) {
-	const time = frappe.datetime.now_datetime();
-
 	if (!listview.track_geolocation) {
-		return submit_checkin(listview, next, time);
+		return submit_checkin(listview, next);
 	}
 
 	let coordinates;
@@ -151,10 +185,10 @@ async function start_checkin(listview, next) {
 		});
 	}
 
-	confirm_checkin_location(listview, next, time, coordinates);
+	confirm_checkin_location(listview, next, coordinates);
 }
 
-function confirm_checkin_location(listview, next, time, coordinates) {
+function confirm_checkin_location(listview, next, coordinates) {
 	const geojson = JSON.stringify({
 		type: "FeatureCollection",
 		features: [
@@ -177,7 +211,7 @@ function confirm_checkin_location(listview, next, time, coordinates) {
 				label: __("Time"),
 				fieldtype: "Datetime",
 				read_only: 1,
-				default: time,
+				default: frappe.datetime.now_datetime(),
 			},
 			{ fieldtype: "Section Break", hide_border: 1 },
 			{
@@ -207,8 +241,8 @@ function confirm_checkin_location(listview, next, time, coordinates) {
 		primary_action_label: __("Confirm {0}", [next.label]),
 		primary_action_loading_label: next.working_label,
 		primary_action: async () => {
-			const checkin = await submit_checkin(listview, next, time, coordinates);
-			if (checkin) dialog.hide();
+			const checkin = await submit_checkin(listview, next, coordinates);
+			if (checkin || listview.next_checkin?.log_type !== next.log_type) dialog.hide();
 		},
 	});
 
@@ -216,16 +250,18 @@ function confirm_checkin_location(listview, next, time, coordinates) {
 	dialog.show();
 }
 
-async function submit_checkin(listview, next, time, coordinates) {
+async function submit_checkin(listview, next, coordinates) {
 	if (listview.checkin_in_progress) return;
 	listview.checkin_in_progress = true;
 
 	try {
+		if (!(await is_checkin_allowed(listview, next))) return;
+
 		const checkin = await frappe.db.insert({
 			doctype: "Employee Checkin",
 			employee: listview.checkin_employee.name,
 			log_type: next.log_type,
-			time: time,
+			time: frappe.datetime.now_datetime(),
 			...(coordinates || {}),
 		});
 
