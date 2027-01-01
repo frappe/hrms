@@ -90,3 +90,39 @@ class TestShiftScheduleAssignment(FrappeTestCase):
 				("2026-12-14", "2026-12-20"),
 			],
 		)
+
+	def test_auto_created_shifts_stop_at_relieving_date(self):
+		from hrms.hr.doctype.shift_schedule_assignment.shift_schedule_assignment import (
+			process_auto_shift_creation,
+		)
+
+		relieving_date = add_days(getdate(), 20)
+		frappe.db.set_value("Employee", self.employee, "relieving_date", relieving_date)
+		days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+		shift_schedule_assignment = frappe.get_doc(
+			{
+				"doctype": "Shift Schedule Assignment",
+				"employee": self.employee,
+				"company": "_Test Company",
+				"shift_schedule": get_or_insert_shift_schedule(self.shift_type.name, "Every Week", days),
+				"shift_status": "Active",
+				"enabled": 1,
+				"create_shifts_after": add_days(getdate(), -1),
+			}
+		).insert()
+
+		process_auto_shift_creation()
+		filters = {"shift_schedule_assignment": shift_schedule_assignment.name, "docstatus": 1}
+		self.assertEqual(
+			frappe.get_all("Shift Assignment", filters, ["start_date", "end_date"], as_list=True),
+			((getdate(), relieving_date),),
+		)
+
+		comments = {"reference_name": shift_schedule_assignment.name, "comment_type": "Info"}
+		self.assertEqual(frappe.db.count("Comment", comments), 1)
+
+		# nothing is left to create once shifts reach the relieving date
+		with self.freeze_time(add_days(relieving_date, 1)):
+			process_auto_shift_creation()
+		self.assertEqual(frappe.db.count("Shift Assignment", filters), 1)
+		self.assertEqual(frappe.db.count("Comment", comments), 1)
