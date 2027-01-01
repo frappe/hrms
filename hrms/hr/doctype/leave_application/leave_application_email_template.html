@@ -24,7 +24,7 @@
 		</tr>
 	</table>
 
-	{% set doc_link = frappe.utils.get_url_to_form('Leave Application', name) %}
+	{% set doc_link = frappe.utils.get_url(frappe.utils.get_absolute_url('Leave Application', name), allow_header_override=False) %}
 
 	<br><br>
 	<a class="btn btn-primary" href="{{ doc_link }}" target="_blank">{{ _('Open Now') }}</a>
