@@ -1714,6 +1714,34 @@ class TestLeaveApplication(HRMSTestSuite):
 		self.assertNotIn(leave_applications[other_employee], event_names)
 
 
+class TestLeaveNotificationLink(HRMSTestSuite):
+	def test_notification_link_uses_the_site_url(self):
+		from frappe.utils import get_absolute_url, get_url, set_request
+
+		from hrms.patches.v16_0.update_link_in_leave_email_templates import OLD_LINK, execute
+
+		saved_template = frappe.get_doc(
+			doctype="Email Template",
+			name="_Test Leave Link",
+			subject="Leave",
+			response=f'<a href="{{{{ {OLD_LINK} }}}}">View Leave</a>',
+		).insert()
+		execute()
+		saved_template.reload()
+		standard_template = frappe.read_file(
+			frappe.get_app_path(
+				"hrms", "hr", "doctype", "leave_application", "leave_application_email_template.html"
+			)
+		)
+
+		set_request(path="/", base_url="http://127.0.0.1")
+		self.addCleanup(delattr, frappe.local, "request")
+		link = get_url(get_absolute_url("Leave Application", "HR-LAP-TEST"), allow_header_override=False)
+
+		for template in (saved_template.response_, standard_template):
+			self.assertIn(f'href="{link}"', frappe.render_template(template, {"name": "HR-LAP-TEST"}))
+
+
 def create_carry_forwarded_allocation(employee, leave_type, date=None):
 	date = date or nowdate()
 
