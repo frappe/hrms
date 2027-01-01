@@ -1010,43 +1010,44 @@ class SalarySlip(TransactionBase):
 				flt(self.gross_pay) * flt(self.exchange_rate), self.precision("base_gross_pay")
 			)
 
-		# get remaining numbers of sub-period (period for which one salary is processed)
-		if self.payroll_period:
-			self.remaining_sub_periods = get_period_factor(
-				self.employee,
-				self.start_date,
-				self.end_date,
-				self.payroll_frequency,
-				self.payroll_period,
-				joining_date=self.joining_date,
-				relieving_date=self.relieving_date,
-			)[1]
+		with hrms.use_company_region(self.company):
+			# get remaining numbers of sub-period (period for which one salary is processed)
+			if self.payroll_period:
+				self.remaining_sub_periods = get_period_factor(
+					self.employee,
+					self.start_date,
+					self.end_date,
+					self.payroll_frequency,
+					self.payroll_period,
+					joining_date=self.joining_date,
+					relieving_date=self.relieving_date,
+				)[1]
 
-		if self.salary_structure:
-			self.calculate_component_amounts("earnings")
+			if self.salary_structure:
+				self.calculate_component_amounts("earnings")
 
-		set_gross_pay_and_base_gross_pay()
+			set_gross_pay_and_base_gross_pay()
 
-		if self.salary_structure:
-			self.calculate_component_amounts("deductions")
+			if self.salary_structure:
+				self.calculate_component_amounts("deductions")
 
-		set_loan_repayment(self)
+			set_loan_repayment(self)
 
-		# Region-specific deductions (e.g. India statutory deductions) are injected
-		# here so they are reflected in both saved slips and the preview generated
-		# by process_salary_structure, before totals are finalised below.
-		self.apply_regional_deductions()
+			# Region-specific deductions (e.g. India statutory deductions) are injected
+			# here so they are reflected in both saved slips and the preview generated
+			# by process_salary_structure, before totals are finalised below.
+			self.apply_regional_deductions()
 
-		# shown on the slip, but never part of gross, deduction or net pay
-		if self.salary_structure:
-			self.calculate_component_amounts("employer_contributions")
+			# shown on the slip, but never part of gross, deduction or net pay
+			if self.salary_structure:
+				self.calculate_component_amounts("employer_contributions")
 
-		self.apply_regional_employer_contributions()
+			self.apply_regional_employer_contributions()
 
-		self.set_precision_for_component_amounts()
-		self.set_net_pay()
-		if not skip_tax_breakup_computation:
-			self.compute_income_tax_breakup()
+			self.set_precision_for_component_amounts()
+			self.set_net_pay()
+			if not skip_tax_breakup_computation:
+				self.compute_income_tax_breakup()
 
 	@hrms.allow_regional
 	def apply_regional_deductions(self):

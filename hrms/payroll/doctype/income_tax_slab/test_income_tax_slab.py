@@ -150,6 +150,24 @@ class TestIncomeTaxSlab(HRMSTestSuite):
 
 		self.assertGreater(tax, 0)
 
+	def test_marginal_relief_follows_the_slab_company_country(self):
+		"""On a site whose country is not India, a slab of an Indian company still gets marginal relief."""
+		self.addCleanup(setattr, frappe.flags, "country", frappe.flags.country)
+		frappe.flags.country = "United Kingdom"
+
+		slab = make_income_tax_slab(SIMPLE_SLABS, tax_relief_limit=700000)
+		slab.marginal_relief_limit = 800000
+
+		# India: tax is limited to the 10,000 earned above the relief limit
+		slab.company = "_Test Company"
+		tax, _ = calculate_tax_by_tax_slab(710000, slab, None, {})
+		self.assertEqual(tax, 10000)
+
+		# United States: full slab tax, 20,000 at 5% + 1,000 at 10%
+		slab.company = "_Test Company 1"
+		tax, _ = calculate_tax_by_tax_slab(710000, slab, None, {})
+		self.assertEqual(tax, 21000)
+
 	def test_cess_computed_on_base_tax(self):
 		"""other_taxes_and_charges (cess) is computed on the running tax total passed in."""
 		base_tax = calculate_base_tax_from_tax_slabs(1500000, self.slab_with_cess, None, {})

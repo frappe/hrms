@@ -441,14 +441,14 @@ def compute_compensation(offer) -> dict:
 
 	assignment.base = base
 	periods = get_periods_per_year(offer.salary_structure)
+	with hrms.use_company_region(assignment.company):
+		left_out = get_components_left_out_of_offer()
 
 	return {
 		"base": base,
 		"ctc": total_ctc,
 		"gross": flt(assignment.annual_gross_earning) / periods,
-		"components": get_breakup_rows(
-			assignment, periods, total_ctc, left_out=get_components_left_out_of_offer()
-		),
+		"components": get_breakup_rows(assignment, periods, total_ctc, left_out=left_out),
 		"ctc_adjusted": ctc_adjusted,
 	}
 

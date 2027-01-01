@@ -7,6 +7,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, fmt_money, formatdate, get_link_to_form, getdate
 
+import hrms
 from hrms.hr.doctype.job_offer.job_offer import get_components_left_out_of_offer
 from hrms.hr.utils import (
 	get_formatted_value,
@@ -114,12 +115,13 @@ class EmployeePromotion(Document):
 			return frappe._dict(calculated=False, ctc=0.0, components=[])
 
 		periods = get_periods_per_year(self.salary_structure)
+		with hrms.use_company_region(assignment.company):
+			left_out = get_components_left_out_of_offer()
+
 		return frappe._dict(
 			calculated=True,
 			ctc=assignment.ctc,
-			components=get_breakup_rows(
-				assignment, periods, assignment.ctc, left_out=get_components_left_out_of_offer()
-			),
+			components=get_breakup_rows(assignment, periods, assignment.ctc, left_out=left_out),
 		)
 
 	def solve_revised_base(self) -> tuple[float, float]:
