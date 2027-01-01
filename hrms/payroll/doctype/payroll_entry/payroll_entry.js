@@ -210,7 +210,7 @@ frappe.ui.form.on("Payroll Entry", {
 				frm.add_custom_button(
 					__("Release Withheld Salaries"),
 					function () {
-						make_bank_entry(frm, (for_withheld_salaries = 1));
+						release_withheld_salaries(frm);
 					},
 					null,
 					"primary",
@@ -471,9 +471,87 @@ const submit_salary_slip = function (frm) {
 	);
 };
 
-let make_bank_entry = function (frm, for_withheld_salaries = 0) {
+let release_withheld_salaries = function (frm) {
+	frm.call("get_withheld_salaries").then((r) => {
+		const withheld_salaries = r.message || [];
+
+		if (!withheld_salaries.length) {
+			frappe.msgprint({
+				title: __("No Withheld Salaries"),
+				message: __(
+					"There are no withheld salaries pending release for this Payroll Entry.",
+				),
+				indicator: "orange",
+			});
+			return;
+		}
+
+		const dialog = new frappe.ui.Dialog({
+			title: __("Release Withheld Salaries"),
+			size: "large",
+			fields: [
+				{
+					fieldname: "employees",
+					fieldtype: "Table",
+					label: __("Employees"),
+					cannot_add_rows: true,
+					in_place_edit: false,
+					data: withheld_salaries,
+					get_data: () => withheld_salaries,
+					fields: [
+						{
+							fieldname: "employee",
+							fieldtype: "Link",
+							options: "Employee",
+							label: __("Employee"),
+							in_list_view: 1,
+							read_only: 1,
+							columns: 3,
+						},
+						{
+							fieldname: "employee_name",
+							fieldtype: "Data",
+							label: __("Employee Name"),
+							in_list_view: 1,
+							read_only: 1,
+							columns: 5,
+						},
+						{
+							fieldname: "amount",
+							fieldtype: "Currency",
+							label: __("Amount"),
+							in_list_view: 1,
+							read_only: 1,
+							columns: 3,
+						},
+					],
+				},
+			],
+			primary_action_label: __("Release"),
+			primary_action() {
+				const selected = dialog.fields_dict.employees.grid
+					.get_selected_children()
+					.map((row) => row.employee);
+
+				if (!selected.length) {
+					frappe.msgprint(
+						__("Please select at least one employee to release the salary for"),
+					);
+					return;
+				}
+
+				dialog.hide();
+				make_bank_entry(frm, 1, selected);
+			},
+		});
+
+		dialog.show();
+	});
+};
+
+let make_bank_entry = function (frm, for_withheld_salaries = 0, employees = null) {
 	if (frm.doc.payment_account) {
-		return create_bank_entry(frm, for_withheld_salaries);
+		return create_bank_entry(frm, for_withheld_salaries, employees);
 	}
 
 	frappe.prompt(
@@ -488,21 +566,21 @@ let make_bank_entry = function (frm, for_withheld_salaries = 0) {
 		(values) => {
 			frm.set_value("payment_account", values.payment_account)
 				.then(() => frm.save("Update"))
-				.then(() => create_bank_entry(frm, for_withheld_salaries));
+				.then(() => create_bank_entry(frm, for_withheld_salaries, employees));
 		},
 		__("Select Payment Account"),
 		__("Make Bank Entry"),
 	);
 };
 
-let create_bank_entry = function (frm, for_withheld_salaries) {
+let create_bank_entry = function (frm, for_withheld_salaries, employees = null) {
 	return frappe.call({
 		method: "run_doc_method",
 		args: {
 			method: "make_bank_entry",
 			dt: "Payroll Entry",
 			dn: frm.doc.name,
-			args: { for_withheld_salaries: for_withheld_salaries },
+			args: { for_withheld_salaries: for_withheld_salaries, employees: employees },
 		},
 		callback: function () {
 			frappe.set_route("List", "Journal Entry", {
