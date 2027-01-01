@@ -248,6 +248,11 @@ class AttendanceRequest(Document):
 		status = self.get_attendance_status(date)
 
 		if doc:
+			if doc.docstatus.is_draft():
+				# submit it like a new attendance, the approver may not have permission on Attendance
+				doc.flags.ignore_permissions = True
+				doc.submit()
+
 			# update existing attendance, change the status
 			old_status = doc.status
 			# attendance without a shift takes the request's shift, so a request for another shift does not match it again
@@ -388,7 +393,8 @@ class AttendanceRequest(Document):
 	def status_unchanged(self, attendance_date):
 		new_status = self.get_attendance_status(attendance_date)
 		attendance_doc = self.get_attendance_doc(attendance_date)
-		if attendance_doc and attendance_doc.status == new_status:
+		# a draft still has to be submitted
+		if attendance_doc and attendance_doc.docstatus.is_submitted() and attendance_doc.status == new_status:
 			if new_status == "Half Day" and self.half_day and attendance_doc.half_day_status == "Absent":
 				return False
 			return True
