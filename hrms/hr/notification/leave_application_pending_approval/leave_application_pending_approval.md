@@ -9,4 +9,4 @@
 </table>
 
 <p><br>
-<a class="btn btn-primary" href="{{ frappe.utils.get_url_to_form(doc.doctype, doc.name) }}" target="_blank">{{ _('View Leave') }}</a></p>
+<a class="btn btn-primary" href="{{ frappe.utils.get_url(frappe.utils.get_absolute_url(doc.doctype, doc.name), allow_header_override=False) }}" target="_blank">{{ _('View Leave') }}</a></p>
