@@ -3,6 +3,7 @@
 
 import calendar
 import random
+from unittest.mock import patch
 
 import frappe
 from frappe.model.document import Document
@@ -2707,6 +2708,28 @@ class TestSalarySlip(HRMSTestSuite):
 
 		self.assertEqual(salary_slip.total_income_tax, total_income_tax)
 
+	def test_regional_deductions_follow_the_company_country(self):
+		"""On a site whose country is not India, a slip of an Indian company still gets India's deductions."""
+		self.addCleanup(setattr, frappe.flags, "country", frappe.flags.country)
+		frappe.flags.country = "United Kingdom"
+
+		get_hooks = frappe.get_hooks
+		deductions_hook = "hrms.payroll.doctype.salary_slip.salary_slip.apply_regional_deductions"
+		india_deductions = (
+			"hrms.payroll.doctype.salary_slip.test_salary_slip.mark_regional_deductions_applied"
+		)
+
+		def get_hooks_with_india_deductions(hook=None, *args, **kwargs):
+			if hook == "regional_overrides":
+				return {"India": {deductions_hook: [india_deductions]}}
+			return get_hooks(hook, *args, **kwargs)
+
+		emp = make_employee("test_regional_deductions@salary.com", company="_Test Company")
+		with patch.object(frappe, "get_hooks", get_hooks_with_india_deductions):
+			salary_slip = make_employee_salary_slip(emp, "Monthly")
+
+		self.assertTrue(salary_slip.flags.regional_deductions_applied)
+
 	def test_status_on_discard(self):
 		salary_slip = make_salary_slip_with_non_taxable_component()
 		salary_slip.save()
@@ -3302,6 +3325,10 @@ def make_employee_salary_slip(
 		salary_slip = frappe.get_doc("Salary Slip", salary_slip_name)
 
 	return salary_slip
+
+
+def mark_regional_deductions_applied(doc):
+	doc.flags.regional_deductions_applied = True
 
 
 def make_salary_component(salary_components, test_tax, company_list=None):
