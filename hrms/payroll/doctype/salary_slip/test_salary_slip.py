@@ -310,6 +310,33 @@ class TestSalarySlip(HRMSTestSuite):
 		# half day (when absent) from checkins is considered as 0.5 lwp but half day (absent) from leave application is considered as absent
 		self.assertEqual(rounded(ss.gross_pay), rounded(gross_pay))
 
+	def test_salary_slip_without_end_date_for_future_joinee(self):
+		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+
+		joining_date = get_first_day(add_months(nowdate(), 1))
+		employee = make_employee(
+			"test_future_joinee@salary.com", company="_Test Company", date_of_joining=joining_date
+		)
+		salary_structure = make_salary_structure(
+			"Structure for Future Joinee", "Monthly", employee=employee, from_date=joining_date
+		)
+
+		salary_slip = frappe.get_doc(
+			{
+				"doctype": "Salary Slip",
+				"employee": employee,
+				"company": "_Test Company",
+				"posting_date": joining_date,
+				"start_date": joining_date,
+				"payroll_frequency": "Monthly",
+				"salary_structure": salary_structure.name,
+				"currency": "INR",
+				"exchange_rate": 1,
+			}
+		).insert()
+
+		self.assertEqual(getdate(salary_slip.end_date), getdate(get_last_day(joining_date)))
+
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings",
 		{
