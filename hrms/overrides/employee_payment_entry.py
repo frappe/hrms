@@ -48,6 +48,7 @@ class EmployeePaymentEntry(PaymentEntry):
 					self.party_account_currency,
 					self.party_type,
 					self.party,
+					party_account=self.party_account,
 				)
 
 				# Only update exchange rate when the reference is Journal Entry
@@ -252,13 +253,17 @@ def get_payment_reference_details(
 	party_account_currency: str,
 	party_type: str | None = None,
 	party: str | None = None,
+	party_account: str | None = None,
 ):
 	frappe.has_permission(reference_doctype, "read", reference_name, throw=True)
 	if reference_doctype in ("Expense Claim", "Employee Advance", "Gratuity", "Leave Encashment"):
 		return get_reference_details_for_employee(reference_doctype, reference_name, party_account_currency)
 	else:
+		kwargs = {}
+		if party_account:
+			kwargs["party_account"] = party_account
 		return get_reference_details(
-			reference_doctype, reference_name, party_account_currency, party_type, party
+			reference_doctype, reference_name, party_account_currency, party_type, party, **kwargs
 		)
 
 
