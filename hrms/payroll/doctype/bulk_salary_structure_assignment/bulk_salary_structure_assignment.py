@@ -79,7 +79,7 @@ class BulkSalaryStructureAssignment(Document):
 			.where(
 				(Employee.status == "Active")
 				& (Employee.date_of_joining <= self.from_date)
-				& ((Employee.relieving_date > self.from_date) | (Employee.relieving_date.isnull()))
+				& ((Employee.relieving_date >= self.from_date) | (Employee.relieving_date.isnull()))
 				& (Employee.employee.notin(employees_with_assignments))
 			)
 			.left_join(Grade)
