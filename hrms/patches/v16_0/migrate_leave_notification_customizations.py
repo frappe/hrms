@@ -5,6 +5,8 @@ from frappe.email.doctype.notification.notification import clear_notification_ca
 from frappe.utils import cint
 from frappe.utils.html_utils import sanitize_html
 
+from hrms.patches.v16_0.update_link_in_leave_email_templates import NEW_LINK, OLD_LINK
+
 # Pre-refactor default content, used to detect if a site customized it.
 ORIGINAL_EMAIL_CONTENT = """<h1>Leave Application Notification</h1>
 <h3>Details:</h3>
@@ -111,6 +113,7 @@ def is_customized(template_name):
 	# sanitize_html() alters saved content (adds <tbody>, rel="noopener"...) but not inter-tag
 	# whitespace, so sanitize both sides then normalize whitespace too before comparing.
 	response = frappe.db.get_value("Email Template", template_name, "response") or ""
+	response = response.replace(NEW_LINK, OLD_LINK)
 	canonical_original = sanitize_html(ORIGINAL_EMAIL_CONTENT, linkify=True)
 	return normalize(response) != normalize(canonical_original)
 
