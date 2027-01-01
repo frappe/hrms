@@ -374,6 +374,80 @@ class TestIncomeTaxComputation(HRMSTestSuite):
 		self.assertNotIn(employee, employees_in_report)
 		self.assertIn(self.employee, employees_in_report)
 
+	def test_exemptions_are_limited_to_sub_category_max_amount(self):
+		frappe.get_last_doc("Employee Tax Exemption Declaration", {"employee": self.employee}).cancel()
+		frappe.get_doc(
+			{
+				"doctype": "Employee Tax Exemption Category",
+				"name": "_Test Sub Limit Category",
+				"max_amount": 0,
+				"is_active": 1,
+			}
+		).insert()
+		for sub_category, max_amount in (
+			("_Test Limited Sub Category", 50000),
+			("_Test No Limit Sub Category", 0),
+		):
+			frappe.get_doc(
+				{
+					"doctype": "Employee Tax Exemption Sub Category",
+					"name": sub_category,
+					"exemption_category": "_Test Sub Limit Category",
+					"max_amount": max_amount,
+					"is_active": 1,
+				}
+			).insert()
+		self.assertEqual(
+			frappe.db.get_value(
+				"Employee Tax Exemption Sub Category", "_Test No Limit Sub Category", "max_amount"
+			),
+			0,
+		)
+
+		declaration = frappe.get_doc(
+			{
+				"doctype": "Employee Tax Exemption Declaration",
+				"employee": self.employee,
+				"payroll_period": self.payroll_period.name,
+				"company": "_Test Company",
+				"currency": "INR",
+				"declarations": [
+					{"exemption_sub_category": "_Test Limited Sub Category", "amount": 100000},
+					{"exemption_sub_category": "_Test No Limit Sub Category", "amount": 70000},
+				],
+			}
+		).submit()
+
+		row = self.get_report_row(self.employee, consider_tax_exemption_declaration=1)
+		self.assertEqual(declaration.total_exemption_amount, 120000)
+		self.assertEqual(row["_test_sub_limit_category"], declaration.total_exemption_amount)
+
+		proof = frappe.get_doc(
+			{
+				"doctype": "Employee Tax Exemption Proof Submission",
+				"employee": self.employee,
+				"payroll_period": self.payroll_period.name,
+				"company": "_Test Company",
+				"currency": "INR",
+				"tax_exemption_proofs": [
+					{
+						"exemption_sub_category": "_Test Limited Sub Category",
+						"type_of_proof": "Test Proof",
+						"amount": 80000,
+					},
+					{
+						"exemption_sub_category": "_Test No Limit Sub Category",
+						"type_of_proof": "Test Proof",
+						"amount": 30000,
+					},
+				],
+			}
+		).submit()
+
+		row = self.get_report_row(self.employee)
+		self.assertEqual(proof.exemption_amount, 80000)
+		self.assertEqual(row["_test_sub_limit_category"], proof.exemption_amount)
+
 	def get_report_row(self, employee, **filters):
 		result = execute(
 			frappe._dict(
