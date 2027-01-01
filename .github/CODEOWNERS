@@ -5,11 +5,7 @@
 # the repo. Unless a later match takes precedence.
 
 hrms/hr/ @ruchamahabal @asmitahase
-<<<<<<< HEAD
-hrms/payroll/ @ruchamahabal @AyshaHakeem @iamraheelkhan
-=======
 hrms/payroll/ @ruchamahabal @iamkhanraheel
->>>>>>> 584ff84 (chore: remove AyshaHakeem from payroll codeowners)
 
 frontend/ @ruchamahabal @asmitahase
 roster/ @ruchamahabal @asmitahase
