@@ -81,11 +81,11 @@ class TestPayrollCorrection(HRMSTestSuite):
 		earning_arrears = {row.salary_component: row.amount for row in payroll_correction_doc.earning_arrears}
 		accrual_arrears = {row.salary_component: row.amount for row in payroll_correction_doc.accrual_arrears}
 
-		basic_salary_arrear = flt((65000 / 27) * 1, 2)
+		basic_salary_arrear = flt(65000 / salary_slip.total_working_days, 2)
 		self.assertIn("Basic Salary", earning_arrears)
 		self.assertEqual(earning_arrears["Basic Salary"], basic_salary_arrear)
 
-		mediclaim_allowance_arrear = flt((24000 / 12 / 27) * 1, 2)
+		mediclaim_allowance_arrear = flt(24000 / 12 / salary_slip.total_working_days, 2)
 		self.assertIn("Mediclaim Allowance", accrual_arrears)
 		self.assertEqual(accrual_arrears["Mediclaim Allowance"], mediclaim_allowance_arrear)
 
