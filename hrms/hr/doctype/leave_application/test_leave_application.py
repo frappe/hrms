@@ -1720,19 +1720,26 @@ class TestLeaveNotificationLink(HRMSTestSuite):
 
 		from hrms.patches.v16_0.update_link_in_leave_email_templates import OLD_LINK, execute
 
-		template = frappe.get_doc("Email Template", "Leave Application Notification")
-		template.response = f'<a href="{{{{ {OLD_LINK} }}}}">View Leave</a>'
-		template.save()
+		saved_template = frappe.get_doc(
+			doctype="Email Template",
+			name="_Test Leave Link",
+			subject="Leave",
+			response=f'<a href="{{{{ {OLD_LINK} }}}}">View Leave</a>',
+		).insert()
 		execute()
+		saved_template.reload()
+		standard_template = frappe.read_file(
+			frappe.get_app_path(
+				"hrms", "hr", "doctype", "leave_application", "leave_application_email_template.html"
+			)
+		)
 
 		set_request(path="/", base_url="http://127.0.0.1")
 		self.addCleanup(delattr, frappe.local, "request")
-		leave = frappe.new_doc("Leave Application", name="HR-LAP-TEST")
-		notification = frappe.get_doc("Notification", "Leave Application Pending Approval")
-		message = notification.get_email_template_content(leave)["message"]
+		link = get_url(get_absolute_url("Leave Application", "HR-LAP-TEST"), allow_header_override=False)
 
-		link = get_url(get_absolute_url(leave.doctype, leave.name), allow_header_override=False)
-		self.assertIn(f'href="{link}"', message)
+		for template in (saved_template.response_, standard_template):
+			self.assertIn(f'href="{link}"', frappe.render_template(template, {"name": "HR-LAP-TEST"}))
 
 
 def create_carry_forwarded_allocation(employee, leave_type, date=None):
