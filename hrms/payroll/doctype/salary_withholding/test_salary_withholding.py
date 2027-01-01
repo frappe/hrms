@@ -9,6 +9,7 @@ from erpnext.setup.doctype.employee.test_employee import make_employee
 from hrms.payroll.doctype.payroll_entry.payroll_entry import get_start_end_dates
 from hrms.payroll.doctype.payroll_entry.test_payroll_entry import make_payroll_entry
 from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
+from hrms.tests.test_utils import create_department
 from hrms.tests.utils import HRMSTestSuite
 
 COMPANY_NAME = "_Test Company"
@@ -149,6 +150,35 @@ class TestSalaryWithholding(HRMSTestSuite):
 
 		release_entry = payroll_entries[0].make_bank_entry(for_withheld_salaries=1)
 		self.assertTrue(release_entry)
+
+	def test_release_when_all_salaries_withheld(self):
+		department = create_department("Salary Withholding Test")
+		frappe.db.set_value("Employee", self.employee1, "department", department)
+		create_salary_withholding(self.employee1, MONTH_1_START, 1).submit()
+
+		dates = get_start_end_dates("Monthly", MONTH_1_START)
+		payroll_entry = make_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=self.company.default_payroll_payable_account,
+			currency=self.company.default_currency,
+			company=self.company.name,
+			cost_center="Main - _TC",
+			department=department,
+		)
+		self.assertEqual([row.is_salary_withheld for row in payroll_entry.employees], [1])
+
+		# the bank entry for salaries skips withheld ones, so none is made
+		self.assertIsNone(payroll_entry.make_bank_entry())
+		bank_entries = payroll_entry.has_bank_entries()
+		self.assertFalse(bank_entries["has_bank_entries"])
+		self.assertTrue(bank_entries["all_salaries_withheld"])
+
+		# withheld salaries can still be released without it
+		release_entry = payroll_entry.make_bank_entry(for_withheld_salaries=1)
+		self._submit_bank_entry(release_entry)
+		self.assertEqual(self._get_payroll_employee_row(payroll_entry).is_salary_withheld, 0)
+		self.assertFalse(payroll_entry.has_bank_entries()["all_salaries_withheld"])
 
 	def test_withholding_cycles_not_aligned_to_payroll_period(self):
 		withholding = create_salary_withholding(self.employee1, add_days(MONTH_1_START, 9), 2)
