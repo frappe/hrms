@@ -219,6 +219,25 @@ class TestGoal(HRMSTestSuite):
 		self.assertEqual(goal2.status, "Completed")
 		self.assertEqual(goal2.progress, 100)
 
+	def test_archived_goals_not_counted_in_completion_status(self):
+		parent_goal = create_goal(self.employee1, "Development", 1)
+		completed_goal = create_goal(
+			self.employee1, "Development", parent_goal=parent_goal.name, progress=100
+		)
+		pending_goal = create_goal(self.employee1, "Development", parent_goal=parent_goal.name)
+
+		def get_parent_node():
+			nodes = get_children("Goal", "", is_root=True, employee=self.employee1)
+			return next(node for node in nodes if node.value == parent_goal.name)
+
+		self.assertEqual(get_parent_node().completion_count, "1 of 2 Completed")
+
+		update_status("Archived", [pending_goal.name])
+		self.assertEqual(get_parent_node().completion_count, "1 of 1 Completed")
+
+		update_status("Archived", [completed_goal.name])
+		self.assertNotIn("completion_count", get_parent_node())
+
 
 def create_goal(
 	employee,

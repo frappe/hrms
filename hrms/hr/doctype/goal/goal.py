@@ -222,7 +222,7 @@ def get_children(doctype: str, parent: str, is_root: bool = False, **filters) ->
 def _update_goal_completion_status(goals: list[dict]) -> list[dict]:
 	for goal in goals:
 		if goal.expandable:  # group node
-			total_goals = frappe.db.count("Goal", dict(parent_goal=goal.value))
+			total_goals = frappe.db.count("Goal", {"parent_goal": goal.value, "status": ["!=", "Archived"]})
 
 			if total_goals:
 				completed = frappe.db.count("Goal", {"parent_goal": goal.value, "status": "Completed"}) or 0
